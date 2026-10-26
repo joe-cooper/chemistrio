@@ -21,8 +21,10 @@
     --E-F:#7fd8b8; --E-P:#e08a4a; --E-S:#e3c05a; --E-CL:#6fce7a;
     --E-A:#8fa3b8; --E-X:#c3ccd6;
     --LP:#9b8cff;
+    --atom-edge:rgba(0,0,0,.40);
   }
   :root[data-theme="light"]{
+    --atom-edge:rgba(0,0,0,.22);
     --E-H:#98a5b4; --E-B:#c06a50; --E-C:#4a5461; --E-N:#2f6fd6; --E-O:#cf4f46;
     --E-F:#3fa887; --E-P:#c96f2e; --E-S:#bd961f; --E-CL:#3fa64f;
     --E-A:#5d7590; --E-X:#94a1b0;
@@ -146,6 +148,7 @@
   const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
   const scl=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const len=a=>Math.sqrt(dot(a,a));
   const norm=a=>{const l=len(a); return l<1e-9?[0,0,1]:scl(a,1/l);};
   const clamp=(v,lo,hi)=>Math.min(Math.max(v,lo),hi);
@@ -171,7 +174,7 @@
   const EQ_STEPS = 1500, EQ_DT = 0.005;   // headless relaxation to find equilibrium
   const LP_RATIO = 0.72;                  // lone pair sits this fraction of a bond length out
   const BOND_W = 0.09;                    // bond thickness in world units, same scale as the radii
-  const BOND_SAMPLES = 24;                // visibility samples along each bond
+  const CYL_SEGS = 32;                    // points round each end of a bond cylinder
 
   // How hard a lone pair repels, as a multiple of a bonding pair. Equal
   // charges reproduce every lone-pair-free shape here exactly, so the only
@@ -394,6 +397,8 @@
     COL.surface = cs.getPropertyValue('--surface').trim();
     COL.border  = cs.getPropertyValue('--border').trim();
     COL.muted   = cs.getPropertyValue('--muted').trim();
+    COL.edge    = cs.getPropertyValue('--atom-edge').trim() || 'rgba(0,0,0,.4)';
+    COL.bgRGB   = hexToRgb(cs.getPropertyValue('--raised').trim() || '#1c2430');
   }
   readColours();
   new MutationObserver(readColours).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
@@ -407,6 +412,12 @@
   function mix(hex, target, t){
     const c = hexToRgb(hex);
     return 'rgb('+c.map(v=>Math.round(v+(target-v)*t)).join(',')+')';
+  }
+  // Towards the canvas background rather than towards black, as the ions in
+  // the Madelung simulation are, so a far atom recedes instead of darkening.
+  function fade(hex, t){
+    const c = hexToRgb(hex), b = COL.bgRGB, f = clamp(t,0,1);
+    return 'rgb('+c.map((q,i)=>Math.round(q+(b[i]-q)*f)).join(',')+')';
   }
   function isLight(hex){
     const c = hexToRgb(hex);
@@ -424,6 +435,7 @@
   let dragIdx = -1, dragZ = 0, orbiting = false, lastPtr = null, hovering = false;
   let W = 640, H = 400, SCALE = 120;
   const CAM_D = 7;      // camera distance in world units; larger = weaker perspective
+  const EYE = [0, 0, CAM_D];   // in camera space
 
   // ---------- building and relaxing ----------
   function buildDomains(m){
@@ -556,33 +568,11 @@
     return [x1, p[1]*cp - z1*sp, p[1]*sp + z1*cp];
   }
 
-  function project(p){
-    const c = toCam(p);
+  function projectCam(c){
     const s = CAM_D/(CAM_D - c[2]);
     return { x: W/2 + c[0]*s*SCALE, y: H/2 - c[1]*s*SCALE, z: c[2], s };
   }
-
-  // Does the sphere (centre c, radius r) stand between the eye and point q?
-  // All three in camera space. Writing E for the eye, D = q - E and f = c - E:
-  // the eye-to-q ray meets the sphere when b*b >= a*k, and q is beyond that
-  // meeting point when b < a. This is what a depth sort cannot express -- a
-  // sphere carries one depth, but its near face is a whole radius closer than
-  // its centre, and bonds cross exactly that gap.
-  function occluded(q, c, r){
-    // Inside the sphere is never visible, and the algebra below does not cover
-    // it. This is the case when an atom is dragged in on top of the central
-    // one and its bond ends up buried.
-    const qx = q[0]-c[0], qy = q[1]-c[1], qz = q[2]-c[2];
-    if(qx*qx + qy*qy + qz*qz < r*r) return true;
-    const dx = q[0], dy = q[1], dz = q[2] - CAM_D;
-    const fx = c[0], fy = c[1], fz = c[2] - CAM_D;
-    const b = dx*fx + dy*fy + dz*fz;
-    if(b <= 0) return false;                       // sphere is behind the eye
-    const a = dx*dx + dy*dy + dz*dz;
-    if(b >= a) return false;                       // q is in front of the sphere
-    const k = fx*fx + fy*fy + fz*fz - r*r;
-    return b*b >= a*k;                             // ray actually meets it
-  }
+  function project(p){ return projectCam(toCam(p)); }
 
   // Screen point back to a world point, holding the camera-space depth of
   // the atom being dragged fixed -- so a drag slides the atom across the
@@ -599,18 +589,22 @@
   }
 
   // ---------- drawing ----------
-  function drawSphere(x, y, r, hex){
+  // Shaded as the ions in the Madelung simulation are: the element's own
+  // colour at the highlight, its rim fading into the background, and the
+  // whole atom fading further the deeper it sits (depth 0 at the front of
+  // the molecule, 1 at the back).
+  function drawSphere(x, y, r, hex, depth){
     if(r < 0.6) return;
-    const g = ctx.createRadialGradient(x - r*0.35, y - r*0.4, r*0.05, x, y, r*1.05);
-    g.addColorStop(0, mix(hex, 255, 0.55));
-    g.addColorStop(0.55, hex);
-    g.addColorStop(1, mix(hex, 0, 0.35));
+    const g = ctx.createRadialGradient(x - r*0.34, y - r*0.38, r*0.06, x, y, r*1.04);
+    g.addColorStop(0, hex);
+    g.addColorStop(0.55, fade(hex, depth*0.45));
+    g.addColorStop(1, fade(hex, 0.30 + depth*0.35));
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI*2);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = mix(hex, 0, 0.45);
+    ctx.lineWidth = Math.min(r*0.16, 1.4);
+    ctx.strokeStyle = COL.edge;
     ctx.stroke();
   }
 
@@ -623,85 +617,198 @@
     ctx.fillText(sym, x, y);
   }
 
-  // Half the bond's widest reach across its own axis, in world units -- the
-  // two lines of a double bond sit further out than a single one does.
-  function bondHalfWidth(order){ return order === 2 ? BOND_W*0.92 : BOND_W*0.5; }
-
-  // How far along the bond, measured from a sphere's centre, the bond's
-  // corner meets that sphere's surface. Trimming to exactly here means no
-  // part of the bond is ever inside a sphere, which is what lets a single
-  // depth per sphere give the right answer at the junction.
-  function surfaceCut(radius, halfW){
-    return Math.sqrt(Math.max(radius*radius - halfW*halfW, 1e-4));
-  }
-
-  // One piece of a bond. Pieces carry their own depth into the scene sort, so
-  // a bond crossing a sphere is covered over exactly the stretch that is
-  // behind it rather than all-or-nothing on the whole bond.
-  function drawBondSeg(a, b, order, px, py){
-    const pa = project(a), pb = project(b);
-    const w = Math.max(1.4, BOND_W*SCALE*((pa.s+pb.s)/2));
-    ctx.lineCap = 'butt';   // pieces are collinear, so flat ends tile exactly
-    ctx.strokeStyle = COL.bond;
-    ctx.lineWidth = order === 2 ? w*0.6 : w;
-    const off = order === 2 ? w*0.62 : 0;
-    for(const k of (order === 2 ? [-1,1] : [0])){
-      ctx.beginPath();
-      ctx.moveTo(pa.x + px*off*k, pa.y + py*off*k);
-      ctx.lineTo(pb.x + px*off*k, pb.y + py*off*k);
-      ctx.stroke();
+  // A bond is a solid cylinder, or two thinner ones side by side for a double
+  // bond, and it stops where it meets each atom. A cylinder of radius rho
+  // running through the centre of an atom of radius R meets its surface in a
+  // circle, sqrt(R^2 - rho^2) out from the centre; on screen that circle is an
+  // ellipse, and the ellipse is the seam where the bond goes into the atom.
+  // The two cylinders of a double bond are off the line between the nuclei, so
+  // their seams are not quite flat, and the end of each is worked out point by
+  // point round the rim instead. That covers both cases at once.
+  //
+  // Everything is in camera space, ready for the depth ordering below.
+  // `ext` is the molecule's reach, which sets the depth fade as for atoms.
+  function bondCylinders(u, L, outerR, centralR, order, key, ext){
+    const uc = toCam(u);   // toCam is a pure rotation, so it carries directions too
+    // e1 lies across the line of sight, so the two halves of a double bond are
+    // seen side by side rather than one behind the other.
+    let e1 = cross(uc, sub(EYE, scl(uc, L/2)));
+    if(len(e1) < 1e-6) e1 = cross(uc, Math.abs(uc[0]) < 0.9 ? [1,0,0] : [0,1,0]);
+    e1 = norm(e1);
+    const e2 = cross(uc, e1);
+    const rho = order === 2 ? BOND_W*0.3 : BOND_W*0.5;
+    const out = [];
+    for(const off of (order === 2 ? [-BOND_W*0.62, BOND_W*0.62] : [0])){
+      const p0 = [], p1 = [];
+      let s0 = 0, s1 = 0;
+      for(let i=0;i<CYL_SEGS;i++){
+        const th = 2*Math.PI*i/CYL_SEGS;
+        const rad = add(scl(e1, off + rho*Math.cos(th)), scl(e2, rho*Math.sin(th)));
+        const q2 = dot(rad, rad);
+        // Held short of the middle, so an atom dragged in on top of the
+        // central one still leaves a stub of bond between them.
+        const t0 = Math.min(Math.sqrt(Math.max(centralR*centralR - q2, 1e-4)), L*0.45);
+        const t1 = Math.max(L - Math.sqrt(Math.max(outerR*outerR - q2, 1e-4)), L*0.55);
+        p0.push(projectCam(add(scl(uc, t0), rad)));
+        p1.push(projectCam(add(scl(uc, t1), rad)));
+        s0 += t0; s1 += t1;
+      }
+      const a = add(scl(uc, s0/CYL_SEGS), scl(e1, off));
+      const b = add(scl(uc, s1/CYL_SEGS), scl(e1, off));
+      const pts = p0.concat(p1);
+      out.push({ kind:'cyl', a, b, r:rho, z:(a[2]+b[2])/2,
+                 ends:[{ atom:'c', j:a, d:uc }, { atom:key, j:b, d:scl(uc,-1) }],
+                 box:[Math.min(...pts.map(p=>p.x)), Math.min(...pts.map(p=>p.y)),
+                      Math.max(...pts.map(p=>p.x)), Math.max(...pts.map(p=>p.y))],
+                 draw:()=>drawCylinder(p0, p1, projectCam(a), projectCam(b),
+                                       clamp((ext - (a[2]+b[2])/2)/(2*ext), 0, 1)) });
     }
+    return out;
   }
 
-  // The stretches of a bond that no sphere hides. Sampling coarsely and then
-  // bisecting each crossing puts every boundary well inside a pixel, which is
-  // both cheaper and more accurate than slicing the bond into fixed pieces
-  // and sorting them by depth.
-  function visibleRuns(u, t0, t1, spheres){
-    const vis = t => {
-      const q = toCam(scl(u, t));
-      for(const s of spheres) if(occluded(q, s.c, s.r)) return false;
-      return true;
+  // The outline of a cylinder is the union of the thin strips between
+  // neighbouring points round its two ends. Filling every strip in one path
+  // leaves no seams between them, but only if they all wind the same way
+  // round: under the nonzero rule, the strips of the far side would otherwise
+  // cancel those of the near side wherever they overlap.
+  //
+  // The shading is the sphere's from drawSphere, taken across the cylinder's
+  // width: a line straight across a bond, in the sphere's terms, is a line
+  // through its middle, and the colour along it is the sphere's colour at that
+  // distance from the highlight. Every stop of the sphere's gradient is the
+  // same colour faded by some amount towards the background, so the profile is
+  // just that amount, sampled and handed to a linear gradient.
+  function drawCylinder(p0, p1, A, B, depth){
+    const n = p0.length;
+    // Unit vector across the bond on screen, turned towards the light.
+    const dx = B.x-A.x, dy = B.y-A.y, l = Math.hypot(dx,dy);
+    let nx = 0, ny = 1;
+    if(l > 1e-3){ nx = -dy/l; ny = dx/l; }
+    if(-0.34*nx - 0.38*ny < 0){ nx = -nx; ny = -ny; }
+    // The true edges are whichever rim points reach furthest across, and the
+    // lines along the bond through them are its outline.
+    const cx = (A.x+B.x)/2, cy = (A.y+B.y)/2;
+    const across = p => (p.x-cx)*nx + (p.y-cy)*ny;
+    let lo = 0, hi = 0;
+    for(let i=1;i<n;i++){
+      if(across(p0[i]) + across(p1[i]) < across(p0[lo]) + across(p1[lo])) lo = i;
+      if(across(p0[i]) + across(p1[i]) > across(p0[hi]) + across(p1[hi])) hi = i;
+    }
+    const sLo = (across(p0[lo]) + across(p1[lo]))/2, sHi = (across(p0[hi]) + across(p1[hi]))/2;
+    const half = (sHi - sLo)/2;
+    if(half < 0.3) return;
+    const sMid = (sHi + sLo)/2;
+    // The highlight sits as far towards the light as it does on a sphere.
+    const sh = sMid + half*(-0.34*nx - 0.38*ny);
+    const amount = s => {
+      const u = Math.min(Math.abs(s - sh)/(half*1.04), 1);
+      return u <= 0.55 ? depth*0.45*u/0.55
+                       : depth*0.45 + (0.30 + depth*0.35 - depth*0.45)*(u - 0.55)/0.45;
     };
-    const runs = [];
-    let prev = vis(t0), start = t0;
-    for(let i=1;i<=BOND_SAMPLES;i++){
-      const t = t0 + (t1-t0)*i/BOND_SAMPLES;
-      const cur = vis(t);
-      if(cur !== prev){
-        let lo = t0 + (t1-t0)*(i-1)/BOND_SAMPLES, hi = t;
-        for(let k=0;k<7;k++){ const m = (lo+hi)/2; if(vis(m) === prev) lo = m; else hi = m; }
-        const cut = (lo+hi)/2;
-        if(prev) runs.push([start, cut]); else start = cut;
-        prev = cur;
+    const g = ctx.createLinearGradient(cx + nx*sLo, cy + ny*sLo, cx + nx*sHi, cy + ny*sHi);
+    for(let k=0;k<=12;k++){
+      const t = k/12;
+      g.addColorStop(t, fade(COL.bond, amount(sLo + (sHi - sLo)*t)));
+    }
+
+    ctx.beginPath();
+    for(let i=0;i<n;i++){
+      const j = (i+1)%n;
+      const q = [p0[i], p1[i], p1[j], p0[j]];
+      let area = 0;
+      for(let k=0;k<4;k++){ const m = q[(k+1)%4]; area += q[k].x*m.y - m.x*q[k].y; }
+      if(area < 0) q.reverse();
+      ctx.moveTo(q[0].x, q[0].y);
+      for(let k=1;k<4;k++) ctx.lineTo(q[k].x, q[k].y);
+      ctx.closePath();
+    }
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // Edged like an atom, but only along its length: the ends are where it
+    // goes into an atom, and that seam has no outline either.
+    ctx.lineWidth = Math.min(half*0.16, 1.4);
+    ctx.strokeStyle = COL.edge;
+    ctx.beginPath();
+    for(const i of [lo, hi]){ ctx.moveTo(p0[i].x, p0[i].y); ctx.lineTo(p1[i].x, p1[i].y); }
+    ctx.stroke();
+  }
+
+  // Closest points of the segments p1-q1 and p2-q2; either may be a single
+  // point. From Ericson, Real-Time Collision Detection, section 5.1.9.
+  function closestPoints(p1, q1, p2, q2){
+    const d1 = sub(q1,p1), d2 = sub(q2,p2), r = sub(p1,p2);
+    const a = dot(d1,d1), e = dot(d2,d2), f = dot(d2,r);
+    let s = 0, t = 0;
+    if(a < 1e-12 && e < 1e-12) return [p1, p2];
+    if(a < 1e-12) t = clamp(f/e, 0, 1);
+    else {
+      const c = dot(d1,r);
+      if(e < 1e-12) s = clamp(-c/a, 0, 1);
+      else {
+        const b = dot(d1,d2), den = a*e - b*b;
+        s = den > 1e-12 ? clamp((b*f - c*e)/den, 0, 1) : 0;
+        t = (b*s + f)/e;
+        if(t < 0){ t = 0; s = clamp(-c/a, 0, 1); }
+        else if(t > 1){ t = 1; s = clamp((b - c)/a, 0, 1); }
       }
     }
-    if(prev) runs.push([start, t1]);
-    return runs;
+    return [add(p1, scl(d1,s)), add(p2, scl(d2,t))];
   }
 
-  // Trim a bond back to both sphere surfaces, then queue whichever stretches
-  // of it are actually visible.
-  function addBond(out, u, r, outerR, centralR, spheres, order){
-    const hw = bondHalfWidth(order);
-    let t0 = Math.min(surfaceCut(centralR, hw), r*0.45);
-    let t1 = Math.max(r - surfaceCut(outerR, hw), r*0.55);
-    if(t1 - t0 < 1e-3){ t0 = r*0.45; t1 = r*0.55; }
-
-    // A straight bond projects to a straight line, so one perpendicular
-    // serves every stretch of a double bond.
-    let px = 0, py = 0;
-    if(order === 2){
-      const pa = project(scl(u,t0)), pb = project(scl(u,t1));
-      const dx = pb.x-pa.x, dy = pb.y-pa.y, l = Math.hypot(dx,dy);
-      if(l > 1e-3){ px = -dy/l; py = dx/l; } else { px = 0; py = 1; }
+  // Should A be painted over B? Every atom and bond is a convex solid, and two
+  // convex solids that don't overlap have a plane between them; whichever is
+  // on the eye's side of that plane is in front. A depth sort on centres
+  // can't say this, because a sphere's near face is a whole radius closer than
+  // its centre, and the bonds attached to it run exactly through that gap.
+  function inFront(A, B){
+    // Lone pairs are translucent lobes, not solids, and keep the plain depth
+    // order they have always had.
+    if(A.kind === 'lp' || B.kind === 'lp') return A.z > B.z;
+    // A bond and an atom at one of its ends meet in the circle described
+    // above, and the plane of that circle is the one that separates them.
+    if(A.kind === 'cyl' && B.kind === 'sph'){
+      const end = A.ends.find(x=>x.atom === B.key);
+      if(end) return dot(sub(EYE, end.j), end.d) > 0;
     }
-
-    for(const run of visibleRuns(u, t0, t1, spheres)){
-      if(run[1] - run[0] < 1e-4) continue;
-      const A = scl(u, run[0]), B = scl(u, run[1]);
-      out.push({ z:project(scl(u, (run[0]+run[1])/2)).z, draw:()=>drawBondSeg(A, B, order, px, py) });
+    if(B.kind === 'cyl' && A.kind === 'sph'){
+      const end = B.ends.find(x=>x.atom === A.key);
+      if(end) return dot(sub(EYE, end.j), end.d) <= 0;
     }
+    // Anything else: the plane square to the line between the closest points
+    // of the two, halfway across the gap. Exact for two spheres, and close
+    // enough for anything as thin as a bond.
+    const [pa, pb] = closestPoints(A.a, A.b, B.a, B.b);
+    const g = sub(pa, pb), D = len(g);
+    if(D < 1e-6) return A.z > B.z;
+    const n = scl(g, 1/D);   // from B towards A
+    const m = add(pb, scl(n, B.r + (D - A.r - B.r)/2));
+    return dot(sub(EYE, m), n) > 0;
+  }
+
+  // Only pairs that overlap on screen constrain each other; inFront settles
+  // each of them, and depth (farthest first) breaks ties. Three objects
+  // overlapping in a ring can in principle make a cycle, and depth breaks
+  // that too.
+  function paintOrder(objs){
+    const n = objs.length;
+    const next = objs.map(()=>[]), wait = new Array(n).fill(0);
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+      const a = objs[i].box, b = objs[j].box;
+      if(a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3]) continue;
+      if(inFront(objs[i], objs[j])){ next[j].push(i); wait[i]++; }
+      else { next[i].push(j); wait[j]++; }
+    }
+    const done = new Array(n).fill(false), out = [];
+    while(out.length < n){
+      let pick = -1;
+      for(let i=0;i<n;i++) if(!done[i] && wait[i] <= 0 && (pick < 0 || objs[i].z < objs[pick].z)) pick = i;
+      if(pick < 0) for(let i=0;i<n;i++) if(!done[i] && (pick < 0 || objs[i].z < objs[pick].z)) pick = i;
+      done[pick] = true;
+      out.push(objs[pick]);
+      for(const k of next[pick]) wait[k]--;
+    }
+    return out;
   }
 
   function drawLonePair(p){
@@ -790,38 +897,39 @@
   function render(){
     ctx.clearRect(0,0,W,H);
 
-    const items = [];   // spheres and lone pairs, painted back to front
-    const bonds = [];   // the visible stretches of each bond, painted last
+    const objs = [];   // atoms, bond cylinders and lone pairs, put in paint order below
     const cr = ELEM[mol.central].r;
 
-    // Every opaque sphere, in camera space, for the bond visibility test.
-    const spheres = [{ c:toCam([0,0,0]), r:cr }];
-    for(const d of doms) if(d.kind === 'bond') spheres.push({ c:toCam(d.p), r:ELEM[d.el].r });
+    // Depth is measured against the molecule's full reach rather than the
+    // spread of this frame's atoms, which collapses to nothing when a linear
+    // molecule is seen side on and would make the fade flicker as it turns.
+    let ext = cr;
+    for(const d of doms) if(d.kind === 'bond') ext = Math.max(ext, len(d.p) + ELEM[d.el].r);
+
+    // An atom is a sphere whose core is a single point, so the same closest-
+    // points test that orders bonds orders atoms too.
+    const sphere = (key, p, r, sym) => {
+      const c = toCam(p), pr = projectCam(c), rad = r*SCALE*pr.s;
+      const depth = clamp((ext - c[2])/(2*ext), 0, 1);
+      objs.push({ kind:'sph', key, a:c, b:c, r, z:c[2],
+                  box:[pr.x-rad, pr.y-rad, pr.x+rad, pr.y+rad],
+                  draw:()=>{ drawSphere(pr.x, pr.y, rad, COL[sym], depth); drawSymbol(pr.x, pr.y, rad, COL[sym], sym); } });
+    };
 
     for(let i=0;i<doms.length;i++){
       const d = doms[i];
       if(d.kind === 'lp'){
-        if(showLP) items.push({ z:project(d.p).z, draw:()=>drawLonePair(d.p) });
+        if(!showLP) continue;
+        const pr = project(d.p), ra = 0.45*SCALE*pr.s;   // generous: the lobe reaches past its centre
+        objs.push({ kind:'lp', z:pr.z, box:[pr.x-ra, pr.y-ra, pr.x+ra, pr.y+ra], draw:()=>drawLonePair(d.p) });
         continue;
       }
-      addBond(bonds, norm(d.p), len(d.p), ELEM[d.el].r, cr, spheres, mol.order);
-
-      const pr = project(d.p);
-      const rad = ELEM[d.el].r*SCALE*pr.s;
-      items.push({ z:pr.z, draw:()=>{ drawSphere(pr.x, pr.y, rad, COL[d.el]); drawSymbol(pr.x, pr.y, rad, COL[d.el], d.el); } });
+      objs.push(...bondCylinders(norm(d.p), len(d.p), ELEM[d.el].r, cr, mol.order, i, ext));
+      sphere(i, d.p, ELEM[d.el].r, d.el);
     }
+    sphere('c', [0,0,0], cr, mol.central);
 
-    const pc = project([0,0,0]);
-    const crad = cr*SCALE*pc.s;
-    items.push({ z:pc.z, draw:()=>{ drawSphere(pc.x, pc.y, crad, COL[mol.central]); drawSymbol(pc.x, pc.y, crad, COL[mol.central], mol.central); } });
-
-    items.sort((a,b)=>a.z-b.z);
-    for(const it of items) it.draw();
-
-    // Anything still in `bonds` has already been found unhidden, so it belongs
-    // on top of every sphere; they only need sorting against each other.
-    bonds.sort((a,b)=>a.z-b.z);
-    for(const b of bonds) b.draw();
+    for(const o of paintOrder(objs)) o.draw();
 
     if(showAngles){
       let groups = angleGroups(doms);

@@ -28,9 +28,7 @@
 
   .tagline{max-width:430px;}
 
-  .stage{display:grid;grid-template-columns:minmax(238px,282px) 1fr;gap:14px;margin-bottom:14px;align-items:start;}
-  @media(max-width:900px){.stage{grid-template-columns:1fr;}}
-
+  .view-card{margin-bottom:14px;}
   #scene{cursor:grab;}
   #scene.grabbing{cursor:grabbing;}
   .view-card .card-label .right{font-family:var(--mono);font-size:10.5px;letter-spacing:0;}
@@ -40,44 +38,23 @@
   .ldot.ring{background:transparent;border:2px solid var(--gold);}
   .ldot.half{background:linear-gradient(to right,var(--pos) 50%,transparent 50%);}
 
-  /* term-by-term table */
-  .tbl-head,.tbl-row{display:grid;grid-template-columns:.95fr .8fr 1.05fr 1fr;gap:4px;}
-  .tbl-head{
-    font-family:var(--font);font-weight:600;font-size:9.5px;letter-spacing:.02em;color:var(--muted-dim);
-    padding-bottom:6px;border-bottom:1px solid var(--border);
-  }
-  .tbl-body{max-height:218px;overflow-y:auto;scrollbar-width:thin;position:relative;}
-  .tbl-row{
-    font-family:var(--mono);font-size:11.5px;color:var(--muted);
-    padding:4px 0;border-bottom:1px solid var(--border-soft);cursor:pointer;
-  }
-  .tbl-row:last-child{border-bottom:none;}
-  .tbl-row:hover{color:var(--text);}
-  .tbl-row.cur{color:var(--gold);}
-  .tbl-row.cur .neg,.tbl-row.cur .pos{color:var(--gold);}
-  .tbl-head span:not(:first-child),.tbl-row span:not(:first-child){text-align:right;}
-  .tbl-row .neg{color:#e0625a;}
-  .tbl-row .pos{color:#5ab478;}
-  .tbl-empty{font-size:12px;color:var(--muted-dim);padding:8px 0;}
+  /* Graph on the left; controls, with the running commentary under
+     them, on the right. */
+  .lower{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;align-items:start;}
+  .side{display:flex;flex-direction:column;gap:14px;}
+  @media(max-width:900px){.lower{grid-template-columns:1fr;}}
 
-  .recipe-card .row .k{line-height:1.3;}
-  .recipe-card .row .v small{font-family:var(--font);font-size:10.5px;color:var(--muted-dim);}
-
-  .stats{grid-template-columns:repeat(4,1fr);}
+  .stats{grid-template-columns:repeat(2,1fr);}
   .stat .v{font-size:14.5px;line-height:1.2;}
-  @media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr);}}
 
-  .headline{min-height:44px;}
-  .caveat{min-height:34px;margin-bottom:14px;}
+  .headline{min-height:44px;margin:0;}
+  .caveat{min-height:34px;margin:0;}
 
   .dim-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
   .dim-row .chip-toggle{font-size:10.5px;padding:6px 12px;}
   .select-block{min-width:238px;}
   .kbd-hint{font-size:11.5px;color:var(--muted-dim);margin-top:2px;flex-basis:100%;}
 
-  .note li{font-size:12.5px;line-height:1.6;color:var(--muted);margin:5px 0;}
-  .note ul{margin:8px 0 0;padding-left:20px;}
-  .note b{color:var(--text);font-weight:500;}
 </style>
 </head>
 <body>
@@ -85,68 +62,45 @@
 
   <header></header>
 
-  <div class="stage">
-    <div class="left-col">
-      <div class="card recipe-card">
-        <div class="card-label"><span>Where the sum stands</span></div>
-        <div class="row"><span class="k">Lattice</span><span class="v" id="rLat">—</span></div>
-        <div class="row"><span class="k">Summed over</span><span class="v" id="rRegion">—</span></div>
-        <div class="row"><span class="k">Ions in the region</span><span class="v" id="rIons">—</span></div>
-        <div class="row"><span class="k">Net charge in the region</span><span class="v" id="rQ">—</span></div>
-        <div class="row"><span class="k">Term just added</span><span class="v" id="rTerm">—</span></div>
-        <div class="row"><span class="k">Running total, <i>A</i></span><span class="v accent" id="rSum">—</span></div>
-        <div class="row"><span class="k">Coulomb energy at r₀ = 282 pm</span><span class="v" id="rE">—</span></div>
-      </div>
-
-      <div class="card">
-        <div class="card-label"><span>Term by term</span><span class="right" id="tblNote">—</span></div>
-        <div class="tbl-head"><span>Out to</span><span>Ions</span><span>Term</span><span>Total</span></div>
-        <div class="tbl-body" id="tbl"></div>
-      </div>
-    </div>
-
-    <div class="card view-card">
-      <div class="card-label"><span id="viewLabel">—</span><span class="right" id="hoverInfo"></span></div>
-      <canvas id="scene" aria-label="An alternating lattice of positive and negative ions, with the region currently included in the Madelung sum outlined"></canvas>
-      <div class="legend">
-        <span><span class="ldot" style="background:var(--pos)"></span>Positive ion</span>
-        <span><span class="ldot" style="background:var(--neg)"></span>Negative ion</span>
-        <span><span class="ldot ring"></span>Added at this step</span>
-        <span id="legHalf" hidden><span class="ldot half"></span>Charge split with the next block</span>
-      </div>
+  <div class="card view-card">
+    <div class="card-label"><span id="viewLabel">—</span><span class="right" id="hoverInfo"></span></div>
+    <canvas id="scene" aria-label="An alternating lattice of positive and negative ions, with the region currently included in the Madelung sum outlined"></canvas>
+    <div class="legend">
+      <span><span class="ldot" style="background:var(--pos)"></span>Positive ion</span>
+      <span><span class="ldot" style="background:var(--neg)"></span>Negative ion</span>
+      <span><span class="ldot ring"></span>Added at this step</span>
+      <span id="legHalf" hidden><span class="ldot half"></span>Charge split with the next block</span>
     </div>
   </div>
 
-  <div class="card readout" style="margin-bottom:14px;">
-    <div class="card-label">
-      <span>Partial sum after each step</span>
-      <span class="right" id="convLabel"></span>
-    </div>
+  <div class="lower">
+  <div class="card readout">
+    <div class="card-label"><span>Partial sum after each step</span></div>
     <div class="graph-wrap"><canvas id="graph" aria-label="The running partial sum of the Madelung series plotted against step number, with the exact limit marked"></canvas></div>
     <div class="stats">
       <div class="stat accent"><span class="k">A so far</span><span class="v" id="sSum">—</span></div>
-      <div class="stat"><span class="k">Exact limit</span><span class="v" id="sExact">—</span></div>
-      <div class="stat"><span class="k">Error</span><span class="v" id="sErr">—</span></div>
-      <div class="stat"><span class="k">Ions in region</span><span class="v" id="sIons">—</span></div>
+      <div class="stat"><span class="k">Error vs limit</span><span class="v" id="sErr">—</span></div>
+      <div class="stat"><span class="k">Net charge</span><span class="v" id="sQ">—</span></div>
+      <div class="stat"><span class="k">Coulomb energy at 282 pm</span><span class="v" id="sE">—</span></div>
+      <div class="stat"><span class="k">NaCl lattice enthalpy (experiment)</span><span class="v" id="sExp">—</span></div>
+      <div class="stat"><span class="k">Coulomb energy vs experiment</span><span class="v" id="sExpErr">—</span></div>
     </div>
   </div>
 
-  <div class="headline" id="headline"></div>
-  <div class="caveat" id="caveat"></div>
-
+  <div class="side">
   <div class="controls">
     <div class="ctl-row">
       <div class="select-block">
         <span class="ctl-label">Lattice</span>
         <div class="dim-row">
-          <button type="button" class="chip-toggle" data-dim="1">1D chain</button>
-          <button type="button" class="chip-toggle" data-dim="2">2D square</button>
-          <button type="button" class="chip-toggle active" data-dim="3">3D simple cubic</button>
+          <button type="button" class="chip-toggle" data-dim="1">1D</button>
+          <button type="button" class="chip-toggle" data-dim="2">2D</button>
+          <button type="button" class="chip-toggle active" data-dim="3">3D</button>
         </div>
       </div>
       <div class="select-block">
         <span class="ctl-label">Order of summation</span>
-        <select id="methodSelect"></select>
+        <div class="dim-row" id="methodRow"></div>
       </div>
     </div>
 
@@ -154,14 +108,6 @@
       <div class="slider-row">
         <div class="slider-head"><span class="ctl-label">Step</span><span class="val" id="stepVal">—</span></div>
         <input type="range" id="stepSlider" min="0" max="10" step="1" value="0">
-      </div>
-      <div class="step-buttons">
-        <button class="btn btn-ghost btn-step" id="backBtn">&minus; Step in</button>
-        <button class="btn btn-ghost btn-step" id="fwdBtn">Step out +</button>
-      </div>
-      <div class="dim-row">
-        <button type="button" class="chip-toggle active" id="beyondToggle">Lattice beyond the region</button>
-        <button type="button" class="chip-toggle" id="spinToggle">Spin</button>
       </div>
       <div class="ctl-run">
         <button class="btn btn-run" id="playBtn">Build up</button>
@@ -171,19 +117,10 @@
     </div>
   </div>
 
-  <details class="note">
-    <summary>Model notes &amp; assumptions</summary>
-    <p><b>What is being summed.</b> Every ion sits on a point of a simple cubic lattice, and neighbouring sites carry opposite charges. Taking one ion as the centre, a site a distance <i>d</i> away contributes &minus;<i>z</i>²<i>e</i>²/(4&pi;&epsilon;₀<i>d</i>) if its charge is opposite and +<i>z</i>²<i>e</i>²/(4&pi;&epsilon;₀<i>d</i>) if it is the same. Factoring out the nearest-neighbour distance <i>r</i>₀ leaves a pure number, the Madelung constant: <i>A</i> = &Sigma;&prime; (&minus;1)<sup>n<sub>x</sub>+n<sub>y</sub>+n<sub>z</sub>+1</sup>/&radic;(n<sub>x</sub>²+n<sub>y</sub>²+n<sub>z</sub>²), the prime meaning the central site itself is left out. The lattice energy then follows as <i>E</i> = &minus;<i>A</i>·<i>N</i><sub>A</sub><i>z</i>²<i>e</i>²/(4&pi;&epsilon;₀<i>r</i>₀).</p>
-    <p><b>Exact values.</b> 1D gives 2 ln 2 = 1.386294, which is the alternating harmonic series 2(1 &minus; ½ + ⅓ &minus; ¼ + …). The 2D square lattice gives 1.615543 and the 3D simple cubic (rock-salt) lattice 1.747564. The last two have no closed form in elementary functions; the figures quoted here were checked against an Evjen sum taken to <i>L</i> = 400 and <i>L</i> = 60 respectively, and agree with the standard literature values to every digit shown.</p>
-    <p><b>Why the order of summation matters.</b> A shell of radius <i>d</i> holds a number of ions growing as <i>d</i>² in 3D, while each contributes only 1/<i>d</i>. The individual shell totals therefore <i>grow</i> without limit, and the series converges only through cancellation between positive and negative terms. A series like that is conditionally convergent: rearranging it changes the answer, so "the sum" is not defined until the order is fixed. The three orders offered here make that concrete.</p>
-    <ul>
-      <li><b>Expanding sphere.</b> The obvious chemist's choice: nearest neighbours first, then next-nearest, and so on. A sphere cut through an alternating lattice carries a large and erratic surface charge. In 3D the enclosed charge runs &minus;5, +7, &minus;1, +5, &minus;19, +5, +17, &minus;13 … as each shell is added, and over the 42 shells available here the partial sums range from &minus;8.9 to +10.7 without settling. This order cannot be used to calculate the constant.</li>
-      <li><b>Expanding cube, whole ions.</b> A cube of 2<i>L</i>+1 ions on a side has an odd number of sites and so always carries exactly one surplus ion's worth of charge, whose sign flips with every step. The partial sums therefore straddle the limit, overshooting and undershooting alternately while the gap narrows. In 2D the surplus is +1 at every step rather than alternating, so the sum creeps up from below instead.</li>
-      <li><b>Neutral cube (Evjen's method).</b> The cube is drawn so its faces pass through the centres of the outermost ions, splitting each one's charge with the neighbouring block: an ion on a face counts ½, on an edge ¼, at a corner ⅛. The region is then a cube of side 2<i>L</i>·<i>r</i>₀ containing exactly (2<i>L</i>)³ ions, half positive and half negative, with no net charge at all. In 3D this reaches 1.7476 by the second step and four correct decimal places by the fourth.</li>
-    </ul>
-    <p><b>The energy readout.</b> This is the Coulomb term alone, &minus;<i>A</i>·<i>N</i><sub>A</sub><i>e</i>²/(4&pi;&epsilon;₀<i>r</i>₀), evaluated at NaCl's nearest-neighbour distance of 282 pm with singly charged ions, using the running value of <i>A</i>. At the 3D limit it gives &minus;861 kJ mol⁻¹. The experimental lattice energy of NaCl is about &minus;787 kJ mol⁻¹: the Coulomb attraction is opposed by short-range repulsion between the filled electron shells, which the Born–Landé expression accounts for with a factor (1 &minus; 1/<i>n</i>). The same number is shown for the 1D and 2D lattices. There it is the Coulomb energy one ion would have at the same spacing if the lattice ran in only one or two directions.</p>
-    <p><b>Simplifications.</b> Point charges throughout: no polarisation, no short-range repulsion, no zero-point or thermal contributions, and no distinction between the sizes of the two ions, which is why the drawn ions are equal in size. The 3D lattice is capped at <i>L</i> = 7 (3,375 ions) and the sphere at <i>d</i> = 7<i>r</i>₀ so the view stays responsive; the convergence behaviour is already unambiguous well before those limits.</p>
-  </details>
+  <div class="headline" id="headline"></div>
+  <div class="caveat" id="caveat"></div>
+  </div>
+  </div>
 
 </div>
 
@@ -196,7 +133,6 @@
   // checked against Evjen sums at L = 400 and L = 60.
   const EXACT = { 1: 2*Math.LN2, 2: 1.6155426267, 3: 1.7475645946 };
   const NN    = { 1: 2, 2: 4, 3: 6 };
-  const LAT_NAME = { 1:'Alternating chain', 2:'Alternating square', 3:'Simple cubic (rock salt)' };
 
   // How far each sum is allowed to run. The cube limits are set by how
   // many ions can be drawn without the view becoming sluggish; the
@@ -205,9 +141,9 @@
   const SPH_LIM  = { 1: 30, 2: 12, 3: 7 };
 
   const METHODS = [
-    { key:'sphere', label:'Expanding sphere, whole ions' },
-    { key:'cube',   label:'Expanding cube, whole ions' },
-    { key:'evjen',  label:'Neutral cube, split charges (Evjen)' }
+    { key:'sphere', label:'Expanding sphere' },
+    { key:'cube',   label:'Expanding cube' },
+    { key:'evjen',  label:'Neutral cube (Evjen)' }
   ];
 
   // Coulomb energy per mole for A = 1, at NaCl's nearest-neighbour
@@ -215,6 +151,8 @@
   const NA = 6.02214076e23, ECHG = 1.602176634e-19, EPS0 = 8.8541878128e-12;
   const R0_PM = 282;
   const E_UNIT = NA*ECHG*ECHG/(4*Math.PI*EPS0*R0_PM*1e-12)/1000;   // kJ mol^-1
+  // Born–Haber value for NaCl, kJ mol^-1. Only meaningful for the 3D lattice.
+  const E_EXP = -787;
 
   const FRAC = { 0.5:'½', 0.25:'¼', 0.125:'⅛' };
 
@@ -222,30 +160,20 @@
   const el = {
     scene: document.getElementById('scene'),
     graph: document.getElementById('graph'),
-    methodSelect: document.getElementById('methodSelect'),
+    methodRow: document.getElementById('methodRow'),
     stepSlider: document.getElementById('stepSlider'),
     stepVal: document.getElementById('stepVal'),
-    backBtn: document.getElementById('backBtn'),
-    fwdBtn: document.getElementById('fwdBtn'),
     playBtn: document.getElementById('playBtn'),
     resetBtn: document.getElementById('resetBtn'),
-    beyondToggle: document.getElementById('beyondToggle'),
-    spinToggle: document.getElementById('spinToggle'),
     viewLabel: document.getElementById('viewLabel'),
-    convLabel: document.getElementById('convLabel'),
     hoverInfo: document.getElementById('hoverInfo'),
     legHalf: document.getElementById('legHalf'),
-    tbl: document.getElementById('tbl'),
-    tblNote: document.getElementById('tblNote'),
     headline: document.getElementById('headline'),
     caveat: document.getElementById('caveat'),
-    rLat: document.getElementById('rLat'), rRegion: document.getElementById('rRegion'),
-    rIons: document.getElementById('rIons'), rQ: document.getElementById('rQ'),
-    rTerm: document.getElementById('rTerm'), rSum: document.getElementById('rSum'),
-    rE: document.getElementById('rE'),
     hint: document.getElementById('hint'),
-    sSum: document.getElementById('sSum'), sExact: document.getElementById('sExact'),
-    sErr: document.getElementById('sErr'), sIons: document.getElementById('sIons')
+    sSum: document.getElementById('sSum'), sErr: document.getElementById('sErr'),
+    sQ: document.getElementById('sQ'), sE: document.getElementById('sE'),
+    sExp: document.getElementById('sExp'), sExpErr: document.getElementById('sExpErr')
   };
   const ctx = el.scene.getContext('2d');
   const gtx = el.graph.getContext('2d');
@@ -272,7 +200,8 @@
       text:g('--text')||'#e6ebf2', muted:g('--muted')||'#8b96a5',
       mutedDim:g('--muted-dim')||'#5f6b7a', border:g('--border')||'#2a3441',
       borderSoft:g('--border-soft')||'#212a35', raised:g('--raised')||'#1c2430',
-      accent:g('--accent')||'#d9735f'
+      accent:g('--accent')||'#d9735f',
+      font:g('--font')||'sans-serif'
     };
     COL.bgRGB = hexToRgb(COL.raised);
     buildFadeRamps();
@@ -389,7 +318,7 @@
 
   // ---------- state ----------
   let dim = 3, method = 'sphere', step = 0;
-  let showBeyond = true, spinning = false, playing = false;
+  let playing = false;
   let yaw = 0.62, pitch = 0.34;
   let dragging = false, lastPtr = null;
   let hoverIdx = -1, pointer = null;
@@ -490,9 +419,7 @@
   // Half-extent of everything drawn, region plus the thin shell of
   // uncounted lattice around it.
   function outerHalf(){
-    const h = regionHalf();
-    if(!showBeyond) return h;
-    return method === 'sphere' ? h + 1.25 : cur().ext + 1;
+    return method === 'sphere' ? regionHalf() + 1.25 : cur().ext + 1;
   }
 
   function drawScene(){
@@ -501,7 +428,7 @@
 
     const c = cur();
     const oh = outerHalf();
-    const pts = lattice(dim, method==='sphere' ? Math.ceil(oh) : (showBeyond ? c.ext+1 : c.ext));
+    const pts = lattice(dim, method==='sphere' ? Math.ceil(oh) : c.ext+1);
 
     const pad = dim === 1 ? 26 : 16;
     const f = fitExtent();
@@ -532,7 +459,7 @@
       const inside = w > 0 || p.d2 === 0;
       // The cube methods are already bounded by the lattice limit above;
       // a sphere needs its surrounding shell trimmed to a sphere too.
-      if(!inside && (!showBeyond || (method === 'sphere' && p.d > oh))) continue;
+      if(!inside && method === 'sphere' && p.d > oh) continue;
       const q = project(p.x/viewExt, p.y/viewExt, p.z/viewExt);
       if(q.x < -20 || q.x > W+20 || q.y < -20 || q.y > H+20) continue;
       list.push({ p, w, inside, q, isNew: isNewAtThisStep(p, w) });
@@ -611,6 +538,62 @@
       }
     }
     hitList = list;
+    if(method === 'sphere') drawRadiusLabel();
+  }
+
+  // ---------- sphere radius as a surd ----------
+  // Every sphere radius is the square root of a whole number of r₀²,
+  // so it can be written exactly: √8 becomes 2√2.
+  const RAD_DIR = Math.SQRT1_2;
+  function surd(n){
+    for(let k=Math.floor(Math.sqrt(n)); k>1; k--)
+      if(n % (k*k) === 0) return { k, m: n/(k*k) };
+    return { k:1, m:n };
+  }
+  function surdText(r){
+    const { k, m } = surd(Math.round(r*r));
+    return m === 1 ? String(k) : (k > 1 ? k : '')+'√'+m;
+  }
+
+  // Drawn on top of the ions, with a backing so it stays readable over
+  // the faint lattice outside the sphere. The radicand gets a proper bar
+  // over it, so √10 cannot be misread as √1 followed by 0.
+  function drawRadiusLabel(){
+    const { k, m } = surd(Math.round(cur().ext*cur().ext));
+    ctx.save();
+    ctx.font = '600 13px '+COL.font;
+    const pre = 'r = '+(m === 1 || k > 1 ? k : '');
+    const wPre = ctx.measureText(pre).width;
+    const wRoot = m > 1 ? ctx.measureText('√').width : 0;
+    const wM = m > 1 ? ctx.measureText(String(m)).width + 2 : 0;
+    const post = ' r₀', wPost = ctx.measureText(post).width;
+    const w = wPre + wRoot + wM + wPost;
+
+    const half = regionHalf()/viewExt, o = project(0,0,0);
+    let x, y;
+    if(dim === 1){ x = o.x - w/2; y = H*0.12; }
+    else {
+      const rr = half*SCALE;
+      x = o.x + rr*RAD_DIR + 6; y = o.y - rr*RAD_DIR - 6;
+    }
+    x = clamp(x, 6, W - w - 8); y = clamp(y, 18, H - 8);
+
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle = COL.raised;
+    ctx.fillRect(x-5, y-15, w+10, 21);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = COL.gold; ctx.strokeStyle = COL.gold; ctx.lineWidth = 1.1;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    let cx = x;
+    ctx.fillText(pre, cx, y); cx += wPre;
+    if(m > 1){
+      ctx.fillText('√', cx, y); cx += wRoot;
+      ctx.fillText(String(m), cx+1, y);
+      ctx.beginPath(); ctx.moveTo(cx-0.5, y-11); ctx.lineTo(cx+wM, y-11); ctx.stroke();
+      cx += wM;
+    }
+    ctx.fillText(post, cx, y);
+    ctx.restore();
   }
 
   // Was this site brought in by the step just taken? For Evjen the
@@ -637,8 +620,12 @@
         ctx.moveTo(b.x, H*0.18); ctx.lineTo(b.x, H*0.82);
         ctx.stroke();
       } else {
-        const o = project(0,0,0);
-        ctx.beginPath(); ctx.arc(o.x, o.y, half*SCALE, 0, 7); ctx.stroke();
+        const o = project(0,0,0), rr = half*SCALE;
+        ctx.beginPath(); ctx.arc(o.x, o.y, rr, 0, 7); ctx.stroke();
+        // The radius itself, out to the upper right, labelled in
+        // drawRadiusLabel() once the ions are down.
+        ctx.beginPath(); ctx.moveTo(o.x, o.y);
+        ctx.lineTo(o.x + rr*RAD_DIR, o.y - rr*RAD_DIR); ctx.stroke();
       }
     } else if(dim === 1){
       const a = project(-half,0,0), b = project(half,0,0);
@@ -666,7 +653,7 @@
   // ---------- convergence graph ----------
   function sizeGraph(){
     const w = el.graph.parentElement.clientWidth;
-    const h = Math.round(clamp(w*0.24, 170, 250));
+    const h = Math.round(clamp(w*0.42, 170, 250));
     el.graph.style.height = h+'px';
     el.graph.width = Math.round(w*dpr);
     el.graph.height = Math.round(h*dpr);
@@ -768,28 +755,23 @@
     const S = steps(), c = cur(), A = EXACT[dim];
     const err = c.sum - A;
 
-    el.rLat.textContent = LAT_NAME[dim];
-    el.rRegion.innerHTML = regionText(c);
-    el.rIons.textContent = fmtIons(c.nIons);
-    el.rQ.innerHTML = Math.abs(c.q) < 1e-9
-      ? '<span style="color:#5ab478">0 &mdash; neutral</span>'
-      : fmt(c.q, Number.isInteger(c.q)?0:2)+' <small>e</small>';
-    el.rTerm.textContent = fmt(c.term, 4);
-    el.rSum.textContent = c.sum.toFixed(6);
-    el.rE.textContent = (-c.sum*E_UNIT).toFixed(0)+' kJ mol⁻¹';
-
     el.sSum.textContent = c.sum.toFixed(5);
-    el.sExact.textContent = A.toFixed(6);
     el.sErr.textContent = fmt(err,5)+' ('+(Math.abs(err/A)*100).toFixed(2)+'%)';
-    el.sIons.textContent = fmtIons(c.nIons);
+    el.sQ.textContent = Math.abs(c.q) < 1e-9 ? '0' : fmt(c.q, Number.isInteger(c.q)?0:2);
+    const eC = -c.sum*E_UNIT;
+    el.sE.textContent = eC.toFixed(0)+' kJ mol⁻¹';
+    el.sExp.textContent = E_EXP+' kJ mol⁻¹';
+    // Positive percentage: the Coulomb term alone is more exothermic than
+    // the real lattice, as it leaves out the repulsion between ion cores.
+    el.sExpErr.textContent = dim === 3
+      ? fmt(eC-E_EXP,0)+' kJ mol⁻¹ ('+fmt((eC-E_EXP)/E_EXP*100,1)+'%)'
+      : '3D lattice only';
 
     el.stepVal.textContent = (step+1)+' of '+S.length;
     el.viewLabel.textContent = viewTitle(c);
-    el.convLabel.textContent = METHODS.find(m=>m.key===method).label;
-    el.tblNote.textContent = 'step '+(step+1)+'/'+S.length;
     el.legHalf.hidden = method !== 'evjen';
     el.hint.textContent = (dim === 3 ? 'Drag the lattice to turn it. ' : '')+
-      'Arrow keys step in and out. Hover an ion to see its own term, or a row of the table to jump to that step.';
+      'Arrow keys step in and out. Hover an ion to see its term.';
 
     el.headline.innerHTML = headlineText(c);
     const cav = caveatText(c);
@@ -800,7 +782,7 @@
   const BLOCK = { 1:'run', 2:'square', 3:'cube' };
 
   function regionText(c){
-    if(method === 'sphere') return 'every ion with d ≤ '+c.ext.toFixed(3)+' r₀';
+    if(method === 'sphere') return 'every ion with d ≤ '+surdText(c.ext)+' r₀';
     const side = method==='cube' ? (2*c.ext+1) : (2*c.ext);
     const lead = (method==='evjen' ? 'neutral ' : '')+BLOCK[dim];
     return dim===1 ? lead+' of '+side+' ions' : lead+', '+side+' ions a side';
@@ -808,7 +790,7 @@
 
   function viewTitle(c){
     const names = {1:'1D chain', 2:'2D square lattice', 3:'3D simple cubic lattice'};
-    return names[dim]+' — '+regionText(c);
+    return names[dim]+' — '+regionText(c)+' · '+fmtIons(c.nIons)+' ions';
   }
 
   function headlineText(c){
@@ -849,42 +831,6 @@
     return { warn:false, html:'Every step here is charge neutral, so each cube behaves like a self-contained block of salt rather than a charged droplet. Compare with the expanding sphere, which never is.' };
   }
 
-  function buildTable(){
-    const S = steps();
-    const frag = document.createDocumentFragment();
-    S.forEach((s,i)=>{
-      const row = document.createElement('div');
-      row.className = 'tbl-row'+(i===step?' cur':'');
-      row.dataset.i = i;
-      const ext = method==='sphere' ? s.ext.toFixed(3) : ('±'+s.ext);
-      row.innerHTML =
-        '<span>'+ext+'</span>'+
-        '<span>'+fmtIons(s.nIons)+'</span>'+
-        '<span class="'+(s.term>=0?'pos':'neg')+'">'+fmt(s.term,4)+'</span>'+
-        '<span>'+s.sum.toFixed(4)+'</span>';
-      frag.appendChild(row);
-    });
-    el.tbl.replaceChildren(frag);
-    scrollTableToCurrent();
-  }
-
-  function markTableRow(){
-    const rows = el.tbl.children;
-    for(let i=0;i<rows.length;i++) rows[i].classList.toggle('cur', i===step);
-    scrollTableToCurrent();
-  }
-
-  // Setting scrollTop by hand rather than scrollIntoView(), which would
-  // scroll the page — and, inside the site viewer, the parent document.
-  function scrollTableToCurrent(){
-    const row = el.tbl.children[step];
-    if(!row) return;
-    const top = row.offsetTop, bot = top + row.offsetHeight;
-    const vt = el.tbl.scrollTop, vb = vt + el.tbl.clientHeight;
-    if(top < vt) el.tbl.scrollTop = top;
-    else if(bot > vb) el.tbl.scrollTop = bot - el.tbl.clientHeight;
-  }
-
   // ---------- step changes ----------
   function setStep(i, fromSlider){
     const S = steps();
@@ -892,7 +838,6 @@
     viewExtTarget = outerHalf() + 0.4;
     if(!fromSlider) el.stepSlider.value = String(step);
     updateReadouts();
-    markTableRow();
     requestRender();
   }
 
@@ -901,27 +846,24 @@
     el.stepSlider.max = String(S.length-1);
     step = clamp(keepStep ? step : 0, 0, S.length-1);
     el.stepSlider.value = String(step);
-    el.spinToggle.disabled = dim < 3;
-    el.spinToggle.style.opacity = dim < 3 ? 0.4 : 1;
-    if(dim < 3) { spinning = false; el.spinToggle.classList.remove('active'); }
     viewExt = viewExtTarget = outerHalf() + 0.4;
     sizeScene();
-    buildTable();
     updateReadouts();
     requestRender();
   }
 
   // ---------- controls ----------
   METHODS.forEach(m=>{
-    const o = document.createElement('option');
-    o.value = m.key; o.textContent = m.label;
-    el.methodSelect.appendChild(o);
-  });
-  el.methodSelect.value = method;
-
-  el.methodSelect.addEventListener('change', ()=>{
-    method = el.methodSelect.value;
-    rebuild(false);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip-toggle'+(m.key===method?' active':'');
+    b.dataset.method = m.key; b.textContent = m.label;
+    b.addEventListener('click', ()=>{
+      method = m.key;
+      el.methodRow.querySelectorAll('[data-method]').forEach(o=>o.classList.toggle('active', o===b));
+      rebuild(false);
+    });
+    el.methodRow.appendChild(b);
   });
 
   document.querySelectorAll('[data-dim]').forEach(b=>{
@@ -933,8 +875,6 @@
   });
 
   el.stepSlider.addEventListener('input', ()=>{ playing=false; syncPlay(); setStep(+el.stepSlider.value, true); });
-  el.fwdBtn.addEventListener('click', ()=>{ playing=false; syncPlay(); setStep(step+1); });
-  el.backBtn.addEventListener('click', ()=>{ playing=false; syncPlay(); setStep(step-1); });
   el.resetBtn.addEventListener('click', ()=>{ playing=false; syncPlay(); setStep(0); });
 
   el.playBtn.addEventListener('click', ()=>{
@@ -942,26 +882,6 @@
     playing = !playing; playAcc = 0; syncPlay();
   });
   function syncPlay(){ el.playBtn.textContent = playing ? 'Pause' : 'Build up'; }
-
-  el.beyondToggle.addEventListener('click', ()=>{
-    showBeyond = !showBeyond;
-    el.beyondToggle.classList.toggle('active', showBeyond);
-    viewExtTarget = outerHalf() + 0.4;
-    requestRender();
-  });
-
-  el.spinToggle.addEventListener('click', ()=>{
-    if(dim < 3) return;
-    spinning = !spinning;
-    el.spinToggle.classList.toggle('active', spinning);
-  });
-
-  el.tbl.addEventListener('click', e=>{
-    const row = e.target.closest('.tbl-row');
-    if(!row) return;
-    playing = false; syncPlay();
-    setStep(+row.dataset.i);
-  });
 
   // drag to turn the 3D lattice
   function ptr(e){
@@ -1028,8 +948,6 @@
     if(!document.hidden){
       const dt = lastT ? Math.min((t-lastT)/1000, 0.1) : 0;
       lastT = t;
-
-      if(spinning && !dragging){ yaw += dt*0.35; dirty = true; }
 
       if(playing){
         playAcc += dt;
