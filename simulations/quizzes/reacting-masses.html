@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reacting Masses Quiz</title>
+<link rel="canonical" href="https://chemistr.io/quizzes/reacting-masses/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/css/theme.css">
+<link rel="stylesheet" href="../../assets/css/sim.css">
+<script src="../../assets/js/theme.js"></script>
+<style>
+  .wrap{max-width:760px;}
+  .stack{display:flex;flex-direction:column;gap:14px;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  .chip-toggle{font-size:11px;padding:6px 10px;}
+  .setup-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
+    padding-top:12px;border-top:1px solid var(--border-soft);font-size:12.5px;color:var(--muted);}
+  .setup-foot .btn{margin-left:auto;}
+  .how{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.55;}
+
+  .progress{height:3px;background:var(--border);border-radius:99px;overflow:hidden;margin:2px 0 18px;}
+  .progress span{display:block;height:100%;width:0;background:var(--gold);transition:width .25s;}
+
+  .q-intro{margin:0 0 8px;color:var(--muted);font-size:13px;}
+  .q-eq{margin:0 0 14px;font-size:17px;line-height:1.6;color:var(--text);}
+  .q-eq .st{font-size:.7em;color:var(--muted-dim);margin-left:1px;}
+  .q-eq .arrow{margin:0 .35em;}
+  .q-text{margin:0 0 6px;font-size:1.15rem;font-weight:600;line-height:1.4;}
+  .q-ar{margin:0 0 16px;font-size:12.5px;color:var(--muted);}
+  .q-ar .f{color:var(--text);}
+
+  .step{margin-bottom:12px;}
+  .step-label{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:13px;color:var(--text);}
+  .step-label .n{flex:0 0 auto;font-size:10.5px;font-weight:600;color:var(--muted-dim);
+    border:1px solid var(--border);border-radius:99px;min-width:20px;text-align:center;padding:1px 5px;}
+  .step.right .step-label .n{color:#5aa36a;border-color:#5aa36a;}
+  .step.wrong .step-label .n{color:#e0625a;border-color:#e0625a;}
+  .answer-row{display:flex;gap:10px;align-items:center;}
+  .answer-row input{
+    flex:0 1 220px;min-width:0;font-family:var(--mono);font-size:17px;color:var(--text);
+    background:var(--raised);border:1px solid var(--border);border-radius:4px;padding:8px 12px;
+  }
+  .answer-row input:focus{outline:none;border-color:var(--gold-dim);}
+  .answer-row input:disabled{opacity:.75;}
+  .answer-row input.right{border-color:#5aa36a;}
+  .answer-row input.wrong{border-color:#e0625a;}
+  .answer-row .unit{font-size:13px;color:var(--muted);}
+  .q-actions{margin-top:4px;}
+
+  .f sub,.f sup{font-size:.7em;line-height:0;}
+
+  .feedback{margin-top:10px;font-size:13.5px;line-height:1.6;background:var(--raised);
+    border:1px solid var(--border-soft);border-left:3px solid var(--muted-dim);border-radius:6px;padding:10px 14px;}
+  .feedback.right{border-left-color:#5aa36a;}
+  .feedback.wrong{border-left-color:#e0625a;}
+  .feedback p{margin:0 0 6px;}
+  .feedback p:last-child{margin-bottom:0;}
+  .feedback .verdict{font-weight:600;}
+  .feedback.right .verdict{color:#5aa36a;}
+  .feedback.wrong .verdict{color:#e0625a;}
+  .feedback .f{color:var(--text);}
+  .feedback ol{margin:6px 0 0;padding-left:20px;}
+  .feedback li{margin-bottom:4px;}
+
+  .results h2{margin:0 0 4px;font-size:1.3rem;font-weight:600;}
+  .results .sub{margin:0 0 14px;color:var(--muted);font-size:13px;}
+  .review{width:100%;border-collapse:collapse;font-size:13px;}
+  .review th{text-align:left;font-weight:600;font-size:10.5px;letter-spacing:.02em;color:var(--muted-dim);padding:0 8px 6px 0;}
+  .review td{padding:8px 8px 8px 0;border-top:1px solid var(--border-soft);vertical-align:baseline;}
+  .review td.num{font-family:var(--mono);font-size:13.5px;white-space:nowrap;}
+  .review .mark{width:2.4em;font-weight:700;white-space:nowrap;}
+  .review .mark.right{color:#5aa36a;}
+  .review .mark.wrong{color:#e0625a;}
+  .review .yours.wrong{color:var(--muted);text-decoration:line-through;}
+  .results .step-buttons{margin-top:16px;}
+
+  [hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+
+  <div class="card" id="setup">
+    <div class="card-label"><span>Mode</span></div>
+    <div class="chips" id="modeChips">
+      <button type="button" class="chip-toggle" data-mode="structured">Structured: one step at a time</button>
+      <button type="button" class="chip-toggle" data-mode="final">Final answer only</button>
+    </div>
+    <div class="card-label"><span>Level</span></div>
+    <div class="chips" id="levelChips">
+      <button type="button" class="chip-toggle" data-level="gcse">GCSE</button>
+      <button type="button" class="chip-toggle" data-level="alevel">A-level</button>
+    </div>
+    <p class="how">GCSE uses the GCSE reactions, with relative atomic masses as whole numbers. A-level adds reactions from the A-level course, and gives relative atomic masses to one decimal place, as A-level papers do.</p>
+    <p class="how">Type numbers only: the units are already there. Keep the unrounded value in your calculator from one step to the next. Answers within 1% are accepted, so a value rounded to three significant figures along the way still counts.</p>
+    <div class="setup-foot">
+      <span id="poolInfo"></span>
+      <button type="button" class="btn btn-ghost btn-step" id="newRoundBtn">New round</button>
+    </div>
+  </div>
+
+  <div class="card" id="questionCard">
+    <div class="card-label"><span id="qNum">Question 1 of 10</span><span class="right" id="qScore">0 correct</span></div>
+    <div class="progress"><span id="progressBar"></span></div>
+    <p class="q-intro" id="qIntro"></p>
+    <p class="q-eq" id="qEq"></p>
+    <p class="q-text" id="qText"></p>
+    <p class="q-ar" id="qAr"></p>
+    <form id="answerForm" autocomplete="off">
+      <div id="steps"></div>
+      <div class="q-actions"><button type="submit" class="btn btn-run" id="submitBtn">Check</button></div>
+    </form>
+    <div class="feedback" id="working" hidden aria-live="polite"></div>
+  </div>
+
+  <div class="card results" id="results" hidden>
+    <h2 id="resultScore"></h2>
+    <p class="sub" id="resultSub"></p>
+    <table class="review">
+      <thead><tr><th></th><th>Question</th><th>Your answer</th><th>Answer</th></tr></thead>
+      <tbody id="reviewBody"></tbody>
+    </table>
+    <div class="step-buttons">
+      <button type="button" class="btn btn-run" id="againBtn">New round</button>
+      <button type="button" class="btn btn-ghost" id="retryBtn">Retry the ones I got wrong</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  /* ---------- Relative atomic masses ----------
+     Whole numbers (with Cl and Cu at 35.5 and 63.5) as printed on GCSE
+     data sheets; one decimal place as on A-level ones. The level chosen
+     decides which set is used, and which reactions (see `poolFor`). */
+  const AR = {
+    gcse: { H:1, C:12, N:14, O:16, Na:23, Mg:24, Al:27, P:31, S:32, Cl:35.5, K:39, Ca:40,
+            Ti:48, Cr:52, Mn:55, Fe:56, Cu:63.5, Zn:65, Br:80, W:184, Pb:207 },
+    alevel: { H:1.0, C:12.0, N:14.0, O:16.0, Na:23.0, Mg:24.3, Al:27.0, P:31.0, S:32.1, Cl:35.5,
+              K:39.1, Ca:40.1, Ti:47.9, Cr:52.0, Mn:54.9, Fe:55.8, Cu:63.5, Zn:65.4, Br:79.9,
+              W:183.8, Pb:207.2 }
+  };
+
+  /* ---------- Reactions ----------
+     Each side is a list of [coefficient, formula, state, name]. A state
+     of "" leaves the symbol off. Hydrates use a middle dot, as in
+     CuSO4·5H2O. `verb` is what a lone reactant does ("decomposes" if
+     not given), for reactions with only one.
+
+     Only reactions that go to completion belong here: a question about
+     an equilibrium mixture would be answered by the reacting-masses
+     method, and the answer would be wrong. */
+  const REACTIONS = [
+    // GCSE
+    { id:"mg-o2", level:"GCSE", label:"Burning magnesium",
+      intro:"Magnesium burns in oxygen to form magnesium oxide.",
+      r:[[2,"Mg","s","magnesium"],[1,"O2","g","oxygen"]],
+      p:[[2,"MgO","s","magnesium oxide"]] },
+    { id:"al-o2", level:"GCSE", label:"Oxidising aluminium",
+      intro:"Aluminium reacts with oxygen to form aluminium oxide.",
+      r:[[4,"Al","s","aluminium"],[3,"O2","g","oxygen"]],
+      p:[[2,"Al2O3","s","aluminium oxide"]] },
+    { id:"cu-o2", level:"GCSE", label:"Heating copper in air",
+      intro:"Copper heated in air reacts with oxygen to form copper(II) oxide.",
+      r:[[2,"Cu","s","copper"],[1,"O2","g","oxygen"]],
+      p:[[2,"CuO","s","copper(II) oxide"]] },
+    { id:"fe-s", level:"GCSE", label:"Iron and sulfur",
+      intro:"Iron and sulfur react when heated to form iron(II) sulfide.",
+      r:[[1,"Fe","s","iron"],[1,"S","s","sulfur"]],
+      p:[[1,"FeS","s","iron(II) sulfide"]] },
+    { id:"na-cl2", level:"GCSE", label:"Sodium and chlorine",
+      intro:"Sodium burns in chlorine to form sodium chloride.",
+      r:[[2,"Na","s","sodium"],[1,"Cl2","g","chlorine"]],
+      p:[[2,"NaCl","s","sodium chloride"]] },
+    { id:"na-h2o", level:"GCSE", label:"Sodium and water",
+      intro:"Sodium reacts with water to form sodium hydroxide and hydrogen.",
+      r:[[2,"Na","s","sodium"],[2,"H2O","l","water"]],
+      p:[[2,"NaOH","aq","sodium hydroxide"],[1,"H2","g","hydrogen"]] },
+    { id:"caco3", level:"GCSE", label:"Heating calcium carbonate",
+      intro:"Calcium carbonate decomposes when it is heated strongly.",
+      r:[[1,"CaCO3","s","calcium carbonate"]],
+      p:[[1,"CaO","s","calcium oxide"],[1,"CO2","g","carbon dioxide"]] },
+    { id:"cuco3", level:"GCSE", label:"Heating copper(II) carbonate",
+      intro:"Copper(II) carbonate decomposes when it is heated.",
+      r:[[1,"CuCO3","s","copper(II) carbonate"]],
+      p:[[1,"CuO","s","copper(II) oxide"],[1,"CO2","g","carbon dioxide"]] },
+    { id:"h2o2", level:"GCSE", label:"Decomposing hydrogen peroxide",
+      intro:"Hydrogen peroxide decomposes to water and oxygen when a catalyst is added.",
+      r:[[2,"H2O2","aq","hydrogen peroxide"]],
+      p:[[2,"H2O","l","water"],[1,"O2","g","oxygen"]] },
+    { id:"mg-hcl", level:"GCSE", label:"Magnesium and hydrochloric acid",
+      intro:"Magnesium reacts with hydrochloric acid to form magnesium chloride and hydrogen.",
+      r:[[1,"Mg","s","magnesium"],[2,"HCl","aq","hydrochloric acid"]],
+      p:[[1,"MgCl2","aq","magnesium chloride"],[1,"H2","g","hydrogen"]] },
+    { id:"zn-h2so4", level:"GCSE", label:"Zinc and sulfuric acid",
+      intro:"Zinc reacts with sulfuric acid to form zinc sulfate and hydrogen.",
+      r:[[1,"Zn","s","zinc"],[1,"H2SO4","aq","sulfuric acid"]],
+      p:[[1,"ZnSO4","aq","zinc sulfate"],[1,"H2","g","hydrogen"]] },
+    { id:"caco3-hcl", level:"GCSE", label:"Calcium carbonate and hydrochloric acid",
+      intro:"Calcium carbonate reacts with hydrochloric acid, giving off carbon dioxide.",
+      r:[[1,"CaCO3","s","calcium carbonate"],[2,"HCl","aq","hydrochloric acid"]],
+      p:[[1,"CaCl2","aq","calcium chloride"],[1,"H2O","l","water"],[1,"CO2","g","carbon dioxide"]] },
+    { id:"naoh-h2so4", level:"GCSE", label:"Sodium hydroxide and sulfuric acid",
+      intro:"Sodium hydroxide neutralises sulfuric acid.",
+      r:[[2,"NaOH","aq","sodium hydroxide"],[1,"H2SO4","aq","sulfuric acid"]],
+      p:[[1,"Na2SO4","aq","sodium sulfate"],[2,"H2O","l","water"]] },
+    { id:"caoh2-hcl", level:"GCSE", label:"Calcium hydroxide and hydrochloric acid",
+      intro:"Calcium hydroxide neutralises hydrochloric acid.",
+      r:[[1,"Ca(OH)2","s","calcium hydroxide"],[2,"HCl","aq","hydrochloric acid"]],
+      p:[[1,"CaCl2","aq","calcium chloride"],[2,"H2O","l","water"]] },
+    { id:"cuo-h2so4", level:"GCSE", label:"Copper(II) oxide and sulfuric acid",
+      intro:"Copper(II) oxide reacts with warm sulfuric acid to make copper(II) sulfate.",
+      r:[[1,"CuO","s","copper(II) oxide"],[1,"H2SO4","aq","sulfuric acid"]],
+      p:[[1,"CuSO4","aq","copper(II) sulfate"],[1,"H2O","l","water"]] },
+    { id:"fe-cuso4", level:"GCSE", label:"Iron and copper(II) sulfate",
+      intro:"Iron displaces copper from copper(II) sulfate solution.",
+      r:[[1,"Fe","s","iron"],[1,"CuSO4","aq","copper(II) sulfate"]],
+      p:[[1,"FeSO4","aq","iron(II) sulfate"],[1,"Cu","s","copper"]] },
+    { id:"cl2-kbr", level:"GCSE", label:"Chlorine and potassium bromide",
+      intro:"Chlorine displaces bromine from potassium bromide solution.",
+      r:[[1,"Cl2","aq","chlorine"],[2,"KBr","aq","potassium bromide"]],
+      p:[[2,"KCl","aq","potassium chloride"],[1,"Br2","aq","bromine"]] },
+    { id:"fe2o3-co", level:"GCSE", label:"Blast furnace",
+      intro:"In the blast furnace, carbon monoxide reduces iron(III) oxide to iron.",
+      r:[[1,"Fe2O3","s","iron(III) oxide"],[3,"CO","g","carbon monoxide"]],
+      p:[[2,"Fe","l","iron"],[3,"CO2","g","carbon dioxide"]] },
+    { id:"thermite", level:"GCSE", label:"Thermite reaction",
+      intro:"In the thermite reaction, aluminium reduces iron(III) oxide to molten iron.",
+      r:[[1,"Fe2O3","s","iron(III) oxide"],[2,"Al","s","aluminium"]],
+      p:[[2,"Fe","l","iron"],[1,"Al2O3","s","aluminium oxide"]] },
+    { id:"al2o3", level:"GCSE", label:"Electrolysis of aluminium oxide", verb:"is electrolysed",
+      intro:"Aluminium is extracted by the electrolysis of molten aluminium oxide.",
+      r:[[2,"Al2O3","l","aluminium oxide"]],
+      p:[[4,"Al","l","aluminium"],[3,"O2","g","oxygen"]] },
+    { id:"ticl4-na", level:"GCSE", label:"Extracting titanium",
+      intro:"Titanium is extracted by reducing titanium(IV) chloride with sodium.",
+      r:[[1,"TiCl4","","titanium(IV) chloride"],[4,"Na","","sodium"]],
+      p:[[1,"Ti","s","titanium"],[4,"NaCl","","sodium chloride"]] },
+    { id:"ch4", level:"GCSE", label:"Burning methane",
+      intro:"Methane burns completely in oxygen.",
+      r:[[1,"CH4","g","methane"],[2,"O2","g","oxygen"]],
+      p:[[1,"CO2","g","carbon dioxide"],[2,"H2O","l","water"]] },
+    { id:"c3h8", level:"GCSE", label:"Burning propane",
+      intro:"Propane burns completely in oxygen.",
+      r:[[1,"C3H8","g","propane"],[5,"O2","g","oxygen"]],
+      p:[[3,"CO2","g","carbon dioxide"],[4,"H2O","l","water"]] },
+    { id:"glucose", level:"GCSE", label:"Fermentation", verb:"is fermented",
+      intro:"Yeast ferments glucose to ethanol and carbon dioxide.",
+      r:[[1,"C6H12O6","aq","glucose"]],
+      p:[[2,"C2H5OH","aq","ethanol"],[2,"CO2","g","carbon dioxide"]] },
+
+    // A-level
+    { id:"nahco3", level:"A-level", label:"Heating sodium hydrogencarbonate",
+      intro:"Sodium hydrogencarbonate decomposes when it is heated.",
+      r:[[2,"NaHCO3","s","sodium hydrogencarbonate"]],
+      p:[[1,"Na2CO3","s","sodium carbonate"],[1,"H2O","g","water"],[1,"CO2","g","carbon dioxide"]] },
+    { id:"mgno3", level:"A-level", label:"Heating magnesium nitrate",
+      intro:"Magnesium nitrate decomposes when it is heated, giving off nitrogen dioxide and oxygen.",
+      r:[[2,"Mg(NO3)2","s","magnesium nitrate"]],
+      p:[[2,"MgO","s","magnesium oxide"],[4,"NO2","g","nitrogen dioxide"],[1,"O2","g","oxygen"]] },
+    { id:"pbno3", level:"A-level", label:"Heating lead(II) nitrate",
+      intro:"Lead(II) nitrate decomposes when it is heated, giving off nitrogen dioxide and oxygen.",
+      r:[[2,"Pb(NO3)2","s","lead(II) nitrate"]],
+      p:[[2,"PbO","s","lead(II) oxide"],[4,"NO2","g","nitrogen dioxide"],[1,"O2","g","oxygen"]] },
+    { id:"kclo3", level:"A-level", label:"Heating potassium chlorate(V)",
+      intro:"Potassium chlorate(V) decomposes when it is heated with a manganese(IV) oxide catalyst.",
+      r:[[2,"KClO3","s","potassium chlorate(V)"]],
+      p:[[2,"KCl","s","potassium chloride"],[3,"O2","g","oxygen"]] },
+    { id:"kmno4", level:"A-level", label:"Heating potassium manganate(VII)",
+      intro:"Potassium manganate(VII) decomposes when it is heated, giving off oxygen.",
+      r:[[2,"KMnO4","s","potassium manganate(VII)"]],
+      p:[[1,"K2MnO4","s","potassium manganate(VI)"],[1,"MnO2","s","manganese(IV) oxide"],[1,"O2","g","oxygen"]] },
+    { id:"cuso4-5h2o", level:"A-level", label:"Dehydrating copper(II) sulfate", verb:"is heated until all its water is lost",
+      intro:"Heating hydrated copper(II) sulfate drives off its water of crystallisation.",
+      r:[[1,"CuSO4·5H2O","s","hydrated copper(II) sulfate"]],
+      p:[[1,"CuSO4","s","anhydrous copper(II) sulfate"],[5,"H2O","g","water"]] },
+    { id:"na2co3-hcl", level:"A-level", label:"Sodium carbonate and hydrochloric acid",
+      intro:"Sodium carbonate reacts with hydrochloric acid, giving off carbon dioxide.",
+      r:[[1,"Na2CO3","aq","sodium carbonate"],[2,"HCl","aq","hydrochloric acid"]],
+      p:[[2,"NaCl","aq","sodium chloride"],[1,"H2O","l","water"],[1,"CO2","g","carbon dioxide"]] },
+    { id:"ca3po42", level:"A-level", label:"Making calcium phosphate",
+      intro:"Calcium hydroxide neutralises phosphoric acid, forming calcium phosphate.",
+      r:[[3,"Ca(OH)2","s","calcium hydroxide"],[2,"H3PO4","aq","phosphoric acid"]],
+      p:[[1,"Ca3(PO4)2","s","calcium phosphate"],[6,"H2O","l","water"]] },
+    { id:"mg3n2", level:"A-level", label:"Magnesium nitride and water",
+      intro:"Magnesium nitride reacts with water to form magnesium hydroxide and ammonia.",
+      r:[[1,"Mg3N2","s","magnesium nitride"],[6,"H2O","l","water"]],
+      p:[[3,"Mg(OH)2","s","magnesium hydroxide"],[2,"NH3","g","ammonia"]] },
+    { id:"mno2-hcl", level:"A-level", label:"Making chlorine",
+      intro:"Manganese(IV) oxide oxidises concentrated hydrochloric acid to chlorine.",
+      r:[[1,"MnO2","s","manganese(IV) oxide"],[4,"HCl","aq","hydrochloric acid"]],
+      p:[[1,"MnCl2","aq","manganese(II) chloride"],[1,"Cl2","g","chlorine"],[2,"H2O","l","water"]] },
+    { id:"nh3-o2", level:"A-level", label:"Oxidising ammonia",
+      intro:"Over a platinum catalyst, ammonia is oxidised to nitrogen monoxide.",
+      r:[[4,"NH3","g","ammonia"],[5,"O2","g","oxygen"]],
+      p:[[4,"NO","g","nitrogen monoxide"],[6,"H2O","g","water"]] },
+    { id:"fes2", level:"A-level", label:"Roasting iron pyrites",
+      intro:"Iron pyrites is roasted in air to form iron(III) oxide and sulfur dioxide.",
+      r:[[4,"FeS2","s","iron pyrites"],[11,"O2","g","oxygen"]],
+      p:[[2,"Fe2O3","s","iron(III) oxide"],[8,"SO2","g","sulfur dioxide"]] },
+    { id:"fe-cl2", level:"A-level", label:"Iron and chlorine",
+      intro:"Iron burns in chlorine to form iron(III) chloride.",
+      r:[[2,"Fe","s","iron"],[3,"Cl2","g","chlorine"]],
+      p:[[2,"FeCl3","s","iron(III) chloride"]] },
+    { id:"tio2", level:"A-level", label:"Chlorinating titanium(IV) oxide",
+      intro:"Titanium(IV) oxide is heated with chlorine and carbon to make titanium(IV) chloride.",
+      r:[[1,"TiO2","s","titanium(IV) oxide"],[2,"Cl2","g","chlorine"],[2,"C","s","carbon"]],
+      p:[[1,"TiCl4","g","titanium(IV) chloride"],[2,"CO","g","carbon monoxide"]] },
+    { id:"wo3", level:"A-level", label:"Extracting tungsten",
+      intro:"Tungsten is extracted by reducing tungsten(VI) oxide with hydrogen.",
+      r:[[1,"WO3","s","tungsten(VI) oxide"],[3,"H2","g","hydrogen"]],
+      p:[[1,"W","s","tungsten"],[3,"H2O","g","water"]] },
+    { id:"cr2o3-al", level:"A-level", label:"Extracting chromium",
+      intro:"Chromium is extracted by reducing chromium(III) oxide with aluminium.",
+      r:[[1,"Cr2O3","s","chromium(III) oxide"],[2,"Al","s","aluminium"]],
+      p:[[2,"Cr","s","chromium"],[1,"Al2O3","s","aluminium oxide"]] },
+    { id:"c2h5oh", level:"A-level", label:"Burning ethanol",
+      intro:"Ethanol burns completely in oxygen.",
+      r:[[1,"C2H5OH","l","ethanol"],[3,"O2","g","oxygen"]],
+      p:[[2,"CO2","g","carbon dioxide"],[3,"H2O","l","water"]] },
+    { id:"c8h18", level:"A-level", label:"Burning octane",
+      intro:"Octane burns completely in oxygen.",
+      r:[[2,"C8H18","l","octane"],[25,"O2","g","oxygen"]],
+      p:[[16,"CO2","g","carbon dioxide"],[18,"H2O","l","water"]] },
+    { id:"nitration", level:"A-level", label:"Nitrating benzene",
+      intro:"Benzene is nitrated by nitric acid, with concentrated sulfuric acid as a catalyst.",
+      r:[[1,"C6H6","l","benzene"],[1,"HNO3","l","nitric acid"]],
+      p:[[1,"C6H5NO2","l","nitrobenzene"],[1,"H2O","l","water"]] },
+    { id:"aspirin", level:"A-level", label:"Making aspirin",
+      intro:"Aspirin is made by reacting 2-hydroxybenzoic acid with ethanoic anhydride.",
+      r:[[1,"C7H6O3","s","2-hydroxybenzoic acid"],[1,"C4H6O3","l","ethanoic anhydride"]],
+      p:[[1,"C9H8O4","s","aspirin"],[1,"CH3COOH","l","ethanoic acid"]] }
+  ];
+
+  // GCSE reactions are all fair game at A-level too.
+  const poolFor = level => REACTIONS.filter(r => level === "alevel" || r.level === "GCSE");
+
+  /* ---------- Formulae ---------- */
+  // Atom counts for one formula unit, keeping the order the elements
+  // first appear in (Ca(OH)2 gives Ca, O, H), which is the order the
+  // working lists them in.
+  function atomCounts(formula) {
+    const counts = {};
+    formula.split("·").forEach(part => {
+      const m = /^(\d*)(.*)$/.exec(part);
+      const k = m[1] ? +m[1] : 1;
+      let i = 0;
+      const s = m[2];
+      function group() {
+        const c = {};
+        while (i < s.length && s[i] !== ")") {
+          let inner;
+          if (s[i] === "(") { i++; inner = group(); i++; }
+          else {
+            const e = /^[A-Z][a-z]?/.exec(s.slice(i))[0];
+            inner = { [e]: 1 };
+            i += e.length;
+          }
+          const d = /^\d+/.exec(s.slice(i));
+          const n = d ? +d[0] : 1;
+          if (d) i += d[0].length;
+          for (const e in inner) c[e] = (c[e] || 0) + inner[e] * n;
+        }
+        return c;
+      }
+      const g = group();
+      for (const e in g) counts[e] = (counts[e] || 0) + g[e] * k;
+    });
+    return counts;
+  }
+
+  // Sums of one-decimal-place values pick up binary noise (24.3 + 16.0
+  // is 40.300000000000004), so Mr is rounded to two places.
+  function mrOf(formula, ar) {
+    const c = atomCounts(formula);
+    let t = 0;
+    for (const e in c) t += c[e] * ar[e];
+    return Math.round(t * 100) / 100;
+  }
+
+  const isElement = f => /^[A-Z][a-z]?\d*$/.test(f);
+  const isAtom = f => /^[A-Z][a-z]?$/.test(f);
+
+  /* Mr values a student would get from a common misreading of the
+     formula, each with the explanation to give. */
+  function mrSlips(sp, ar) {
+    const f = sp.formula, out = [];
+    // The number after a bracket ignored: Ca(OH)2 read as CaOH.
+    if (/\)\d/.test(f)) {
+      out.push([mrOf(f.replace(/\(([^()]*)\)\d+/g, "$1"), ar),
+        "The number after a bracket multiplies everything inside it. In " + fHtml(f) + " every atom inside the bracket is counted that many times."]);
+      // ...or applied to the last atom only: Ca(OH)2 read as CaOH2.
+      const last = f.replace(/\(([^()]*[A-Za-z])\)(\d+)/g, "$1$2");
+      if (last !== f) out.push([mrOf(last, ar),
+        "The number after the bracket multiplies everything inside it, not just the last atom. In " + fHtml(f) + " every atom inside the bracket is counted that many times."]);
+    }
+    // Water of crystallisation counted once.
+    if (/·\d/.test(f)) {
+      out.push([mrOf(f.replace(/·\d+/, "·"), ar),
+        "The number in front of H<sub>2</sub>O in " + fHtml(f) + " counts the water molecules, so it multiplies the whole of H<sub>2</sub>O."]);
+    }
+    // O2 taken as O.
+    const di = /^([A-Z][a-z]?)(\d)$/.exec(f);
+    if (di) out.push([ar[di[1]],
+      "That's the A<sub>r</sub> of a single atom. " + cap(sp.name) + " is made of " + fHtml(f) + " molecules, so its M<sub>r</sub> is " + di[2] + " &times; " + arStr(ar[di[1]]) + "."]);
+    // The coefficient from the equation folded into Mr.
+    if (sp.coef > 1) out.push([sp.coef * mrOf(f, ar),
+      "That's " + sp.coef + " &times; M<sub>r</sub>. The " + sp.coef + " in front of " + fHtml(f) + " in the equation counts moles of it; it goes into the mole ratio later, not into the M<sub>r</sub>."]);
+    return out;
+  }
+
+  /* ---------- Formatting ---------- */
+  function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+  function fHtml(s) {
+    return '<span class="f">' + esc(s).replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>") + "</span>";
+  }
+
+  // n significant figures, as a plain decimal (no "e+3").
+  function sig(x, n) {
+    n = n || 3;
+    const s = x.toPrecision(n);
+    return s.includes("e") ? String(Number(s)) : s;
+  }
+
+  let level = "gcse";
+  const arStr = v => level === "alevel" ? v.toFixed(1) : String(v);
+  const mrStr = v => level === "alevel" ? v.toFixed(1) : String(v);
+  const mrName = sp => isAtom(sp.formula) ? "A<sub>r</sub>" : "M<sub>r</sub>";
+
+  function eqHtml(rx) {
+    const side = list => list.map(([c, f, st]) =>
+      (c > 1 ? c + " " : "") + fHtml(f) + (st ? '<span class="st">(' + st + ")</span>" : "")).join(" + ");
+    return side(rx.r) + '<span class="arrow">&rarr;</span>' + side(rx.p);
+  }
+
+  function mrWorking(sp, ar) {
+    const c = atomCounts(sp.formula);
+    const terms = Object.keys(c).map(e => c[e] > 1 ? c[e] + " &times; " + arStr(ar[e]) : arStr(ar[e]));
+    if (isAtom(sp.formula)) return "The A<sub>r</sub> of " + fHtml(sp.formula) + " is " + arStr(ar[sp.formula]) + ".";
+    return "M<sub>r</sub> of " + fHtml(sp.formula) + " = " + terms.join(" + ") + " = " + mrStr(mrOf(sp.formula, ar)) + ".";
+  }
+
+  /* ---------- Questions ----------
+     Masses are chosen so that the moles of both substances come out
+     tidily with whole-number Ar values: a "base" amount times each
+     coefficient. The given mass is then rounded to three significant
+     figures and everything after it is worked out from that mass. */
+  const BASES = [0.01, 0.02, 0.025, 0.04, 0.05, 0.1, 0.125, 0.15, 0.2, 0.25, 0.3,
+                 0.4, 0.5, 0.6, 0.75, 0.8, 1, 1.2, 1.5, 2, 2.5, 3];
+
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  function species(rx) {
+    const mk = (side, role) => side.map(([coef, formula, state, name]) => ({ coef, formula, state, name, role }));
+    return mk(rx.r, "r").concat(mk(rx.p, "p"));
+  }
+
+  function questionText(rx, g, t, mass) {
+    const nm = sp => esc(sp.name) + " (" + fHtml(sp.formula) + ")";
+    const m = mass + " g of " + nm(g);
+    if (g.role === "r" && t.role === "p") {
+      const others = rx.r.filter(x => x[1] !== g.formula);
+      const how = others.length === 1 ? "reacts completely with excess " + esc(others[0][3])
+        : others.length ? "reacts completely" : (rx.verb || "decomposes completely");
+      return "What mass of " + nm(t) + " is formed when " + m + " " + how + "?";
+    }
+    if (g.role === "p" && t.role === "r") return "What mass of " + nm(t) + " is needed to make " + m + "?";
+    if (g.role === "r") return "What mass of " + nm(t) + " reacts with " + m + "?";
+    return "What mass of " + nm(t) + " is formed at the same time as " + m + "?";
+  }
+
+  // Pairs that turn the reaction around (a product given, a reactant
+  // asked for) are less usual in exams, and two products less so, so
+  // they're drawn less often.
+  const PAIR_WEIGHT = { rp: 4, pr: 2, rr: 1, pp: 1 };
+
+  function makeQuestion(rx, pair) {
+    const ar = AR[level];
+    const all = species(rx);
+    if (!pair) {
+      const pairs = [];
+      all.forEach(g => all.forEach(t => {
+        if (g !== t) for (let k = PAIR_WEIGHT[g.role + t.role]; k > 0; k--) pairs.push([g, t]);
+      }));
+      pair = pick(pairs);
+    }
+    const [g, t] = pair;
+    const MrG = mrOf(g.formula, ar), MrT = mrOf(t.formula, ar);
+    const fit = BASES.filter(b => { const m = b * g.coef * MrG; return m >= 1 && m < 1000; });
+    const m = Number(sig(pick(fit.length ? fit : BASES) * g.coef * MrG));
+    const nG = m / MrG, ratio = t.coef / g.coef, nT = nG * ratio, mT = nT * MrT;
+    return { rx, g, t, ar, m, mass: sig(m), MrG, MrT, nG, ratio, nT, mT };
+  }
+
+  /* ---------- Reading an answer ----------
+     A number, optionally in standard form (3.2e-2, 3.2 x 10^-2), with
+     anything after it that looks like a unit ignored. */
+  function readNumber(raw) {
+    const s = raw.trim().replace(/,/g, "").replace(/[−–]/g, "-");
+    const m = /^([-+]?(?:\d+\.?\d*|\.\d+))(?:e([-+]?\d+))?(?:\s*[x×*]\s*10\s*\^?\s*([-+]?\d+))?\s*[a-zA-Z\/\s\-⁻¹1]*$/.exec(s);
+    if (!m) return null;
+    const v = Number(m[1]) * Math.pow(10, Number(m[2] || 0) + Number(m[3] || 0));
+    const d = m[1].replace(/^[-+]/, "");
+    const sf = d.includes(".") ? d.replace(".", "").replace(/^0+/, "").length
+      : d.replace(/^0+/, "").replace(/0+$/, "").length;
+    return isFinite(v) ? { v, sf } : null;
+  }
+
+  // Mr has to be exact to the data used, give or take the second
+  // decimal place; everything else gets 1% for rounding along the way.
+  function near(x, want, isMr) {
+    if (!isFinite(x) || !isFinite(want) || want <= 0) return false;
+    return isMr ? Math.abs(x - want) <= 0.06 : Math.abs(x - want) <= 0.01 * want;
+  }
+
+  /* ---------- Steps ----------
+     Each step has the value it wants (`accept`, a list: the first is
+     the correct value; any others are what the student's own earlier
+     answers lead to, so an early slip isn't penalised twice), the slips
+     worth naming (`slips`), and its working. Structured mode asks all
+     five; the final-answer mode asks only the last, and has no earlier
+     answers to carry forward. */
+  function stepsFor(q, structured) {
+    const { g, t, ar } = q;
+    const G = fHtml(g.formula), T = fHtml(t.formula);
+    const verb = { rp:"gives", pr:"is made from", rr:"reacts with", pp:"is formed alongside" }[g.role + t.role];
+    const by = g.coef === 1 ? String(t.coef) : t.coef + "/" + g.coef;
+    const ratioTxt = q.ratio === 1
+      ? "The equation shows that " + g.coef + " mol of " + G + " " + verb + " " + t.coef + " mol of " + T +
+        ", so there are the same number of moles of each: " + sig(q.nT) + " mol."
+      : "The equation shows that " + g.coef + " mol of " + G + " " + verb + " " + t.coef + " mol of " + T +
+        ", so moles of " + T + " = " + sig(q.nG) + " &times; " + by + " = " + sig(q.nT) + " mol.";
+    const ratioSlips = q.ratio === 1 ? [] : [
+      [q.nG, "This takes the moles of " + T + " to be the same as the moles of " + G + ". The equation has " + g.coef + " " + G + " to " + t.coef + " " + T +
+        ", so the moles of " + G + " have to be multiplied by " + by + "."],
+      [q.nG / q.ratio, "The mole ratio has been used upside down. We multiply the moles of " + G + " by " + by +
+        ", since there are " + t.coef + " " + T + " for every " + g.coef + " " + G + "."]
+    ];
+
+    const S = {
+      MrG: { label: mrName(g) + " of " + G, unit: "", isMr: true,
+        accept: () => [q.MrG], slips: () => mrSlips(g, ar), working: () => mrWorking(g, ar) },
+      nG: { label: "Moles of " + G + " in " + q.mass + " g", unit: "mol",
+        accept: y => [q.m / q.MrG, q.m / y.MrG],
+        slips: () => [
+          [q.m * q.MrG, "That's mass &times; M<sub>r</sub>. To find moles we divide the mass by the M<sub>r</sub>."],
+          [q.MrG / q.m, "That's M<sub>r</sub> &divide; mass, which is the wrong way up. Moles = mass &divide; M<sub>r</sub>."]],
+        working: () => "Moles = mass &divide; " + mrName(g) + " = " + q.mass + " &divide; " + mrStr(q.MrG) + " = " + sig(q.nG) + " mol." },
+      nT: { label: "Moles of " + T, unit: "mol",
+        accept: y => [q.nT, y.nG * q.ratio], slips: () => ratioSlips, working: () => ratioTxt },
+      MrT: { label: mrName(t) + " of " + T, unit: "", isMr: true,
+        accept: () => [q.MrT], slips: () => mrSlips(t, ar), working: () => mrWorking(t, ar) },
+      mT: { label: "Mass of " + T, unit: "g", final: true,
+        accept: y => structured
+          ? [q.mT, y.nT * q.MrT, q.nT * y.MrT, y.nT * y.MrT]
+          : [q.mT],
+        slips: () => structured ? [
+          [q.nT / q.MrT, "That's moles &divide; M<sub>r</sub>. Mass = moles &times; M<sub>r</sub>."],
+          [q.MrT / q.nT, "That's M<sub>r</sub> &divide; moles. Mass = moles &times; M<sub>r</sub>."]
+        ] : finalSlips(q, ratioSlips),
+        working: () => "Mass = moles &times; " + mrName(t) + " = " + sig(q.nT) + " &times; " + mrStr(q.MrT) + " = " + sig(q.mT) + " g." }
+    };
+    const order = structured ? ["MrG", "nG", "nT", "MrT", "mT"] : ["mT"];
+    return order.map(key => Object.assign({ key }, S[key]));
+  }
+
+  // With only a final answer to go on, each slip from the steps is
+  // carried through to the mass it would lead to.
+  function finalSlips(q, ratioSlips) {
+    const T = fHtml(q.t.formula);
+    const out = ratioSlips.map(([nT, msg]) => [nT * q.MrT, msg]);
+    mrSlips(q.g, q.ar).forEach(([mr, msg]) => out.push([q.m / mr * q.ratio * q.MrT, "Check the M<sub>r</sub> of " + fHtml(q.g.formula) + ". " + msg]));
+    mrSlips(q.t, q.ar).forEach(([mr, msg]) => out.push([q.nT * mr, "Check the M<sub>r</sub> of " + T + ". " + msg]));
+    out.push([q.nT, "That's the amount of " + T + " in moles. Multiplying by its M<sub>r</sub> turns it into a mass."]);
+    out.push([q.m * q.MrG / q.MrT * q.ratio, "The two M<sub>r</sub> values have been swapped. The mass of each substance is divided or multiplied by its own M<sub>r</sub>."]);
+    return out;
+  }
+
+  /* Returns { right, lead }. A slip is only named if it lands clear of
+     the right answer, so a reaction where two mistakes happen to give
+     the same number never blames the student for the wrong one. */
+  function markStep(step, raw, theirs) {
+    const r = readNumber(raw);
+    if (!r) return { right: false, value: NaN, lead: "That can't be read as a number. Type digits only, for example 0.25 or 2.5e-3." };
+    const x = r.v;
+    const acc = step.accept(theirs).filter(isFinite);
+    const want = acc[0];
+    if (near(x, want, step.isMr)) {
+      let lead = "Correct.";
+      if (step.final && r.sf < 3 && sig(want) !== String(x)) {
+        lead = "Correct. The mass in the question is given to three significant figures, so the answer should be too: " + sig(want) + " g.";
+      }
+      return { right: true, value: x, lead };
+    }
+    if (acc.slice(1).some(a => near(x, a, step.isMr))) {
+      return { right: true, value: x, lead: "Correct method, using your answer from an earlier step. With the correct values throughout, this step gives " +
+        (step.isMr ? mrStr(want) : sig(want)) + (step.unit ? " " + step.unit : "") + "." };
+    }
+    for (const [v, msg] of step.slips(theirs)) {
+      if (near(x, v, step.isMr) && Math.abs(v - want) > 0.02 * want) {
+        return { right: false, value: x, lead: msg };
+      }
+    }
+    if (!step.isMr && Math.abs(x - want) <= 0.05 * want) {
+      return { right: false, value: x, lead: "Close, but further out than rounding would explain. Check that nothing was rounded too early, and that the A<sub>r</sub> values are the ones given." };
+    }
+    return { right: false, value: x, lead: "Not quite." };
+  }
+
+  /* ---------- State ---------- */
+  const ROUND_LENGTH = { structured: 5, final: 10 };
+  let mode = "structured";
+  let round = [], index = 0, results = [];
+  let steps = [], stepIndex = 0, theirs = {}, stepMarks = [], done = false;
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    modeChips: $("modeChips"), levelChips: $("levelChips"),
+    poolInfo: $("poolInfo"), newRoundBtn: $("newRoundBtn"),
+    questionCard: $("questionCard"), qNum: $("qNum"), qScore: $("qScore"), progressBar: $("progressBar"),
+    qIntro: $("qIntro"), qEq: $("qEq"), qText: $("qText"), qAr: $("qAr"),
+    form: $("answerForm"), steps: $("steps"), submitBtn: $("submitBtn"), working: $("working"),
+    results: $("results"), resultScore: $("resultScore"), resultSub: $("resultSub"),
+    reviewBody: $("reviewBody"), againBtn: $("againBtn"), retryBtn: $("retryBtn")
+  };
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  /* ---------- Setup chips ----------
+     As in the ionic formulae quiz, every chip redraws from the current
+     state after any change. */
+  const syncers = [];
+  function sync() { syncers.forEach(f => f()); }
+  function changed() { sync(); newRound(); }
+
+  function radio(box, attr, get, set) {
+    box.querySelectorAll("[data-" + attr + "]").forEach(b => {
+      b.addEventListener("click", () => { set(b.dataset[attr]); changed(); });
+      syncers.push(() => {
+        const on = get() === b.dataset[attr];
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    });
+  }
+
+  function updatePoolInfo(n) {
+    el.poolInfo.textContent = n + " reactions to draw from";
+  }
+
+  /* ---------- Rounds ----------
+     Reactions are dealt without repeats until the pool runs out. A
+     retry keeps each question's reaction and the pair of substances,
+     but draws a new mass, so the answer just shown can't be copied. */
+  function newRound(retry) {
+    if (retry) round = shuffle(retry.map(q => makeQuestion(q.rx, [q.g, q.t])));
+    else {
+      const len = ROUND_LENGTH[mode], pool = poolFor(level);
+      let deck = [];
+      round = [];
+      updatePoolInfo(pool.length);
+      while (round.length < len) {
+        if (!deck.length) deck = shuffle(pool.slice());
+        round.push(makeQuestion(deck.pop()));
+      }
+    }
+    index = 0;
+    results = [];
+    el.results.hidden = true;
+    el.questionCard.hidden = false;
+    showQuestion();
+  }
+
+  const marksPer = () => mode === "structured" ? 5 : 1;
+  function score() { return results.reduce((s, r) => s + r.marks, 0); }
+  function scoreText() {
+    const s = score();
+    return mode === "structured" ? s + " mark" + (s === 1 ? "" : "s") : s + " correct";
+  }
+
+  function showQuestion() {
+    const q = round[index];
+    el.qNum.textContent = "Question " + (index + 1) + " of " + round.length;
+    el.qScore.textContent = scoreText();
+    el.progressBar.style.width = (100 * index / round.length) + "%";
+    el.qIntro.textContent = q.rx.intro;
+    el.qEq.innerHTML = eqHtml(q.rx);
+    el.qText.innerHTML = questionText(q.rx, q.g, q.t, q.mass) +
+      (mode === "final" ? " Give your answer to three significant figures." : "");
+    const els = [];
+    [q.g, q.t].forEach(sp => Object.keys(atomCounts(sp.formula)).forEach(e => { if (!els.includes(e)) els.push(e); }));
+    el.qAr.innerHTML = "Relative atomic masses (A<sub>r</sub>): " +
+      els.map(e => '<span class="f">' + e + "</span> = " + arStr(q.ar[e])).join(", ");
+
+    steps = stepsFor(q, mode === "structured");
+    stepIndex = 0;
+    theirs = {};
+    stepMarks = [];
+    done = false;
+    el.steps.innerHTML = steps.map((s, i) =>
+      '<div class="step" id="step' + i + '"' + (i ? " hidden" : "") + ">" +
+        '<label class="step-label" for="in' + i + '">' +
+          (steps.length > 1 ? '<span class="n">' + (i + 1) + "</span>" : "") + "<span>" + s.label + "</span></label>" +
+        '<div class="answer-row"><input id="in' + i + '" type="text" inputmode="decimal" autocapitalize="off" autocorrect="off" spellcheck="false">' +
+          (s.unit ? '<span class="unit">' + s.unit + "</span>" : "") + "</div>" +
+        '<div class="feedback" hidden></div>' +
+      "</div>").join("");
+    el.working.hidden = true;
+    el.submitBtn.textContent = "Check";
+    $("in0").focus({ preventScroll: true });
+  }
+
+  function check() {
+    const step = steps[stepIndex];
+    const input = $("in" + stepIndex);
+    if (!input.value.trim()) { input.focus(); return; }
+    const res = markStep(step, input.value, theirs);
+    theirs[step.key] = res.value;
+    stepMarks.push(res.right);
+    input.disabled = true;
+    input.className = res.right ? "right" : "wrong";
+    const box = $("step" + stepIndex);
+    box.classList.add(res.right ? "right" : "wrong");
+    const fb = box.querySelector(".feedback");
+    fb.className = "feedback " + (res.right ? "right" : "wrong");
+    fb.innerHTML = '<p><span class="verdict">' + res.lead + "</span></p>" +
+      (steps.length > 1 ? "<p>" + step.working() + "</p>" : "");
+    fb.hidden = false;
+
+    if (steps.length === 1) {
+      // Final-answer mode: the whole method, since there were no steps to see it in.
+      const all = stepsFor(round[index], true);
+      el.working.className = "feedback";
+      el.working.innerHTML = "<p><b>Working</b></p><ol>" + all.map(s => "<li>" + s.working() + "</li>").join("") + "</ol>";
+      el.working.hidden = false;
+    }
+
+    stepIndex++;
+    if (stepIndex < steps.length) {
+      $("step" + stepIndex).hidden = false;
+      $("in" + stepIndex).focus({ preventScroll: true });
+      return;
+    }
+    done = true;
+    const q = round[index];
+    results.push({ q, marks: stepMarks.filter(Boolean).length, raw: theirs.mT });
+    el.qScore.textContent = scoreText();
+    el.progressBar.style.width = (100 * (index + 1) / round.length) + "%";
+    el.submitBtn.textContent = index + 1 < round.length ? "Next question" : "See results";
+    el.submitBtn.focus({ preventScroll: true });
+  }
+
+  function next() {
+    index++;
+    if (index < round.length) showQuestion();
+    else showResults();
+  }
+
+  function showResults() {
+    const per = marksPer(), total = round.length * per, s = score();
+    el.questionCard.hidden = true;
+    el.results.hidden = false;
+    el.resultScore.textContent = s + " out of " + total + (per > 1 ? " marks" : "");
+    const wrong = results.filter(r => r.marks < per).length;
+    el.resultSub.textContent = wrong
+      ? "Each question is listed below. Retrying the ones you got wrong gives you " + (wrong === 1 ? "that question" : "those " + wrong + " questions") +
+        " again, with new masses."
+      : "Every answer was right. A new round draws fresh questions at random.";
+    el.reviewBody.innerHTML = results.map(r => {
+      const ok = r.marks === per;
+      const q = r.q;
+      return "<tr>" +
+        '<td class="mark ' + (ok ? "right" : "wrong") + '">' + (per > 1 ? r.marks + "/" + per : ok ? "&#10003;" : "&#10007;") + "</td>" +
+        "<td>Mass of " + fHtml(q.t.formula) + " from " + q.mass + " g of " + fHtml(q.g.formula) + "</td>" +
+        '<td class="num yours ' + (ok ? "" : "wrong") + '">' + (isFinite(r.raw) ? esc(String(r.raw)) + " g" : "&ndash;") + "</td>" +
+        '<td class="num">' + sig(q.mT) + " g</td>" +
+      "</tr>";
+    }).join("");
+    el.retryBtn.hidden = !wrong;
+    el.againBtn.focus({ preventScroll: true });
+  }
+
+  /* ---------- Data check ----------
+     A reaction added with a typo in it would otherwise quietly give
+     wrong answers, so each equation's atoms are counted on load. */
+  REACTIONS.forEach(rx => {
+    const tally = side => {
+      const t = {};
+      side.forEach(([c, f]) => { const a = atomCounts(f); for (const e in a) t[e] = (t[e] || 0) + c * a[e]; });
+      return t;
+    };
+    const l = tally(rx.r), r = tally(rx.p);
+    const els = new Set(Object.keys(l).concat(Object.keys(r)));
+    els.forEach(e => {
+      if (l[e] !== r[e]) console.warn("Unbalanced: " + rx.id + " (" + e + ")");
+      if (!(e in AR.gcse) || !(e in AR.alevel)) console.warn("No Ar for " + e + " in " + rx.id);
+    });
+  });
+
+  /* ---------- Wiring ---------- */
+  radio(el.modeChips, "mode", () => mode, v => { mode = v; });
+  radio(el.levelChips, "level", () => level, v => { level = v; });
+  sync();
+
+  // One button does every job, so Enter checks each step in turn and
+  // then moves on, without reaching for the mouse.
+  el.form.addEventListener("submit", e => {
+    e.preventDefault();
+    if (done) next(); else check();
+  });
+
+  el.newRoundBtn.addEventListener("click", () => newRound());
+  el.againBtn.addEventListener("click", () => newRound());
+  el.retryBtn.addEventListener("click", () => newRound(results.filter(r => r.marks < marksPer()).map(r => r.q)));
+
+  /* ---------- Embedding ---------- */
+  function reportHeight() {
+    window.parent.postMessage({ type:"simHeight", height: document.body.scrollHeight }, "*");
+  }
+  new ResizeObserver(reportHeight).observe(document.body);
+  setInterval(reportHeight, 800);
+
+  newRound();
+})();
+</script>
+</body>
+</html>

@@ -643,14 +643,19 @@
       let s0 = 0, s1 = 0;
       for(let i=0;i<CYL_SEGS;i++){
         const th = 2*Math.PI*i/CYL_SEGS;
-        const rad = add(scl(e1, off + rho*Math.cos(th)), scl(e2, rho*Math.sin(th)));
+        const nrm = add(scl(e1, Math.cos(th)), scl(e2, Math.sin(th)));   // surface normal here
+        const rad = add(scl(e1, off), scl(nrm, rho));
         const q2 = dot(rad, rad);
         // Held short of the middle, so an atom dragged in on top of the
         // central one still leaves a stub of bond between them.
         const t0 = Math.min(Math.sqrt(Math.max(centralR*centralR - q2, 1e-4)), L*0.45);
         const t1 = Math.max(L - Math.sqrt(Math.max(outerR*outerR - q2, 1e-4)), L*0.55);
-        p0.push(projectCam(add(scl(uc, t0), rad)));
-        p1.push(projectCam(add(scl(uc, t1), rad)));
+        // Each rim point also records whether the surface there faces the eye,
+        // which is the half of the seam that can be seen.
+        for(const [ring, t] of [[p0, t0], [p1, t1]]){
+          const P = add(scl(uc, t), rad);
+          ring.push(Object.assign(projectCam(P), { f: dot(nrm, sub(EYE, P)) > 0 }));
+        }
         s0 += t0; s1 += t1;
       }
       const a = add(scl(uc, s0/CYL_SEGS), scl(e1, off));
@@ -725,12 +730,21 @@
     ctx.fillStyle = g;
     ctx.fill();
 
-    // Edged like an atom, but only along its length: the ends are where it
-    // goes into an atom, and that seam has no outline either.
+    // Edged like an atom: the two sides, and the near half of each seam where
+    // it goes into an atom. The far half is behind the bond itself. A seam the
+    // atom hides is covered anyway, because that atom is painted after.
+    // A step is kept if either end of it faces the eye, so each seam runs on
+    // to meet the side lines rather than stopping one step short.
     ctx.lineWidth = Math.min(half*0.16, 1.4);
     ctx.strokeStyle = COL.edge;
     ctx.beginPath();
     for(const i of [lo, hi]){ ctx.moveTo(p0[i].x, p0[i].y); ctx.lineTo(p1[i].x, p1[i].y); }
+    for(const ring of [p0, p1]){
+      for(let i=0;i<n;i++){
+        const a = ring[i], b = ring[(i+1)%n];
+        if(a.f || b.f){ ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+      }
+    }
     ctx.stroke();
   }
 

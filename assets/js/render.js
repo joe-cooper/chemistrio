@@ -26,10 +26,14 @@ const PAGE_META = [
   { id: "sims", label: "Simulations", fragment: "/pages/sims.html",
     title: "Chemistry Simulations for GCSE and A-level | chemistr.io",
     description: "Browse free interactive chemistry simulations for GCSE, A-level and pre-university, covering kinetic theory, rates, equilibrium, acids and bases, bonding, quantum chemistry and organic mechanisms." },
+    { id: "quizzes", label: "Quizzes", fragment: "/pages/quizzes.html",
+    title: "Chemistry Quizzes for GCSE and A-level | chemistr.io",
+    description: "Free chemistry practice quizzes for GCSE and A-level, with the working shown after every answer. Start with writing the formulae of ionic compounds." },
   { id: "resources", label: "Resources", fragment: "/pages/resources.html",
     title: "Chemistry Teaching Resources | chemistr.io",
     description: "Chemistry teaching resources and links, including extension material for the Cambridge Chemistry Challenge and UK Chemistry Olympiad." },
-  // { id: "quizzes", label: "Quizzes", fragment: "/pages/quizzes.html", title: "...", description: "..." },
+  // hidden: still a prototype, so it's reachable at /quizzes but left
+  // out of the nav bar. Drop the flag to put it in the nav.
   { id: "about", label: "About", fragment: "/pages/about.html",
     title: "About chemistr.io | Free Chemistry Simulations",
     description: "About chemistr.io: free chemistry simulations and teaching notes made by a UK chemistry teacher, plus how to get in touch or support the site." }
@@ -57,6 +61,8 @@ function esc(s) {
 function pagePath(id) { return id === "home" ? "/" : "/" + id; }
 
 function simPath(id) { return "/sims/" + id; }
+
+function quizPath(id) { return "/quizzes/" + id; }
 
 /* ---------- "New" badge ----------
    A sim shows the badge for this many days after its `added` date.
@@ -129,21 +135,46 @@ function simTitle(sim) {
   return `${sim.seoTitle || sim.title} Simulation | ${normLevel(sim.level)} Chemistry`;
 }
 
+function quizTitle(quiz) {
+  return `${quiz.seoTitle || quiz.title} Quiz | ${normLevel(quiz.level)} Chemistry`;
+}
+
 // The `desc` fields are written for the site's own listings and several
 // are far shorter than a search result will show, so a standard tail is
 // appended where there's room. Two lengths are tried before giving up,
 // since dropping the "teaching notes" clause is usually enough to fit.
-function simDescription(sim) {
+function itemDescription(item, noun) {
   // Not every `desc` ends in a full stop; without one the appended
   // sentence runs straight on from it.
-  const base = String(sim.desc || "").trim().replace(/([^.!?…])$/, "$1.");
-  const level = normLevel(sim.level);
-  const withNotes = ` Free interactive ${level} chemistry simulation with teaching notes.`;
-  const plain = ` Free interactive ${level} chemistry simulation.`;
-  if (sim.notes && base.length + withNotes.length <= DESCRIPTION_LIMIT) return base + withNotes;
+  const base = String(item.desc || "").trim().replace(/([^.!?…])$/, "$1.");
+  const level = normLevel(item.level);
+  const withNotes = ` Free interactive ${level} chemistry ${noun} with teaching notes.`;
+  const plain = ` Free interactive ${level} chemistry ${noun}.`;
+  if (item.notes && base.length + withNotes.length <= DESCRIPTION_LIMIT) return base + withNotes;
   if (base.length + plain.length <= DESCRIPTION_LIMIT) return base + plain;
   return truncateText(base, DESCRIPTION_LIMIT);
 }
+
+function simDescription(sim) { return itemDescription(sim, "simulation"); }
+
+function quizDescription(quiz) { return itemDescription(quiz, "quiz"); }
+
+/* ---------- Viewer kinds ----------
+   Simulations and quizzes both open in the same viewer (an iframe of a
+   self-contained page), at /sims/<id> and /quizzes/<id>. This is what
+   differs between the two, for app.js and the build alike. */
+const VIEWER_KINDS = {
+  sim: {
+    list: "sims", listName: "Simulations", back: "Back to simulations",
+    noun: "simulation", resourceType: "Interactive simulation",
+    path: simPath, title: simTitle, description: simDescription
+  },
+  quiz: {
+    list: "quizzes", listName: "Quizzes", back: "Back to quizzes",
+    noun: "quiz", resourceType: "Quiz",
+    path: quizPath, title: quizTitle, description: quizDescription
+  }
+};
 
 /* ---------- Lists ----------
    Each simulation is a real <a href="/sims/<id>"> rather than a
@@ -158,12 +189,20 @@ function orderTopics(simulations, topicOrder) {
 }
 
 function simCategoriesHtml(simulations, now, topicOrder) {
-  const topics = orderTopics(simulations, topicOrder);
+  return categoriesHtml(simulations, simPath, ["simulation", "simulations"], now, topicOrder);
+}
+
+function quizCategoriesHtml(quizzes, now, topicOrder) {
+  return categoriesHtml(quizzes, quizPath, ["quiz", "quizzes"], now, topicOrder);
+}
+
+function categoriesHtml(list, pathOf, [one, many], now, topicOrder) {
+  const topics = orderTopics(list, topicOrder);
   return topics.map((topic, i) => {
-    const items = simulations.filter(s => s.topic === topic);
+    const items = list.filter(s => s.topic === topic);
     const rows = items.map(s => `
       <li>
-        <a class="item-row" href="${esc(simPath(s.id))}">
+        <a class="item-row" href="${esc(pathOf(s.id))}">
           <span class="item-main">
             <span class="item-title">${esc(s.title)}</span>${newBadge(s, now)}<br>
             <span class="item-desc">${esc(s.desc)}</span>
@@ -177,7 +216,7 @@ function simCategoriesHtml(simulations, now, topicOrder) {
         <summary>
           <span class="arrow">&#9654;</span>
           <span>${esc(topic)}</span>
-          <span class="count">${items.length} simulation${items.length>1?"s":""}</span>
+          <span class="count">${items.length} ${items.length > 1 ? many : one}</span>
         </summary>
         <ul class="cat-list">${rows}</ul>
       </details>`;
@@ -212,10 +251,12 @@ function resourceCategoriesHtml(resources) {
   }).join("");
 }
 
-function featuredHtml(simulations, now) {
-  return simulations.filter(s => s.featured).map(s => `
+// Home page "Try a simulation" / "Try a quiz" lists: whatever's
+// flagged `featured: true` in data.js, in data.js order.
+function featuredHtml(items, pathOf, now) {
+  return items.filter(s => s.featured).map(s => `
     <li>
-      <a class="linkish" href="${esc(simPath(s.id))}">
+      <a class="linkish" href="${esc(pathOf(s.id))}">
         <span>${esc(s.title)}</span>${newBadge(s, now)}
         <span class="meta">${esc(s.topic)} &middot; ${esc(s.level)}</span>
       </a>
@@ -266,9 +307,9 @@ function notesHtml(md, markedLib) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     PAGE_META, NEW_BADGE_DAYS, DESCRIPTION_LIMIT, CANONICAL_ORIGIN, canonicalUrl,
-    uniq, esc, pagePath, simPath, pageMeta, isNewSim, newBadge,
-    normLevel, truncateText, simTitle, simDescription,
-    orderTopics, simCategoriesHtml, resourceCategoriesHtml, featuredHtml, navHtml,
+    uniq, esc, pagePath, simPath, quizPath, pageMeta, isNewSim, newBadge,
+    normLevel, truncateText, simTitle, quizTitle, simDescription, quizDescription, VIEWER_KINDS,
+    orderTopics, simCategoriesHtml, quizCategoriesHtml, resourceCategoriesHtml, featuredHtml, navHtml,
     MATH_SPAN_RE, protectMath, restoreMath, notesHtml
   };
 }

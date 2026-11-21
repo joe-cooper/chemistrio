@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://chemistr.io/</loc><lastmod>2026-10-26</lastmod></url>
   <url><loc>https://chemistr.io/sims/</loc><lastmod>2026-10-26</lastmod></url>
+  <url><loc>https://chemistr.io/quizzes/</loc><lastmod>2026-10-26</lastmod></url>
   <url><loc>https://chemistr.io/resources/</loc><lastmod>2026-10-26</lastmod></url>
   <url><loc>https://chemistr.io/about/</loc><lastmod>2026-10-26</lastmod></url>
   <url><loc>https://chemistr.io/sims/phase-transitions-sim/</loc><lastmod>2026-10-26</lastmod></url>
@@ -26,4 +27,7 @@
   <url><loc>https://chemistr.io/sims/electronic-structure-sim/</loc><lastmod>2026-10-26</lastmod></url>
   <url><loc>https://chemistr.io/sims/electron-config-sim/</loc><lastmod>2026-10-26</lastmod></url>
   <url><loc>https://chemistr.io/sims/ms-deflection-sim/</loc><lastmod>2026-10-26</lastmod></url>
+  <url><loc>https://chemistr.io/quizzes/ionic-formulae/</loc><lastmod>2026-10-26</lastmod></url>
+  <url><loc>https://chemistr.io/quizzes/reacting-masses/</loc><lastmod>2026-10-27</lastmod></url>
+  <url><loc>https://chemistr.io/quizzes/empirical-formulae/</loc><lastmod>2026-10-29</lastmod></url>
 </urlset>

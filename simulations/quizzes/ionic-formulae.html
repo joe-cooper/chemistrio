@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formulae of Ionic Compounds Quiz</title>
+<link rel="canonical" href="https://chemistr.io/quizzes/ionic-formulae/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/css/theme.css">
+<link rel="stylesheet" href="../../assets/css/sim.css">
+<script src="../../assets/js/theme.js"></script>
+<style>
+  .wrap{max-width:760px;}
+  .stack{display:flex;flex-direction:column;gap:14px;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  .chips:last-child{margin-bottom:0;}
+  .chip-toggle{font-size:11px;padding:6px 10px;}
+  .ion-side{margin-bottom:14px;}
+  .level-row{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;}
+  .level-row .lvl{flex:0 0 64px;font-size:11px;font-weight:600;color:var(--muted-dim);}
+  .level-row .chips{flex:1;margin-bottom:0;}
+  .level-more{margin-bottom:4px;}
+  .level-more>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;padding:4px 0;user-select:none;}
+  .level-more>summary::-webkit-details-marker{display:none;}
+  .level-more>summary .lvl{flex:0 0 64px;font-size:11px;font-weight:600;color:var(--muted-dim);}
+  .level-more>summary .lvl::before{content:"\25B6";display:inline-block;margin-right:6px;font-size:8px;transition:transform .15s;}
+  .level-more[open]>summary .lvl::before{transform:rotate(90deg);}
+  .level-more>summary:hover .lvl{color:var(--text);}
+  .level-more .picked{font-size:11px;color:var(--muted);}
+  .level-more .body{padding:6px 0 8px 74px;}
+  @media(max-width:520px){ .level-more .body{padding-left:0;} }
+  .sub{margin-bottom:10px;}
+  .sub-label{font-size:10.5px;color:var(--muted-dim);margin-bottom:5px;}
+  .sub .chips{margin-bottom:0;}
+  .chip-toggle .nm{margin-left:5px;font-weight:500;}
+  .level-actions{display:flex;gap:14px;}
+  .text-btn{background:none;border:none;padding:2px 0;font-family:var(--font);font-size:11px;font-weight:600;color:var(--gold-dim);cursor:pointer;}
+  .text-btn:hover{color:var(--gold);}
+  .setup-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
+    padding-top:12px;border-top:1px solid var(--border-soft);font-size:12.5px;color:var(--muted);}
+  .setup-foot .btn{margin-left:auto;}
+  .setup-foot .warn{color:#e0625a;}
+  .how{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.55;}
+  .how code{font-family:var(--mono);color:var(--text);}
+
+  .progress{height:3px;background:var(--border);border-radius:99px;overflow:hidden;margin:2px 0 18px;}
+  .progress span{display:block;height:100%;width:0;background:var(--gold);transition:width .25s;}
+
+  .q-prompt{margin:0;color:var(--muted);font-size:13px;}
+  .q-name{margin:4px 0 6px;font-size:1.6rem;font-weight:600;letter-spacing:-.01em;line-height:1.25;}
+  .q-ions{margin:0 0 14px;font-family:var(--mono);font-size:14px;color:var(--gold);min-height:1.4em;}
+  .q-ions.off{visibility:hidden;}
+
+  .answer-row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;}
+  .answer-row input{
+    flex:1 1 220px;min-width:0;font-family:var(--mono);font-size:18px;color:var(--text);
+    background:var(--raised);border:1px solid var(--border);border-radius:4px;padding:10px 12px;
+  }
+  .answer-row input:focus{outline:none;border-color:var(--gold-dim);}
+  .answer-row input:disabled{opacity:.75;}
+  .answer-row input.right{border-color:#5aa36a;}
+  .answer-row input.wrong{border-color:#e0625a;}
+  .preview{margin:8px 0 0;font-size:12.5px;color:var(--muted-dim);min-height:1.6em;}
+  .preview .f{font-size:16px;color:var(--text);margin-left:4px;}
+
+  .f sub,.f sup{font-size:.7em;line-height:0;}
+
+  .feedback{margin-top:14px;font-size:13.5px;line-height:1.6;background:var(--raised);
+    border:1px solid var(--border-soft);border-left:3px solid var(--muted-dim);border-radius:6px;padding:12px 14px;}
+  .feedback.right{border-left-color:#5aa36a;}
+  .feedback.wrong{border-left-color:#e0625a;}
+  .feedback p{margin:0 0 8px;}
+  .feedback p:last-child{margin-bottom:0;}
+  .feedback .verdict{font-weight:600;}
+  .feedback.right .verdict{color:#5aa36a;}
+  .feedback.wrong .verdict{color:#e0625a;}
+  .feedback .f{color:var(--text);font-weight:600;}
+
+  .results h2{margin:0 0 4px;font-size:1.3rem;font-weight:600;}
+  .results .sub{margin:0 0 14px;color:var(--muted);font-size:13px;}
+  .review{width:100%;border-collapse:collapse;font-size:13px;}
+  .review th{text-align:left;font-weight:600;font-size:10.5px;letter-spacing:.02em;color:var(--muted-dim);padding:0 8px 6px 0;}
+  .review td{padding:8px 8px 8px 0;border-top:1px solid var(--border-soft);vertical-align:baseline;}
+  .review td.f{font-family:var(--mono);font-size:14px;}
+  .review .mark{width:1.4em;font-weight:700;}
+  .review .mark.right{color:#5aa36a;}
+  .review .mark.wrong{color:#e0625a;}
+  .review .yours.wrong{color:var(--muted);text-decoration:line-through;}
+  .results .step-buttons{margin-top:16px;}
+
+  [hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+
+  <div class="card" id="setup">
+    <div class="ion-side">
+      <div class="card-label"><span>Positive ions</span></div>
+      <div id="cationChips"></div>
+    </div>
+    <div class="ion-side">
+      <div class="card-label"><span>Negative ions</span></div>
+      <div id="anionChips"></div>
+    </div>
+    <div class="card-label"><span>Help</span></div>
+    <div class="chips">
+      <button type="button" class="chip-toggle" id="hintChip" aria-pressed="false">Show the ions in each question</button>
+    </div>
+    <p class="how">Type formulae with ordinary numbers and brackets: <code>Al2(SO4)3</code> is shown as Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub>. Complex ions go in square brackets, as in <code>[Cu(NH3)4]SO4</code>. Leave the charges out.</p>
+    <div class="setup-foot">
+      <span id="poolInfo"></span>
+      <button type="button" class="btn btn-ghost btn-step" id="newRoundBtn">New round</button>
+    </div>
+  </div>
+
+  <div class="card" id="questionCard">
+    <div class="card-label"><span id="qNum">Question 1 of 10</span><span class="right" id="qScore">0 correct</span></div>
+    <div class="progress"><span id="progressBar"></span></div>
+    <p class="q-prompt">Write the formula of</p>
+    <p class="q-name" id="qName"></p>
+    <p class="q-ions off" id="qIons"></p>
+    <form class="answer-row" id="answerForm" autocomplete="off">
+      <input id="answer" type="text" aria-label="Your formula" placeholder="Formula"
+             autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="submit" class="btn btn-run" id="submitBtn">Check</button>
+    </form>
+    <p class="preview" id="preview"></p>
+    <div class="feedback" id="feedback" hidden aria-live="polite"></div>
+  </div>
+
+  <div class="card results" id="results" hidden>
+    <h2 id="resultScore"></h2>
+    <p class="sub" id="resultSub"></p>
+    <table class="review">
+      <thead><tr><th></th><th>Compound</th><th>Your answer</th><th>Formula</th></tr></thead>
+      <tbody id="reviewBody"></tbody>
+    </table>
+    <div class="step-buttons">
+      <button type="button" class="btn btn-run" id="againBtn">New round</button>
+      <button type="button" class="btn btn-ghost" id="retryBtn">Retry the ones I got wrong</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  /* ---------- Ions ----------
+     The GCSE set is the one the Edexcel International GCSE Chemistry
+     specification expects students to know the charges of: metals in
+     Groups 1, 2 and 3, non-metals in Groups 5, 6 and 7, six other metal
+     ions, and the hydrogen, hydroxide, ammonium, carbonate, nitrate and
+     sulfate ions. The A-level set adds the ions common to the A-level
+     specifications; the extension set goes beyond them.
+
+       group    which chip turns the ion on
+       cls      a cation's family, which an anion's `with` list can name
+       with     the only partners this ion forms a compound with: cation
+                families or names on an anion, anion names on a cation.
+                A cation's list, where it has one, is the one that counts.
+       poly     needs brackets when there is more than one of it
+       complex  already written in square brackets, so it never needs
+                more brackets of its own
+       roman    the numeral in the name; on a cation it is the charge
+       centre   the atom an anion's numeral belongs to
+       note     a sentence for the working, with {ion} for the ion
+       alt      other accepted ways of writing the ion */
+  const G1 = "g1", G2 = "g2";
+  const CATIONS = [
+    // GCSE
+    { sym:"Li",  q:1, name:"lithium",    group:"main",  cls:G1 },
+    { sym:"Na",  q:1, name:"sodium",     group:"main",  cls:G1 },
+    { sym:"K",   q:1, name:"potassium",  group:"main",  cls:G1 },
+    { sym:"Mg",  q:2, name:"magnesium",  group:"main",  cls:G2 },
+    { sym:"Ca",  q:2, name:"calcium",    group:"main",  cls:G2 },
+    { sym:"Ba",  q:2, name:"barium",     group:"main",  cls:G2 },
+    { sym:"Al",  q:3, name:"aluminium",  group:"main",  cls:"al" },
+    { sym:"Ag",  q:1, name:"silver",     group:"other", cls:"ag" },
+    { sym:"Cu",  q:2, name:"copper(II)", group:"other", cls:"m2", roman:"II" },
+    { sym:"Fe",  q:2, name:"iron(II)",   group:"other", cls:"m2", roman:"II" },
+    { sym:"Fe",  q:3, name:"iron(III)",  group:"other", cls:"m3", roman:"III" },
+    { sym:"Pb",  q:2, name:"lead(II)",   group:"other", cls:"m2", roman:"II" },
+    { sym:"Zn",  q:2, name:"zinc",       group:"other", cls:"m2" },
+    { sym:"NH4", q:1, name:"ammonium",   group:"nh4h",  cls:"nh4", poly:true },
+    // The hydrogen compounds are molecules rather than ionic solids, but
+    // the specification lists H+ among the ions, so the familiar acids
+    // are included, named like the rest ("hydrogen nitrate").
+    { sym:"H",   q:1, name:"hydrogen",   group:"nh4h",
+      with:["fluoride","chloride","bromide","iodide","nitrate","sulfate","cyanide","peroxide","azide"] },
+
+    // A-level
+    { sym:"Rb",  q:1, name:"rubidium",       group:"a-s", cls:G1 },
+    { sym:"Cs",  q:1, name:"caesium",        group:"a-s", cls:G1 },
+    { sym:"Sr",  q:2, name:"strontium",      group:"a-s", cls:G2 },
+    { sym:"Cr",  q:3, name:"chromium(III)",  group:"a-d", cls:"m3", roman:"III" },
+    { sym:"Mn",  q:2, name:"manganese(II)",  group:"a-d", cls:"m2", roman:"II" },
+    { sym:"Co",  q:2, name:"cobalt(II)",     group:"a-d", cls:"m2", roman:"II" },
+    { sym:"Ni",  q:2, name:"nickel(II)",     group:"a-d", cls:"m2", roman:"II" },
+    { sym:"Cu",  q:1, name:"copper(I)",      group:"a-d", roman:"I",
+      with:["chloride","bromide","iodide","oxide","sulfide","cyanide","thiocyanate"] },
+
+    // Extension
+    { sym:"Hg2", q:2, name:"mercury(I)",     group:"x-hg", poly:true, roman:"I",
+      note:"Mercury(I) is unusual: the ion is two mercury atoms joined together, {ion}. Each mercury is +1, but the ion as a whole carries +2, and the Hg<sub>2</sub> is never cancelled down.",
+      with:["chloride","bromide","iodide","nitrate","sulfate"] },
+    { sym:"Hg",  q:2, name:"mercury(II)",    group:"x-hg", roman:"II",
+      with:["fluoride","chloride","bromide","iodide","oxide","sulfide","nitrate","sulfate","ethanoate","cyanide","thiocyanate"] },
+    { sym:"[Cu(NH3)4]", q:2, name:"tetraamminecopper(II)", group:"x-cx", complex:true,
+      note:"The (II) in tetraamminecopper(II) is the oxidation state of copper. Ammonia molecules carry no charge, so the complex ion as a whole is {ion}.",
+      with:["chloride","nitrate","sulfate","hydroxide"] },
+    { sym:"[Ag(NH3)2]", q:1, name:"diamminesilver(I)", group:"x-cx", complex:true,
+      note:"The (I) in diamminesilver(I) is the oxidation state of silver. Ammonia molecules carry no charge, so the complex ion as a whole is {ion}.",
+      with:["chloride","nitrate","hydroxide"] },
+    { sym:"[Co(NH3)6]", q:3, name:"hexaamminecobalt(III)", group:"x-cx", complex:true,
+      note:"The (III) in hexaamminecobalt(III) is the oxidation state of cobalt. Ammonia molecules carry no charge, so the complex ion as a whole is {ion}.",
+      with:["chloride","bromide","nitrate"] }
+  ];
+
+  const ANIONS = [
+    // GCSE
+    { sym:"F",   q:1, name:"fluoride",  group:"nonmetal" },
+    { sym:"Cl",  q:1, name:"chloride",  group:"nonmetal" },
+    { sym:"Br",  q:1, name:"bromide",   group:"nonmetal" },
+    { sym:"I",   q:1, name:"iodide",    group:"nonmetal" },
+    { sym:"O",   q:2, name:"oxide",     group:"nonmetal", with:[G1, G2, "al", "m2", "m3", "ag"] },
+    { sym:"S",   q:2, name:"sulfide",   group:"nonmetal", with:[G1, G2, "al", "m2", "m3", "ag"] },
+    // Nitride and phosphide ions only exist alongside the most
+    // reactive metals.
+    { sym:"N",   q:3, name:"nitride",   group:"nonmetal", with:[G1, G2, "al"] },
+    { sym:"P",   q:3, name:"phosphide", group:"nonmetal", with:[G1, G2, "al"] },
+    { sym:"OH",  q:1, name:"hydroxide", group:"poly", poly:true, with:[G1, G2, "al", "m2", "m3"] },
+    { sym:"NO3", q:1, name:"nitrate",   group:"poly", poly:true },
+    { sym:"CO3", q:2, name:"carbonate", group:"poly", poly:true, with:[G1, G2, "m2", "ag", "nh4"] },
+    { sym:"SO4", q:2, name:"sulfate",   group:"poly", poly:true },
+
+    // A-level
+    { sym:"HCO3",  q:1, name:"hydrogencarbonate",    group:"a-h", poly:true, with:[G1, "magnesium", "calcium", "nh4"] },
+    { sym:"HSO4",  q:1, name:"hydrogensulfate",      group:"a-h", poly:true, with:[G1, "nh4"] },
+    { sym:"HPO4",  q:2, name:"hydrogenphosphate",    group:"a-h", poly:true, with:[G1, G2, "nh4"] },
+    { sym:"H2PO4", q:1, name:"dihydrogenphosphate",  group:"a-h", poly:true, with:[G1, G2, "nh4"] },
+    { sym:"PO4",   q:3, name:"phosphate",   group:"a-o", poly:true, with:[G1, G2, "al", "m2", "m3", "ag", "nh4"] },
+    { sym:"SO3",   q:2, name:"sulfite",     group:"a-o", poly:true, with:[G1, G2, "nh4"] },
+    { sym:"NO2",   q:1, name:"nitrite",     group:"a-o", poly:true, with:[G1, G2, "ag", "nh4"] },
+    { sym:"S2O3",  q:2, name:"thiosulfate", group:"a-o", poly:true, with:[G1, G2, "nh4"] },
+    { sym:"ClO",   q:1, name:"chlorate(I)", group:"a-o", poly:true, roman:"I", centre:"chlorine", with:["lithium", "sodium", "potassium", "calcium"] },
+    { sym:"ClO3",  q:1, name:"chlorate(V)", group:"a-o", poly:true, roman:"V", centre:"chlorine", with:[G1, G2, "ag"] },
+    { sym:"MnO4",  q:1, name:"manganate(VII)",  group:"a-tm", poly:true, roman:"VII", centre:"manganese", with:[G1, G2, "ag", "nh4"] },
+    { sym:"CrO4",  q:2, name:"chromate(VI)",    group:"a-tm", poly:true, roman:"VI", centre:"chromium", with:[G1, G2, "ag", "nh4", "lead(II)"] },
+    { sym:"Cr2O7", q:2, name:"dichromate(VI)",  group:"a-tm", poly:true, roman:"VI", centre:"chromium", with:[G1, "nh4"] },
+    { sym:"CH3COO", q:1, name:"ethanoate",      group:"a-org", poly:true, alt:["CH3CO2"], with:[G1, G2, "m2", "ag", "nh4"] },
+    { sym:"C2O4",  q:2, name:"ethanedioate",    group:"a-org", poly:true, with:[G1, G2, "m2", "ag", "nh4"] },
+    { sym:"CN",    q:1, name:"cyanide",         group:"a-org", poly:true, with:[G1, "ag", "zinc"] },
+
+    // Extension
+    { sym:"O2",  q:2, name:"peroxide",   group:"x-el", poly:true, with:[G1, G2],
+      note:"The peroxide ion, {ion}, is two oxygen atoms joined together, so the O<sub>2</sub> is never cancelled down." },
+    { sym:"O2",  q:1, name:"superoxide", group:"x-el", poly:true, with:["sodium", "potassium", "rubidium", "caesium"],
+      note:"The superoxide ion, {ion}, is two oxygen atoms sharing a single negative charge." },
+    { sym:"H",   q:1, name:"hydride",    group:"x-el", with:[G1, G2],
+      note:"In a hydride, hydrogen is the negative ion, {ion}." },
+    { sym:"C2",  q:2, name:"carbide",    group:"x-el", poly:true, with:["lithium", "sodium", "calcium", "strontium", "barium"],
+      note:"The carbide ion in these compounds is {ion}: two carbon atoms joined together, so the C<sub>2</sub> is never cancelled down." },
+    { sym:"N3",  q:1, name:"azide",      group:"x-el", poly:true, with:[G1, "calcium", "strontium", "barium", "ag", "lead(II)", "nh4"],
+      note:"The azide ion, {ion}, is three nitrogen atoms in a row with one negative charge between them. It is a different ion from nitride, N<sup>3&minus;</sup>." },
+    { sym:"SCN",  q:1, name:"thiocyanate",    group:"x-o", poly:true, with:[G1, "ag", "nh4"] },
+    { sym:"ClO4", q:1, name:"chlorate(VII)",  group:"x-o", poly:true, roman:"VII", centre:"chlorine", with:[G1, G2, "ag", "nh4"] },
+    { sym:"IO3",  q:1, name:"iodate(V)",      group:"x-o", poly:true, roman:"V", centre:"iodine", with:[G1, G2, "ag"] },
+    { sym:"BF4",  q:1, name:"tetrafluoroborate", group:"x-o", poly:true, with:[G1, "ag", "nh4"] },
+    { sym:"[Fe(CN)6]", q:4, name:"hexacyanoferrate(II)", group:"x-cx", complex:true, with:["sodium", "potassium", "iron(III)", "copper(II)", "zinc"],
+      note:"The (II) in hexacyanoferrate(II) is the oxidation state of iron. Iron at +2 and six CN<sup>&minus;</sup> ligands at &minus;1 each give the complex ion an overall charge of 4&minus;: {ion}." },
+    { sym:"[Fe(CN)6]", q:3, name:"hexacyanoferrate(III)", group:"x-cx", complex:true, with:["sodium", "potassium", "iron(II)"],
+      note:"The (III) in hexacyanoferrate(III) is the oxidation state of iron. Iron at +3 and six CN<sup>&minus;</sup> ligands at &minus;1 each give the complex ion an overall charge of 3&minus;: {ion}." }
+  ];
+
+  // GCSE ions are switched a group at a time, as the specification
+  // lists them, and the label is the chip. A-level and extension ions
+  // each get a chip of their own, and the label captions the group.
+  const LEVELS = ["GCSE", "A-level", "Extension"];
+  const CATION_GROUPS = [
+    { id:"main",  level:"GCSE", label:"Group 1, 2 and 3 metals", on:true },
+    { id:"other", level:"GCSE", label:"Ag, Cu, Fe, Pb, Zn", on:true },
+    { id:"nh4h",  level:"GCSE", label:"Ammonium and hydrogen", on:true },
+    { id:"a-s",   level:"A-level",   label:"s-block" },
+    { id:"a-d",   level:"A-level",   label:"d-block" },
+    { id:"x-hg",  level:"Extension", label:"Mercury" },
+    { id:"x-cx",  level:"Extension", label:"Ammine complexes" }
+  ];
+  const ANION_GROUPS = [
+    { id:"nonmetal", level:"GCSE", label:"Group 5, 6 and 7 non-metals", on:true },
+    { id:"poly",     level:"GCSE", label:"Hydroxide, nitrate, carbonate, sulfate", on:true },
+    { id:"a-h",   level:"A-level",   label:"Hydrogen-containing anions" },
+    { id:"a-o",   level:"A-level",   label:"Oxoanions" },
+    { id:"a-tm",  level:"A-level",   label:"Manganese and chromium oxoanions" },
+    { id:"a-org", level:"A-level",   label:"Carbon-containing anions" },
+    { id:"x-el",  level:"Extension", label:"Anions of one element" },
+    { id:"x-o",   level:"Extension", label:"Other polyatomic anions" },
+    { id:"x-cx",  level:"Extension", label:"Hexacyanoferrates" }
+  ];
+
+  /* Individual pairs left out because the compound doesn't exist, or
+     isn't something a student would ever meet: the formula would be
+     easy to write, but asking for it teaches something false. Whole
+     families are ruled out by the `with` lists above. */
+  const EXCLUDED = new Set([
+    "sodium nitride", "potassium nitride", "rubidium nitride", "caesium nitride",
+    "iron(III) iodide", "iron(III) sulfide", "copper(II) iodide"
+  ]);
+
+  function partnerOk(c, a) {
+    if (c.with) return c.with.includes(a.name);
+    if (a.with) return a.with.includes(c.cls) || a.with.includes(c.name);
+    return true;
+  }
+
+  function allowed(c, a) {
+    return partnerOk(c, a) && !EXCLUDED.has(c.name + " " + a.name);
+  }
+
+  function gcd(x, y) { return y ? gcd(y, x % y) : x; }
+
+  function part(ion, n, sym) {
+    sym = sym || ion.sym;
+    if (n === 1 || ion.complex) return sym + (n > 1 ? n : "");
+    return ion.poly ? "(" + sym + ")" + n : sym + n;
+  }
+
+  function makeCompound(c, a) {
+    const l = c.q * a.q / gcd(c.q, a.q);
+    const nc = l / c.q, na = l / a.q;
+    const formula = part(c, nc) + part(a, na);
+    // Every accepted spelling, in normalised form. Ethanoates are also
+    // written organic part first (CH3COONa), as organic chemists do.
+    const alts = new Set();
+    [a.sym].concat(a.alt || []).forEach(s => {
+      alts.add(normalise(part(c, nc) + part(a, na, s)));
+      if (a.alt) alts.add(normalise(part(a, na, s) + part(c, nc)));
+    });
+    return { name: c.name + " " + a.name, cation: c, anion: a, nc, na, formula, alts };
+  }
+
+  /* ---------- Formatting ---------- */
+  function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  // Digits straight after a symbol or a closing bracket are subscripts.
+  function formulaHtml(s) {
+    return '<span class="f">' + esc(s).replace(/([A-Za-z)\]])(\d+)/g, "$1<sub>$2</sub>") + "</span>";
+  }
+
+  function ionHtml(ion, sign) {
+    return '<span class="f">' + esc(ion.sym).replace(/(\d+)/g, "<sub>$1</sub>") +
+      "<sup>" + (ion.q > 1 ? ion.q : "") + (sign === "+" ? "+" : "&minus;") + "</sup></span>";
+  }
+  const catHtml = c => ionHtml(c, "+");
+  const anHtml = a => ionHtml(a, "-");
+
+  const WORDS = ["zero", "one", "two", "three", "four"];
+
+  /* ---------- Reading an answer ---------- */
+  const SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉";
+
+  // Square brackets are read as round ones, so a complex ion written
+  // either way is marked the same; the formula shown back keeps them.
+  function normalise(raw) {
+    return raw.replace(/\s+/g, "")
+      .replace(/[₀-₉]/g, ch => String(SUBSCRIPTS.indexOf(ch)))
+      .replace(/[\[{]/g, "(").replace(/[\]}]/g, ")");
+  }
+
+  const ALL = [];
+  CATIONS.forEach(c => ANIONS.forEach(a => { if (allowed(c, a)) ALL.push(makeCompound(c, a)); }));
+
+  // Atom counts, or null if it can't be read as a formula.
+  function atomCounts(s) {
+    let i = 0;
+    function group() {
+      const counts = {};
+      while (i < s.length && s[i] !== ")") {
+        let inner;
+        if (s[i] === "(") {
+          i++;
+          inner = group();
+          if (s[i] !== ")") throw 0;
+          i++;
+        } else {
+          const m = /^[A-Z][a-z]?/.exec(s.slice(i));
+          if (!m) throw 0;
+          inner = { [m[0]]: 1 };
+          i += m[0].length;
+        }
+        const d = /^\d+/.exec(s.slice(i));
+        let n = 1;
+        if (d) { n = +d[0]; i += d[0].length; if (!n) throw 0; }
+        for (const k in inner) counts[k] = (counts[k] || 0) + inner[k] * n;
+      }
+      return counts;
+    }
+    try {
+      const c = group();
+      return i === s.length && Object.keys(c).length ? c : null;
+    } catch (e) { return null; }
+  }
+
+  function sameElements(x, y) {
+    const kx = Object.keys(x), ky = Object.keys(y);
+    return kx.length === ky.length && kx.every(k => k in y);
+  }
+
+  // If x is a whole-number multiple of y, the multiple; otherwise 0.
+  function multipleOf(x, y) {
+    if (!sameElements(x, y)) return 0;
+    const ks = Object.keys(x);
+    const k = x[ks[0]] / y[ks[0]];
+    return Number.isInteger(k) && ks.every(e => x[e] === k * y[e]) ? k : 0;
+  }
+
+  /* Returns { right, lead } where lead is the first line of feedback.
+     The tests run from the most specific mistake to the least, so a
+     student who has made a common slip is told what it was rather
+     than just that the answer is wrong. */
+  function mark(raw, cmp) {
+    const ans = normalise(raw);
+    const want = normalise(cmp.formula);
+    const { cation: c, anion: a } = cmp;
+    if (ans === want || cmp.alts.has(ans)) return { right: true, lead: "Correct." };
+
+    // Brackets around a single polyatomic ion, as in Na(OH).
+    if (ans.replace(/\(([A-Za-z0-9]+)\)(?!\d)/g, "$1") === want) {
+      return { right: true, lead: "Correct, although brackets are only needed when there is more than one of a polyatomic ion, so this is usually written " + formulaHtml(cmp.formula) + "." };
+    }
+    if (/[+\-−^]/.test(ans)) {
+      return { right: false, lead: "Leave the charges out. The charges on the ions add up to zero, so the formula itself doesn't show them." };
+    }
+    if (ans.toLowerCase() === want.toLowerCase()) {
+      return { right: false, lead: "The letters are right, but check the capitals. Every element symbol starts with a capital letter, and a second letter is always lower case: Co is cobalt, but CO is carbon and oxygen." };
+    }
+    if (ans === want.replace(/[()]/g, "")) {
+      const poly = a.poly && cmp.na > 1 ? a : c;
+      return { right: false, lead: "The brackets are missing. Without them, a number multiplies only the atom just before it, not the whole " + poly.name + " ion." };
+    }
+    const got = atomCounts(ans), need = atomCounts(want);
+    if (!got) {
+      return { right: false, lead: "That can't be read as a formula. Use element symbols, numbers and brackets, for example Mg(OH)2." };
+    }
+    const over = multipleOf(got, need), under = multipleOf(need, got);
+    if (over === 1) {
+      const lead = /^[A-Z][a-z]?/.exec(normalise(c.sym).replace(/[()]/g, ""))[0];
+      if (!ans.replace(/^\(+/, "").startsWith(lead)) {
+        return { right: false, lead: "The atoms are right, but the positive ion is written first." };
+      }
+      if (c.complex || a.complex) {
+        return { right: false, lead: "The atoms are right, but the complex ion needs square brackets around it so that it reads as one ion." };
+      }
+      return { right: false, lead: "The atoms are right, but the polyatomic ion has been broken up. Keep its formula together as a unit, and use brackets to show how many there are." };
+    }
+    if (over > 1) {
+      return { right: false, lead: "The ratio is right, but it can be simplified. A formula for an ionic compound uses the smallest whole-number ratio of ions." };
+    }
+    if (under > 1) {
+      return { right: false, lead: "The ratio of atoms is right, but it has been cancelled down too far. An ion's own formula always stays whole." };
+    }
+    if (sameElements(got, need)) {
+      return { right: false, lead: "The right elements are there, but not in the right numbers." };
+    }
+    return { right: false, lead: "Not quite." };
+  }
+
+  function noteHtml(ion, html) {
+    return ion.note.replace("{ion}", html);
+  }
+
+  // Why the formula is what it is, in terms of balancing the charges.
+  function workingHtml(cmp) {
+    const { cation: c, anion: a, nc, na } = cmp;
+    const out = [];
+    if (c.note) out.push(noteHtml(c, catHtml(c)));
+    else if (c.roman) out.push("The (" + c.roman + ") in " + c.name + " gives the charge on the ion: " + catHtml(c) + ".");
+    if (a.note) out.push(noteHtml(a, anHtml(a)));
+    else if (a.roman) out.push("The (" + a.roman + ") in " + a.name + " is the oxidation state of " + a.centre + ", not the charge on the ion. The ion is " + anHtml(a) + ".");
+    if (nc === 1 && na === 1) {
+      out.push(catHtml(c) + " and " + anHtml(a) + " have equal and opposite charges, so one of each gives a compound with no overall charge.");
+    } else {
+      const cTxt = nc === 1
+        ? "one " + catHtml(c) + " ion (+" + c.q + ")"
+        : WORDS[nc] + " " + catHtml(c) + " ions (" + nc + " &times; +" + c.q + " = +" + nc * c.q + ")";
+      const aTxt = na === 1
+        ? anHtml(a) + " ion (&minus;" + a.q + ")"
+        : WORDS[na] + " " + anHtml(a) + " ions (" + na + " &times; &minus;" + a.q + " = &minus;" + na * a.q + ")";
+      out.push("For the charges to cancel we need " + cTxt + " for every " + aTxt + ".");
+    }
+    const bracketed = (a.poly || a.complex) && na > 1 ? a : (c.poly || c.complex) && nc > 1 ? c : null;
+    if (bracketed) {
+      out.push("The " + (bracketed.complex ? "square brackets" : "brackets") + " keep the " + bracketed.name +
+        " ion together, so the number after them counts whole " + bracketed.name + " ions.");
+    } else if (c.complex || a.complex) {
+      out.push("A complex ion is written in square brackets even when there is only one of it.");
+    }
+    out.push("So the formula is " + formulaHtml(cmp.formula) + ".");
+    return out.join(" ");
+  }
+
+  /* ---------- State ---------- */
+  const ROUND_LENGTH = 10;
+  // The ions switched on. Groups only decide how they are presented.
+  const selected = new Set([
+    ...CATIONS.filter(i => CATION_GROUPS.some(g => g.id === i.group && g.on)),
+    ...ANIONS.filter(i => ANION_GROUPS.some(g => g.id === i.group && g.on))
+  ]);
+  let showHint = false;
+  let round = [], index = 0, answers = [], checked = false;
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    cationChips: $("cationChips"), anionChips: $("anionChips"), hintChip: $("hintChip"),
+    poolInfo: $("poolInfo"), newRoundBtn: $("newRoundBtn"),
+    questionCard: $("questionCard"), qNum: $("qNum"), qScore: $("qScore"), progressBar: $("progressBar"),
+    qName: $("qName"), qIons: $("qIons"), form: $("answerForm"), answer: $("answer"),
+    submitBtn: $("submitBtn"), preview: $("preview"), feedback: $("feedback"),
+    results: $("results"), resultScore: $("resultScore"), resultSub: $("resultSub"),
+    reviewBody: $("reviewBody"), againBtn: $("againBtn"), retryBtn: $("retryBtn")
+  };
+
+  function pool() {
+    return ALL.filter(x => selected.has(x.cation) && selected.has(x.anion));
+  }
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  /* ---------- Ion chips ----------
+     Every chip and count redraws from `selected` after any change,
+     since a GCSE group chip and a "Select all" can each change many
+     ions at once. */
+  const syncers = [];
+  function syncChips() { syncers.forEach(f => f()); }
+
+  function setAll(ions, v) { ions.forEach(i => v ? selected.add(i) : selected.delete(i)); }
+  const allOn = ions => ions.every(i => selected.has(i));
+
+  function changed() { syncChips(); newRound(); }
+
+  function chip(html, isOn, toggle) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip-toggle";
+    b.innerHTML = html;
+    b.addEventListener("click", () => { toggle(); changed(); });
+    syncers.push(() => {
+      b.classList.toggle("active", isOn());
+      b.setAttribute("aria-pressed", String(isOn()));
+    });
+    return b;
+  }
+
+  function buildSide(box, groups, ions, sign) {
+    const ionsOf = g => ions.filter(i => i.group === g.id);
+    LEVELS.forEach(level => {
+      const levelGroups = groups.filter(g => g.level === level);
+
+      if (level === "GCSE") {
+        const row = document.createElement("div");
+        row.className = "level-row";
+        row.innerHTML = '<span class="lvl">' + level + '</span><div class="chips"></div>';
+        levelGroups.forEach(g => {
+          const members = ionsOf(g);
+          row.lastChild.appendChild(chip(esc(g.label), () => allOn(members), () => setAll(members, !allOn(members))));
+        });
+        box.appendChild(row);
+        return;
+      }
+
+      // Collapsed by default: these are opt-in, and there are a lot of them.
+      const all = levelGroups.flatMap(ionsOf);
+      const more = document.createElement("details");
+      more.className = "level-more";
+      more.innerHTML = '<summary><span class="lvl">' + level + '</span><span class="picked"></span></summary><div class="body"></div>';
+      const picked = more.querySelector(".picked"), body = more.querySelector(".body");
+      syncers.push(() => {
+        const n = all.filter(i => selected.has(i)).length;
+        picked.textContent = n ? n + " of " + all.length + " selected" : "none selected";
+      });
+      levelGroups.forEach(g => {
+        const sub = document.createElement("div");
+        sub.className = "sub";
+        sub.innerHTML = '<div class="sub-label">' + esc(g.label) + '</div><div class="chips"></div>';
+        ionsOf(g).forEach(i => {
+          sub.lastChild.appendChild(chip(ionHtml(i, sign) + '<span class="nm">' + esc(i.name) + "</span>",
+            () => selected.has(i), () => setAll([i], !selected.has(i))));
+        });
+        body.appendChild(sub);
+      });
+      const actions = document.createElement("div");
+      actions.className = "level-actions";
+      [["Select all", true], ["Clear", false]].forEach(([label, v]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "text-btn";
+        b.textContent = label;
+        b.addEventListener("click", () => { setAll(all, v); changed(); });
+        actions.appendChild(b);
+      });
+      body.appendChild(actions);
+      box.appendChild(more);
+    });
+  }
+
+  function updatePoolInfo() {
+    const n = pool().length;
+    el.poolInfo.innerHTML = !CATIONS.some(i => selected.has(i)) || !ANIONS.some(i => selected.has(i))
+      ? '<span class="warn">Choose at least one set of positive ions and one of negative ions.</span>'
+      : n ? n + " compounds to draw from"
+      : '<span class="warn">None of these positive ions forms a compound with these negative ions. Add another set of either.</span>';
+    return n;
+  }
+
+  function newRound(items) {
+    const n = updatePoolInfo();
+    round = items ? shuffle(items.slice()) : shuffle(pool()).slice(0, ROUND_LENGTH);
+    index = 0;
+    answers = [];
+    el.results.hidden = true;
+    el.questionCard.hidden = !n;
+    if (n) showQuestion();
+  }
+
+  function score() { return answers.filter(x => x.right).length; }
+
+  function showQuestion() {
+    const cmp = round[index];
+    checked = false;
+    el.qNum.textContent = "Question " + (index + 1) + " of " + round.length;
+    el.qScore.textContent = score() + " correct";
+    el.progressBar.style.width = (100 * index / round.length) + "%";
+    el.qName.textContent = cmp.name;
+    el.qIons.innerHTML = catHtml(cmp.cation) + " &nbsp;and&nbsp; " + anHtml(cmp.anion);
+    el.qIons.classList.toggle("off", !showHint);
+    el.answer.value = "";
+    el.answer.disabled = false;
+    el.answer.className = "";
+    el.preview.innerHTML = "";
+    el.feedback.hidden = true;
+    el.submitBtn.textContent = "Check";
+    el.answer.focus({ preventScroll: true });
+  }
+
+  function check() {
+    const raw = el.answer.value;
+    if (!normalise(raw)) { el.answer.focus(); return; }
+    const cmp = round[index];
+    const res = mark(raw, cmp);
+    answers.push({ cmp, raw: raw.replace(/\s+/g, ""), right: res.right });
+    checked = true;
+    el.answer.disabled = true;
+    el.answer.className = res.right ? "right" : "wrong";
+    el.feedback.className = "feedback " + (res.right ? "right" : "wrong");
+    el.feedback.innerHTML =
+      '<p><span class="verdict">' + res.lead + "</span></p>" +
+      "<p>" + workingHtml(cmp) + "</p>";
+    el.feedback.hidden = false;
+    el.qScore.textContent = score() + " correct";
+    el.progressBar.style.width = (100 * (index + 1) / round.length) + "%";
+    el.submitBtn.textContent = index + 1 < round.length ? "Next" : "See results";
+    el.submitBtn.focus({ preventScroll: true });
+  }
+
+  function next() {
+    index++;
+    if (index < round.length) showQuestion();
+    else showResults();
+  }
+
+  function showResults() {
+    const s = score(), n = round.length;
+    el.questionCard.hidden = true;
+    el.results.hidden = false;
+    el.resultScore.textContent = s + " out of " + n;
+    const wrong = n - s;
+    el.resultSub.textContent = wrong
+      ? "Each answer is listed below. Retrying the ones you got wrong gives you those " + (wrong === 1 ? "one" : wrong) + " again, in a new order."
+      : "Every formula was right. A new round draws ten more at random.";
+    el.reviewBody.innerHTML = answers.map(x =>
+      "<tr>" +
+        '<td class="mark ' + (x.right ? "right" : "wrong") + '">' + (x.right ? "&#10003;" : "&#10007;") + "</td>" +
+        "<td>" + esc(x.cmp.name) + "</td>" +
+        '<td class="f yours ' + (x.right ? "" : "wrong") + '">' + formulaHtml(x.raw) + "</td>" +
+        '<td class="f">' + formulaHtml(x.cmp.formula) + "</td>" +
+      "</tr>").join("");
+    el.retryBtn.hidden = !wrong;
+    el.againBtn.focus({ preventScroll: true });
+  }
+
+  /* ---------- Wiring ---------- */
+  buildSide(el.cationChips, CATION_GROUPS, CATIONS, "+");
+  buildSide(el.anionChips, ANION_GROUPS, ANIONS, "-");
+  syncChips();
+
+  el.hintChip.addEventListener("click", () => {
+    showHint = !showHint;
+    el.hintChip.classList.toggle("active", showHint);
+    el.hintChip.setAttribute("aria-pressed", String(showHint));
+    el.qIons.classList.toggle("off", !showHint);
+  });
+
+  el.answer.addEventListener("input", () => {
+    const s = el.answer.value.replace(/\s+/g, "");
+    el.preview.innerHTML = s ? "Reads as" + formulaHtml(s) : "";
+  });
+
+  // One button does both jobs, so Enter checks an answer and then
+  // moves on, without reaching for the mouse.
+  el.form.addEventListener("submit", e => {
+    e.preventDefault();
+    if (checked) next(); else check();
+  });
+
+  el.newRoundBtn.addEventListener("click", () => newRound());
+  el.againBtn.addEventListener("click", () => newRound());
+  el.retryBtn.addEventListener("click", () => newRound(answers.filter(x => !x.right).map(x => x.cmp)));
+
+  /* ---------- Embedding ---------- */
+  function reportHeight() {
+    window.parent.postMessage({ type:"simHeight", height: document.body.scrollHeight }, "*");
+  }
+  new ResizeObserver(reportHeight).observe(document.body);
+  setInterval(reportHeight, 800);
+
+  newRound();
+})();
+</script>
+</body>
+</html>

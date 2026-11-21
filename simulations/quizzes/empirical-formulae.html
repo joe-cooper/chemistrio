@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Empirical Formulae Quiz</title>
+<link rel="canonical" href="https://chemistr.io/quizzes/empirical-formulae/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/css/theme.css">
+<link rel="stylesheet" href="../../assets/css/sim.css">
+<script src="../../assets/js/theme.js"></script>
+<style>
+  .wrap{max-width:760px;}
+  .stack{display:flex;flex-direction:column;gap:14px;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  .chip-toggle{font-size:11px;padding:6px 10px;}
+  .setup-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
+    padding-top:12px;border-top:1px solid var(--border-soft);font-size:12.5px;color:var(--muted);}
+  .setup-foot .btn{margin-left:auto;}
+  .how{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.55;}
+
+  .progress{height:3px;background:var(--border);border-radius:99px;overflow:hidden;margin:2px 0 18px;}
+  .progress span{display:block;height:100%;width:0;background:var(--gold);transition:width .25s;}
+
+  .q-text{margin:0 0 6px;font-size:1.15rem;font-weight:600;line-height:1.4;}
+  .q-ar{margin:0 0 16px;font-size:12.5px;color:var(--muted);}
+  .q-ar .f{color:var(--text);}
+
+  .step{margin-bottom:12px;}
+  .step-label{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:13px;color:var(--text);}
+  .step-label .n{flex:0 0 auto;font-size:10.5px;font-weight:600;color:var(--muted-dim);
+    border:1px solid var(--border);border-radius:99px;min-width:20px;text-align:center;padding:1px 5px;}
+  .step.right .step-label .n{color:#5aa36a;border-color:#5aa36a;}
+  .step.wrong .step-label .n{color:#e0625a;border-color:#e0625a;}
+  .answer-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;}
+  .answer-row input{
+    flex:0 1 220px;min-width:0;font-family:var(--mono);font-size:17px;color:var(--text);
+    background:var(--raised);border:1px solid var(--border);border-radius:4px;padding:8px 12px;
+  }
+  .answer-row input:focus{outline:none;border-color:var(--gold-dim);}
+  .answer-row input:disabled{opacity:.75;}
+  .answer-row input.right{border-color:#5aa36a;}
+  .answer-row input.wrong{border-color:#e0625a;}
+  .answer-row .unit{font-size:13px;color:var(--muted);align-self:center;}
+  .cell{display:flex;flex-direction:column;gap:3px;}
+  .cell .el{font-family:var(--mono);font-size:12px;color:var(--muted);}
+  .answer-row .cell input{flex:none;width:110px;}
+  .answer-row.ratio .cell input{width:72px;}
+  .answer-row .colon{font-family:var(--mono);font-size:17px;color:var(--muted);padding-bottom:9px;}
+  .q-actions{margin-top:4px;}
+
+  .f sub,.f sup{font-size:.7em;line-height:0;}
+
+  .feedback{margin-top:10px;font-size:13.5px;line-height:1.6;background:var(--raised);
+    border:1px solid var(--border-soft);border-left:3px solid var(--muted-dim);border-radius:6px;padding:10px 14px;}
+  .feedback.right{border-left-color:#5aa36a;}
+  .feedback.wrong{border-left-color:#e0625a;}
+  .feedback p{margin:0 0 6px;}
+  .feedback p:last-child{margin-bottom:0;}
+  .feedback .verdict{font-weight:600;}
+  .feedback.right .verdict{color:#5aa36a;}
+  .feedback.wrong .verdict{color:#e0625a;}
+  .feedback .f{color:var(--text);}
+  .feedback ol{margin:6px 0 0;padding-left:20px;}
+  .feedback li{margin-bottom:4px;}
+
+  .results h2{margin:0 0 4px;font-size:1.3rem;font-weight:600;}
+  .results .sub{margin:0 0 14px;color:var(--muted);font-size:13px;}
+  .review{width:100%;border-collapse:collapse;font-size:13px;}
+  .review th{text-align:left;font-weight:600;font-size:10.5px;letter-spacing:.02em;color:var(--muted-dim);padding:0 8px 6px 0;}
+  .review td{padding:8px 8px 8px 0;border-top:1px solid var(--border-soft);vertical-align:baseline;}
+  .review td.num{font-family:var(--mono);font-size:13.5px;white-space:nowrap;}
+  .review .mark{width:2.4em;font-weight:700;white-space:nowrap;}
+  .review .mark.right{color:#5aa36a;}
+  .review .mark.wrong{color:#e0625a;}
+  .review .yours.wrong{color:var(--muted);text-decoration:line-through;}
+  .results .step-buttons{margin-top:16px;}
+
+  [hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+
+  <div class="card" id="setup">
+    <div class="card-label"><span>Mode</span></div>
+    <div class="chips" id="modeChips">
+      <button type="button" class="chip-toggle" data-mode="structured">Structured: one step at a time</button>
+      <button type="button" class="chip-toggle" data-mode="final">Formula only</button>
+    </div>
+    <div class="card-label"><span>Level</span></div>
+    <div class="chips" id="levelChips">
+      <button type="button" class="chip-toggle" data-level="gcse">GCSE</button>
+      <button type="button" class="chip-toggle" data-level="alevel">A-level</button>
+    </div>
+    <p class="how">GCSE uses relative atomic masses as whole numbers. A-level adds compounds from the A-level course, and gives relative atomic masses to one decimal place.</p>
+    <p class="how">Moles are accepted within 1%. Ratios are whole numbers. Type a formula as it would be written, with numbers for the subscripts: CH2O for CH<sub>2</sub>O.</p>
+    <div class="setup-foot">
+      <span id="poolInfo"></span>
+      <button type="button" class="btn btn-ghost btn-step" id="newRoundBtn">New round</button>
+    </div>
+  </div>
+
+  <div class="card" id="questionCard">
+    <div class="card-label"><span id="qNum">Question 1 of 10</span><span class="right" id="qScore">0 correct</span></div>
+    <div class="progress"><span id="progressBar"></span></div>
+    <p class="q-text" id="qText"></p>
+    <p class="q-ar" id="qAr"></p>
+    <form id="answerForm" autocomplete="off">
+      <div id="steps"></div>
+      <div class="q-actions"><button type="submit" class="btn btn-run" id="submitBtn">Check</button></div>
+    </form>
+    <div class="feedback" id="working" hidden aria-live="polite"></div>
+  </div>
+
+  <div class="card results" id="results" hidden>
+    <h2 id="resultScore"></h2>
+    <p class="sub" id="resultSub"></p>
+    <table class="review">
+      <thead><tr><th></th><th>Composition</th><th>Your answer</th><th>Answer</th></tr></thead>
+      <tbody id="reviewBody"></tbody>
+    </table>
+    <div class="step-buttons">
+      <button type="button" class="btn btn-run" id="againBtn">New round</button>
+      <button type="button" class="btn btn-ghost" id="retryBtn">Retry the ones I got wrong</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  /* ---------- Relative atomic masses ----------
+     As in the reacting masses quiz: whole numbers (with Cl and Cu at
+     35.5 and 63.5) for GCSE, one decimal place for A-level. */
+  const AR = {
+    gcse: { H:1, Li:7, C:12, N:14, O:16, Na:23, Mg:24, Al:27, P:31, S:32, Cl:35.5, K:39, Ca:40,
+            Cr:52, Mn:55, Fe:56, Cu:63.5, Br:80, Pb:207 },
+    alevel: { H:1.0, Li:6.9, C:12.0, N:14.0, O:16.0, Na:23.0, Mg:24.3, Al:27.0, P:31.0, S:32.1, Cl:35.5,
+              K:39.1, Ca:40.1, Cr:52.0, Mn:54.9, Fe:55.8, Cu:63.5, Br:79.9, Pb:207.2 }
+  };
+
+  const NAMES = { H:"hydrogen", Li:"lithium", C:"carbon", N:"nitrogen", O:"oxygen", Na:"sodium",
+    Mg:"magnesium", Al:"aluminium", P:"phosphorus", S:"sulfur", Cl:"chlorine", K:"potassium",
+    Ca:"calcium", Cr:"chromium", Mn:"manganese", Fe:"iron", Cu:"copper", Br:"bromine", Pb:"lead" };
+
+  // Elements made of diatomic molecules, for the slip of dividing by
+  // the Mr of O2 rather than the Ar of O.
+  const DIATOMIC = ["H", "N", "O", "Cl", "Br"];
+
+  /* ---------- Compounds ----------
+     Each is [empirical formula, name, level, extra]. The formula is
+     written in its usual order, which is the order the elements are
+     listed in the question. `mol` is the molecular formula where it
+     differs; `written` is how an ionic compound with a polyatomic ion
+     is usually written, where that differs. Neither is shown until the
+     working, since the name or formula would give the answer away. */
+  const COMPOUNDS = [
+    // GCSE
+    ["MgO", "magnesium oxide", "GCSE"],
+    ["Na2O", "sodium oxide", "GCSE"],
+    ["Al2O3", "aluminium oxide", "GCSE"],
+    ["Fe2O3", "iron(III) oxide", "GCSE"],
+    ["CuO", "copper(II) oxide", "GCSE"],
+    ["Cu2O", "copper(I) oxide", "GCSE"],
+    ["CaCl2", "calcium chloride", "GCSE"],
+    ["MgCl2", "magnesium chloride", "GCSE"],
+    ["FeCl3", "iron(III) chloride", "GCSE"],
+    ["Li3N", "lithium nitride", "GCSE"],
+    ["Mg3N2", "magnesium nitride", "GCSE"],
+    ["FeS", "iron(II) sulfide", "GCSE"],
+    ["CO2", "carbon dioxide", "GCSE"],
+    ["SO3", "sulfur trioxide", "GCSE"],
+    ["NO2", "nitrogen dioxide", "GCSE"],
+    ["P2O5", "phosphorus(V) oxide", "GCSE", { mol:"P4O10" }],
+    ["CH4", "methane", "GCSE"],
+    ["CH3", "ethane", "GCSE", { mol:"C2H6" }],
+    ["CH2", "ethene", "GCSE", { mol:"C2H4" }],
+    ["C3H8", "propane", "GCSE"],
+    ["C2H5", "butane", "GCSE", { mol:"C4H10" }],
+    ["HO", "hydrogen peroxide", "GCSE", { mol:"H2O2" }],
+    ["NH3", "ammonia", "GCSE"],
+    ["CH2O", "glucose", "GCSE", { mol:"C6H12O6" }],
+    ["C2H6O", "ethanol", "GCSE"],
+    ["CaCO3", "calcium carbonate", "GCSE"],
+    ["MgSO4", "magnesium sulfate", "GCSE"],
+    ["CuSO4", "copper(II) sulfate", "GCSE"],
+    ["KNO3", "potassium nitrate", "GCSE"],
+
+    // A-level
+    ["Fe3O4", "iron(II,III) oxide", "A-level"],
+    ["Pb3O4", "lead(II,IV) oxide", "A-level"],
+    ["Cr2O3", "chromium(III) oxide", "A-level"],
+    ["Mn2O7", "manganese(VII) oxide", "A-level"],
+    ["P2O3", "phosphorus(III) oxide", "A-level", { mol:"P4O6" }],
+    ["KMnO4", "potassium manganate(VII)", "A-level"],
+    ["K2Cr2O7", "potassium dichromate(VI)", "A-level"],
+    ["Na2S2O3", "sodium thiosulfate", "A-level"],
+    ["NaHCO3", "sodium hydrogencarbonate", "A-level"],
+    ["KClO3", "potassium chlorate(V)", "A-level"],
+    ["Ca3P2O8", "calcium phosphate", "A-level", { written:"Ca3(PO4)2" }],
+    ["Al2S3O12", "aluminium sulfate", "A-level", { written:"Al2(SO4)3" }],
+    ["CH", "benzene", "A-level", { mol:"C6H6" }],
+    ["C4H9", "octane", "A-level", { mol:"C8H18" }],
+    ["CH2", "cyclohexane", "A-level", { mol:"C6H12" }],
+    ["C3H6O", "propanone", "A-level"],
+    ["C2H4O", "ethyl ethanoate", "A-level", { mol:"C4H8O2" }],
+    ["CH3O", "ethane-1,2-diol", "A-level", { mol:"C2H6O2" }],
+    ["CHO2", "ethanedioic acid", "A-level", { mol:"C2H2O4" }],
+    ["C9H8O4", "aspirin", "A-level"],
+    ["CH4N2O", "urea", "A-level"],
+    ["CHCl3", "trichloromethane", "A-level"],
+    ["C2H3Cl", "chloroethene", "A-level"],
+    ["C3H7Br", "1-bromopropane", "A-level"],
+    ["C6H5NO2", "nitrobenzene", "A-level"]
+  ].map(([formula, name, lv, extra]) => Object.assign({ formula, name, level: lv }, extra));
+
+  // GCSE compounds are all fair game at A-level too.
+  const poolFor = lv => COMPOUNDS.filter(c => lv === "alevel" || c.level === "GCSE");
+
+  /* ---------- Formulae ---------- */
+  const SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉";
+  function normalise(raw) {
+    return raw.replace(/\s+/g, "")
+      .replace(/[₀-₉]/g, ch => String(SUBSCRIPTS.indexOf(ch)))
+      .replace(/[\[{]/g, "(").replace(/[\]}]/g, ")");
+  }
+
+  // Atom counts in the order the elements first appear, or null if it
+  // can't be read as a formula.
+  function atomCounts(s) {
+    let i = 0;
+    function group() {
+      const counts = {};
+      while (i < s.length && s[i] !== ")") {
+        let inner;
+        if (s[i] === "(") {
+          i++;
+          inner = group();
+          if (s[i] !== ")") throw 0;
+          i++;
+        } else {
+          const m = /^[A-Z][a-z]?/.exec(s.slice(i));
+          if (!m) throw 0;
+          inner = { [m[0]]: 1 };
+          i += m[0].length;
+        }
+        const d = /^\d+/.exec(s.slice(i));
+        let n = 1;
+        if (d) { n = +d[0]; i += d[0].length; if (!n) throw 0; }
+        for (const k in inner) counts[k] = (counts[k] || 0) + inner[k] * n;
+      }
+      return counts;
+    }
+    try {
+      const c = group();
+      return i === s.length && Object.keys(c).length ? c : null;
+    } catch (e) { return null; }
+  }
+
+  function sameCounts(x, y) {
+    const kx = Object.keys(x), ky = Object.keys(y);
+    return kx.length === ky.length && kx.every(k => x[k] === y[k]);
+  }
+
+  // If x is a whole-number multiple of y, the multiple; otherwise 0.
+  function multipleOf(x, y) {
+    const kx = Object.keys(x), ky = Object.keys(y);
+    if (kx.length !== ky.length || !kx.every(k => k in y)) return 0;
+    const k = x[kx[0]] / y[kx[0]];
+    return Number.isInteger(k) && kx.every(e => x[e] === k * y[e]) ? k : 0;
+  }
+
+  function formulaOf(els, counts) {
+    return els.map(e => e + (counts[e] > 1 ? counts[e] : "")).join("");
+  }
+
+  /* ---------- Ratios ----------
+     The method a student is taught: divide every amount by the smallest,
+     and if any result is too far from a whole number to round (more than
+     0.1 out), multiply them all by 2, 3, 4... until none is. */
+  const TOL = 0.1;
+  function divided(els, moles) {
+    const min = Math.min(...els.map(e => moles[e]));
+    const d = {};
+    els.forEach(e => { d[e] = moles[e] / min; });
+    return { min, d };
+  }
+  function wholeRatio(els, moles) {
+    if (!els.every(e => isFinite(moles[e]) && moles[e] > 0)) return null;
+    const { min, d } = divided(els, moles);
+    for (let k = 1; k <= 6; k++) {
+      if (els.every(e => Math.abs(d[e] * k - Math.round(d[e] * k)) <= TOL)) {
+        const counts = {};
+        els.forEach(e => { counts[e] = Math.round(d[e] * k); });
+        return { min, d, k, counts };
+      }
+    }
+    return null;
+  }
+  // Rounding straight after dividing by the smallest.
+  function roundedRatio(els, moles) {
+    if (!els.every(e => isFinite(moles[e]) && moles[e] > 0)) return null;
+    const { d } = divided(els, moles), counts = {};
+    els.forEach(e => { counts[e] = Math.max(1, Math.round(d[e])); });
+    return counts;
+  }
+
+  /* ---------- Formatting ---------- */
+  function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function fHtml(s) {
+    return '<span class="f">' + esc(s).replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>") + "</span>";
+  }
+  const elHtml = e => '<span class="f">' + e + "</span>";
+
+  function sig(x, n) {
+    n = n || 3;
+    const s = x.toPrecision(n);
+    return s.includes("e") ? String(Number(s)) : s;
+  }
+
+  let level = "gcse";
+  const arStr = v => level === "alevel" ? v.toFixed(1) : String(v);
+
+  function listText(parts) {
+    return parts.length < 3 ? parts.join(" and ") : parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1];
+  }
+
+  /* ---------- Questions ----------
+     Percentages are worked out from the same Ar values the student is
+     given, and rounded to three significant figures. All the working
+     afterwards uses the rounded percentages, as the student has to. */
+  function makeQuestion(cmp) {
+    const ar = AR[level];
+    const counts = atomCounts(cmp.formula), els = Object.keys(counts);
+    let mr = 0;
+    els.forEach(e => { mr += counts[e] * ar[e]; });
+    const pct = {}, pctStr = {}, moles = {};
+    els.forEach(e => {
+      pctStr[e] = sig(100 * counts[e] * ar[e] / mr);
+      pct[e] = Number(pctStr[e]);
+      moles[e] = pct[e] / ar[e];
+    });
+    return { cmp, ar, els, counts, pct, pctStr, moles, ratio: wholeRatio(els, moles) };
+  }
+
+  function questionText(q) {
+    return "A compound contains " + listText(q.els.map(e => q.pctStr[e] + "% " + NAMES[e])) +
+      " by mass. What is its empirical formula?";
+  }
+
+  /* ---------- Reading an answer ---------- */
+  function readNumber(raw) {
+    const s = raw.trim().replace(/,/g, "").replace(/[−–]/g, "-");
+    const m = /^([-+]?(?:\d+\.?\d*|\.\d+))(?:e([-+]?\d+))?(?:\s*[x×*]\s*10\s*\^?\s*([-+]?\d+))?\s*[a-zA-Z\s]*$/.exec(s);
+    if (!m) return null;
+    const v = Number(m[1]) * Math.pow(10, Number(m[2] || 0) + Number(m[3] || 0));
+    return isFinite(v) ? v : null;
+  }
+  const near = (x, want, tol) => isFinite(x) && want > 0 && Math.abs(x - want) <= (tol || 0.01) * want;
+
+  /* ---------- Mistakes worth naming ----------
+     Each is a set of "moles" a student would have used by mistake, with
+     the explanation. Carried through the ratio method, they give the
+     formula that mistake leads to. */
+  function moleSlips(q) {
+    const out = [], { els, pct, ar } = q;
+    const mk = (f, msg) => { const m = {}; els.forEach(e => { m[e] = f(e); }); out.push([m, msg]); };
+    mk(e => pct[e], "This treats the percentages as if they were amounts in moles. Each percentage is a mass, so it has to be divided by that element's A<sub>r</sub> first.");
+    mk(e => ar[e] / pct[e], "The division has been done the wrong way up. Moles = mass &divide; A<sub>r</sub>, so each percentage is divided by the A<sub>r</sub>.");
+    const di = els.filter(e => DIATOMIC.includes(e));
+    if (di.length) mk(e => pct[e] / (di.includes(e) ? 2 * ar[e] : ar[e]),
+      "This divides by the M<sub>r</sub> of " + listText(di.map(e => fHtml(e + "2"))) + ". The formula counts atoms, so each percentage is divided by the A<sub>r</sub> of a single atom.");
+    return out;
+  }
+
+  /* ---------- Marking ----------
+     Each function returns { right, lead, value }. `theirs` holds the
+     student's answers to earlier steps, so a slip in one step isn't
+     marked wrong again in the next. */
+  function markMoles(q, vals) {
+    const value = {};
+    q.els.forEach(e => { value[e] = vals[e]; });
+    if (q.els.some(e => vals[e] === null)) {
+      return { right: false, value, lead: "That can't be read as a number. Type digits only, for example 3.33." };
+    }
+    const bad = q.els.filter(e => !near(vals[e], q.moles[e]));
+    if (!bad.length) return { right: true, value, lead: "Correct." };
+    const e = bad[0], p = q.pct[e], a = q.ar[e];
+    const one = [
+      [p * a, "That's the percentage multiplied by the A<sub>r</sub>. To find moles, the mass is divided by the A<sub>r</sub>."],
+      [a / p, "That's A<sub>r</sub> &divide; mass, which is the wrong way up. Moles = mass &divide; A<sub>r</sub>."],
+      [p, "That's the mass of " + NAMES[e] + " in 100 g. Dividing it by the A<sub>r</sub> of " + elHtml(e) + " turns it into moles."]
+    ];
+    if (DIATOMIC.includes(e)) one.push([p / (2 * a),
+      "That divides by the M<sub>r</sub> of " + fHtml(e + "2") + ". The formula counts atoms of " + NAMES[e] + ", so divide by the A<sub>r</sub> of " + elHtml(e) + ", " + arStr(a) + "."]);
+    for (const [v, msg] of one) if (near(vals[e], v) && !near(v, q.moles[e], 0.02)) return { right: false, value, lead: msg };
+    return { right: false, value, lead: "Check the moles of " + listText(bad.map(b => NAMES[b])) + "." };
+  }
+
+  function markRatio(q, vals, theirs) {
+    const value = {};
+    q.els.forEach(e => { value[e] = vals[e]; });
+    if (q.els.some(e => vals[e] === null)) {
+      return { right: false, value, lead: "That can't be read as a number. Type a whole number in each box." };
+    }
+    const want = q.ratio.counts;
+    const own = theirs.moles ? wholeRatio(q.els, theirs.moles) : null;
+    const whole = q.els.every(e => Number.isInteger(vals[e]) && vals[e] > 0);
+    if (whole && sameCounts(vals, want)) return { right: true, value, lead: "Correct." };
+    if (whole && own && sameCounts(vals, own.counts)) {
+      return { right: true, value, lead: "Correct method, using your moles from step 1. With the correct moles, the ratio is " +
+        q.els.map(e => want[e]).join(" : ") + "." };
+    }
+    if (!whole) {
+      if (q.els.every(e => near(vals[e], q.ratio.d[e], 0.02)) && q.ratio.k > 1) {
+        return { right: false, value, lead: "Those are the values after dividing by the smallest, but they aren't all close to whole numbers. Multiplying every value by " +
+          q.ratio.k + " makes them whole." };
+      }
+      return { right: false, value, lead: "The ratio should be whole numbers. Divide each amount by the smallest; if any value is still well away from a whole number, multiply them all by the same small number until none is." };
+    }
+    const m = multipleOf(vals, want);
+    if (m > 1) return { right: false, value, lead: "The ratio is right, but it can be simplified: every number divides by " + m + "." };
+    const rounded = roundedRatio(q.els, theirs.moles || q.moles);
+    if (rounded && sameCounts(vals, rounded) && !sameCounts(rounded, want)) {
+      return { right: false, value, lead: "This rounds the values straight after dividing by the smallest. A value such as 1.50 or 1.33 is too far from a whole number to round, so every value is multiplied by 2 or 3 first." };
+    }
+    return { right: false, value, lead: "Not quite." };
+  }
+
+  function markFormula(q, raw, theirs, structured) {
+    const ans = normalise(raw), want = q.cmp.formula;
+    const got = atomCounts(ans);
+    if (got && sameCounts(got, q.counts)) {
+      const lead = ans === want ? "Correct."
+        : q.cmp.written && ans === normalise(q.cmp.written) ? "Correct. As an empirical formula, with its atoms counted separately, it's " + fHtml(want) + "."
+        : "Correct. It's usually written " + fHtml(want) + ".";
+      return { right: true, value: ans, lead };
+    }
+    if (structured && got && theirs.ratio && q.els.every(e => Number.isInteger(theirs.ratio[e])) && sameCounts(got, theirs.ratio)) {
+      return { right: true, value: ans, lead: "Correct method, using your ratio from step 2. With the correct ratio, the empirical formula is " + fHtml(want) + "." };
+    }
+    if (ans.toLowerCase() === want.toLowerCase()) {
+      return { right: false, value: ans, lead: "The letters are right, but check the capitals. Every element symbol starts with a capital letter, and a second letter is always lower case: Co is cobalt, but CO is carbon and oxygen." };
+    }
+    if (!got) {
+      return { right: false, value: ans, lead: "That can't be read as a formula. Use element symbols and numbers, for example CH2O." };
+    }
+    const m = multipleOf(got, q.counts);
+    if (m > 1) return { right: false, value: ans, lead: "The ratio of atoms is right, but it can be simplified: every number divides by " + m + ". An empirical formula is the simplest whole-number ratio." };
+    if (Object.keys(got).length !== q.els.length || !q.els.every(e => e in got)) {
+      return { right: false, value: ans, lead: "The formula should contain " + listText(q.els.map(e => NAMES[e])) + ", and nothing else." };
+    }
+    if (!structured) {
+      const rounded = roundedRatio(q.els, q.moles);
+      if (!sameCounts(rounded, q.counts) && sameCounts(got, rounded)) {
+        return { right: false, value: ans, lead: "This looks like the values were rounded straight after dividing by the smallest. A value such as 1.50 or 1.33 is too far from a whole number to round, so every value is multiplied by 2 or 3 first." };
+      }
+      for (const [moles, msg] of moleSlips(q)) {
+        const r = wholeRatio(q.els, moles);
+        if (r && !sameCounts(r.counts, q.counts) && sameCounts(got, r.counts)) return { right: false, value: ans, lead: msg };
+      }
+    }
+    return { right: false, value: ans, lead: "Not quite." };
+  }
+
+  /* ---------- Working ---------- */
+  function workingMoles(q) {
+    return "Taking 100 g of the compound, each percentage is a mass in grams. Moles = mass &divide; A<sub>r</sub>: " +
+      q.els.map(e => elHtml(e) + " " + q.pctStr[e] + " &divide; " + arStr(q.ar[e]) + " = " + sig(q.moles[e]) + " mol").join("; ") + ".";
+  }
+  function workingRatio(q) {
+    const r = q.ratio, els = q.els;
+    let s = "Dividing each by the smallest, " + sig(r.min) + ", gives " +
+      els.map(e => elHtml(e) + " " + r.d[e].toFixed(2)).join(", ") + ".";
+    if (r.k > 1) {
+      const far = els.filter(e => Math.abs(r.d[e] - Math.round(r.d[e])) > TOL).map(e => r.d[e].toFixed(2));
+      s += " " + listText(far) + (far.length > 1 ? " are" : " is") + " too far from a whole number to round, so we multiply every value by " + r.k +
+        ", giving " + els.map(e => elHtml(e) + " " + (r.d[e] * r.k).toFixed(2)).join(", ") + ".";
+    }
+    return s + " The simplest whole-number ratio is " + els.map(elHtml).join(" : ") + " = " + els.map(e => r.counts[e]).join(" : ") + ".";
+  }
+  function workingFormula(q) {
+    const c = q.cmp;
+    let s = "The empirical formula is " + fHtml(c.formula) + ". The compound is " + esc(c.name);
+    if (c.mol) s += ", whose molecular formula is " + fHtml(c.mol) + ". The molecular formula is a whole-number multiple of the empirical formula, and percentages by mass can't tell the two apart.";
+    else if (c.written) s += ", usually written " + fHtml(c.written) + " to show its polyatomic ions.";
+    else s += ".";
+    return s;
+  }
+
+  /* ---------- Steps ---------- */
+  function stepsFor(q, structured) {
+    const all = [
+      { key: "moles", label: "Moles of each element in 100 g", kind: "multi", unit: "mol",
+        mark: (raw, t) => markMoles(q, raw), working: () => workingMoles(q) },
+      { key: "ratio", label: "Simplest whole-number ratio", kind: "ratio",
+        mark: (raw, t) => markRatio(q, raw, t), working: () => workingRatio(q) },
+      { key: "formula", label: "Empirical formula", kind: "text",
+        mark: (raw, t) => markFormula(q, raw, t, structured), working: () => workingFormula(q) }
+    ];
+    return structured ? all : all.slice(2);
+  }
+
+  /* ---------- State ---------- */
+  const ROUND_LENGTH = { structured: 5, final: 10 };
+  let mode = "structured";
+  let round = [], index = 0, results = [];
+  let steps = [], stepIndex = 0, theirs = {}, stepMarks = [], done = false;
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    modeChips: $("modeChips"), levelChips: $("levelChips"),
+    poolInfo: $("poolInfo"), newRoundBtn: $("newRoundBtn"),
+    questionCard: $("questionCard"), qNum: $("qNum"), qScore: $("qScore"), progressBar: $("progressBar"),
+    qText: $("qText"), qAr: $("qAr"),
+    form: $("answerForm"), steps: $("steps"), submitBtn: $("submitBtn"), working: $("working"),
+    results: $("results"), resultScore: $("resultScore"), resultSub: $("resultSub"),
+    reviewBody: $("reviewBody"), againBtn: $("againBtn"), retryBtn: $("retryBtn")
+  };
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  /* ---------- Setup chips ---------- */
+  const syncers = [];
+  function sync() { syncers.forEach(f => f()); }
+  function changed() { sync(); newRound(); }
+
+  function radio(box, attr, get, set) {
+    box.querySelectorAll("[data-" + attr + "]").forEach(b => {
+      b.addEventListener("click", () => { set(b.dataset[attr]); changed(); });
+      syncers.push(() => {
+        const on = get() === b.dataset[attr];
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    });
+  }
+
+  /* ---------- Rounds ----------
+     Compounds are dealt without repeats until the pool runs out. A
+     compound has only one composition, so a retry asks the same
+     questions again. */
+  function newRound(retry) {
+    if (retry) round = shuffle(retry.map(q => makeQuestion(q.cmp)));
+    else {
+      const len = ROUND_LENGTH[mode], pool = poolFor(level);
+      let deck = [];
+      round = [];
+      el.poolInfo.textContent = pool.length + " compounds to draw from";
+      while (round.length < len) {
+        if (!deck.length) deck = shuffle(pool.slice());
+        round.push(makeQuestion(deck.pop()));
+      }
+    }
+    index = 0;
+    results = [];
+    el.results.hidden = true;
+    el.questionCard.hidden = false;
+    showQuestion();
+  }
+
+  const marksPer = () => mode === "structured" ? 3 : 1;
+  function score() { return results.reduce((s, r) => s + r.marks, 0); }
+  function scoreText() {
+    const s = score();
+    return mode === "structured" ? s + " mark" + (s === 1 ? "" : "s") : s + " correct";
+  }
+
+  function inputHtml(id, mode) {
+    return '<input id="' + id + '" type="text" inputmode="' + (mode || "decimal") + '" autocapitalize="off" autocorrect="off" spellcheck="false">';
+  }
+
+  function fieldsHtml(q, s, i) {
+    if (s.kind === "text") return '<div class="answer-row">' + inputHtml("in" + i, "text") + "</div>";
+    const cells = q.els.map((e, j) =>
+      '<div class="cell"><label class="el" for="in' + i + "_" + j + '">' + e + "</label>" +
+        inputHtml("in" + i + "_" + j, s.kind === "ratio" ? "numeric" : "decimal") + "</div>");
+    return '<div class="answer-row' + (s.kind === "ratio" ? " ratio" : "") + '">' +
+      cells.join(s.kind === "ratio" ? '<span class="colon">:</span>' : "") +
+      (s.unit ? '<span class="unit">' + s.unit + "</span>" : "") + "</div>";
+  }
+
+  const inputsOf = i => Array.from($("step" + i).querySelectorAll("input"));
+
+  function showQuestion() {
+    const q = round[index];
+    el.qNum.textContent = "Question " + (index + 1) + " of " + round.length;
+    el.qScore.textContent = scoreText();
+    el.progressBar.style.width = (100 * index / round.length) + "%";
+    el.qText.innerHTML = questionText(q);
+    el.qAr.innerHTML = "Relative atomic masses (A<sub>r</sub>): " +
+      q.els.map(e => elHtml(e) + " = " + arStr(q.ar[e])).join(", ");
+
+    steps = stepsFor(q, mode === "structured");
+    stepIndex = 0;
+    theirs = {};
+    stepMarks = [];
+    done = false;
+    el.steps.innerHTML = steps.map((s, i) =>
+      '<div class="step" id="step' + i + '"' + (i ? " hidden" : "") + ">" +
+        '<div class="step-label">' +
+          (steps.length > 1 ? '<span class="n">' + (i + 1) + "</span>" : "") +
+          (s.kind === "text" ? '<label for="in' + i + '">' + s.label + "</label>" : "<span>" + s.label + "</span>") + "</div>" +
+        fieldsHtml(q, s, i) +
+        '<div class="feedback" hidden></div>' +
+      "</div>").join("");
+    el.working.hidden = true;
+    el.submitBtn.textContent = "Check";
+    inputsOf(0)[0].focus({ preventScroll: true });
+  }
+
+  function check() {
+    const q = round[index], step = steps[stepIndex];
+    const inputs = inputsOf(stepIndex);
+    const empty = inputs.find(x => !x.value.trim());
+    if (empty) { empty.focus(); return; }
+    let raw;
+    if (step.kind === "text") raw = inputs[0].value;
+    else {
+      raw = {};
+      q.els.forEach((e, j) => { raw[e] = readNumber(inputs[j].value); });
+    }
+    const res = step.mark(raw, theirs);
+    theirs[step.key] = res.value;
+    stepMarks.push(res.right);
+    inputs.forEach(x => { x.disabled = true; x.className = res.right ? "right" : "wrong"; });
+    const box = $("step" + stepIndex);
+    box.classList.add(res.right ? "right" : "wrong");
+    const fb = box.querySelector(".feedback");
+    fb.className = "feedback " + (res.right ? "right" : "wrong");
+    fb.innerHTML = '<p><span class="verdict">' + res.lead + "</span></p>" +
+      (steps.length > 1 ? "<p>" + step.working() + "</p>" : "");
+    fb.hidden = false;
+
+    if (steps.length === 1) {
+      // Formula-only mode: the whole method, since there were no steps to see it in.
+      const all = stepsFor(q, true);
+      el.working.className = "feedback";
+      el.working.innerHTML = "<p><b>Working</b></p><ol>" + all.map(s => "<li>" + s.working() + "</li>").join("") + "</ol>";
+      el.working.hidden = false;
+    }
+
+    stepIndex++;
+    if (stepIndex < steps.length) {
+      $("step" + stepIndex).hidden = false;
+      inputsOf(stepIndex)[0].focus({ preventScroll: true });
+      return;
+    }
+    done = true;
+    results.push({ q, marks: stepMarks.filter(Boolean).length, raw: theirs.formula });
+    el.qScore.textContent = scoreText();
+    el.progressBar.style.width = (100 * (index + 1) / round.length) + "%";
+    el.submitBtn.textContent = index + 1 < round.length ? "Next question" : "See results";
+    el.submitBtn.focus({ preventScroll: true });
+  }
+
+  function next() {
+    index++;
+    if (index < round.length) showQuestion();
+    else showResults();
+  }
+
+  function showResults() {
+    const per = marksPer(), total = round.length * per, s = score();
+    el.questionCard.hidden = true;
+    el.results.hidden = false;
+    el.resultScore.textContent = s + " out of " + total + (per > 1 ? " marks" : "");
+    const wrong = results.filter(r => r.marks < per).length;
+    el.resultSub.textContent = wrong
+      ? "Each question is listed below. Retrying the ones you got wrong gives you " + (wrong === 1 ? "that question" : "those " + wrong + " questions") + " again."
+      : "Every answer was right. A new round draws fresh compounds at random.";
+    el.reviewBody.innerHTML = results.map(r => {
+      const ok = r.marks === per, q = r.q;
+      return "<tr>" +
+        '<td class="mark ' + (ok ? "right" : "wrong") + '">' + (per > 1 ? r.marks + "/" + per : ok ? "&#10003;" : "&#10007;") + "</td>" +
+        "<td>" + q.els.map(e => elHtml(e) + " " + q.pctStr[e] + "%").join(", ") + "</td>" +
+        '<td class="num yours ' + (ok ? "" : "wrong") + '">' + (r.raw ? fHtml(r.raw) : "&ndash;") + "</td>" +
+        '<td class="num">' + fHtml(q.cmp.formula) + "</td>" +
+      "</tr>";
+    }).join("");
+    el.retryBtn.hidden = !wrong;
+    el.againBtn.focus({ preventScroll: true });
+  }
+
+  /* ---------- Data check ----------
+     Rounding the percentages can push a ratio such as 2.25 far enough
+     out that the method finds the wrong multiplier, so every compound
+     is worked through at both levels on load. */
+  ["gcse", "alevel"].forEach(lv => {
+    const keep = level;
+    level = lv;
+    COMPOUNDS.forEach(c => {
+      const counts = atomCounts(c.formula);
+      if (!counts) { console.warn("Bad formula: " + c.formula); return; }
+      if (Object.keys(counts).some(e => !(e in AR[lv]) || !(e in NAMES))) { console.warn("Missing data for " + c.formula); return; }
+      const q = makeQuestion(c);
+      if (!q.ratio || !sameCounts(q.ratio.counts, counts)) console.warn("Ratio method fails for " + c.formula + " (" + lv + ")");
+    });
+    level = keep;
+  });
+
+  /* ---------- Wiring ---------- */
+  radio(el.modeChips, "mode", () => mode, v => { mode = v; });
+  radio(el.levelChips, "level", () => level, v => { level = v; });
+  sync();
+
+  // One button does every job, so Enter checks each step in turn and
+  // then moves on, without reaching for the mouse.
+  el.form.addEventListener("submit", e => {
+    e.preventDefault();
+    if (done) next(); else check();
+  });
+
+  el.newRoundBtn.addEventListener("click", () => newRound());
+  el.againBtn.addEventListener("click", () => newRound());
+  el.retryBtn.addEventListener("click", () => newRound(results.filter(r => r.marks < marksPer()).map(r => r.q)));
+
+  /* ---------- Embedding ---------- */
+  function reportHeight() {
+    window.parent.postMessage({ type:"simHeight", height: document.body.scrollHeight }, "*");
+  }
+  new ResizeObserver(reportHeight).observe(document.body);
+  setInterval(reportHeight, 800);
+
+  newRound();
+})();
+</script>
+</body>
+</html>

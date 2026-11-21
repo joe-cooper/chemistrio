@@ -24,6 +24,7 @@
 const PAGE_INITS = {
   home: renderFeatured,
   sims: renderSimCategories,
+  quizzes: renderQuizCategories,
   resources: renderResourceCategories
 };
 
@@ -40,12 +41,17 @@ function renderSimCategories() {
   document.getElementById("simCategories").innerHTML = simCategoriesHtml(simulations, undefined, topicOrder);
 }
 
+function renderQuizCategories() {
+  document.getElementById("quizCategories").innerHTML = quizCategoriesHtml(quizzes, undefined, topicOrder);
+}
+
 function renderResourceCategories() {
   document.getElementById("resourceCategories").innerHTML = resourceCategoriesHtml(resources);
 }
 
 function renderFeatured() {
-  document.getElementById("featuredList").innerHTML = featuredHtml(simulations);
+  document.getElementById("featuredList").innerHTML = featuredHtml(simulations, simPath);
+  document.getElementById("featuredQuizList").innerHTML = featuredHtml(quizzes, quizPath);
 }
 
 /* ---------- Document metadata ----------
@@ -63,11 +69,17 @@ function setMeta(title, description, canonicalPath) {
   if (canonical) canonical.setAttribute("href", canonicalUrl(canonicalPath));
 }
 
-/* ---------- Simulation viewer ---------- */
-function renderSim(id) {
-  const s = simulations.find(x => x.id === id);
+/* ---------- Simulation viewer ----------
+   Quizzes open here too. VIEWER_KINDS in render.js holds what differs
+   between the two: where "back" goes, and how the title is written. */
+function renderViewer(kind, id) {
+  const k = VIEWER_KINDS[kind];
+  const s = (kind === "quiz" ? quizzes : simulations).find(x => x.id === id);
   if (!s) { renderPage("home"); return; }
-  setMeta(simTitle(s), simDescription(s), simPath(s.id));
+  setMeta(k.title(s), k.description(s), k.path(s.id));
+  const back = document.getElementById("viewerBack");
+  back.setAttribute("href", pagePath(k.list));
+  back.innerHTML = "&larr; " + k.back;
   document.getElementById("viewerTitle").textContent = s.title;
   document.getElementById("viewerDesc").textContent = s.desc || "";
   const frame = document.getElementById("viewerFrame");
@@ -93,7 +105,7 @@ function renderSim(id) {
       </div>`;
   }
   loadNotes(s);
-  showViewer();
+  showViewer(k.list);
 }
 
 /* ---------- Third-party assets, loaded on demand ----------
@@ -265,7 +277,8 @@ function prefetchPages() {
 function parsePath() {
   const parts = location.pathname.split("/").filter(Boolean);
   if (parts.length === 0) return { page: "home" };
-  if (parts[0] === "sims" && parts[1]) return { page: "viewer", simId: parts[1] };
+  if (parts[0] === "sims" && parts[1]) return { page: "viewer", kind: "sim", id: parts[1] };
+  if (parts[0] === "quizzes" && parts[1]) return { page: "viewer", kind: "quiz", id: parts[1] };
   if (PAGES.some(p => p.id === parts[0])) {
     return { page: parts[0], section: location.hash.replace(/^#/, "") || undefined };
   }
@@ -287,7 +300,7 @@ function migrateLegacyHash() {
 
 function applyRoute() {
   const route = parsePath();
-  if (route.page === "viewer") renderSim(route.simId);
+  if (route.page === "viewer") renderViewer(route.kind, route.id);
   else renderPage(route.page, route.section);
 }
 
@@ -368,13 +381,15 @@ async function renderPage(id, section) {
   window.scrollTo({ top: 0 });
 }
 
-function showViewer() {
+function showViewer(navId) {
   document.getElementById("pageMount").classList.remove("active");
   document.getElementById("page-viewer").classList.add("active");
   document.body.dataset.page = "viewer";
   window.homeBg && window.homeBg.stop();
   document.querySelectorAll(".nav-links [data-nav]").forEach(b => b.classList.remove("active"));
-  document.querySelector('[data-nav="sims"]').classList.add("active");
+  // A hidden page (see PAGE_META) has no nav link to highlight.
+  const navLink = document.querySelector(`[data-nav="${navId}"]`);
+  if (navLink) navLink.classList.add("active");
   window.scrollTo({ top: 0 });
 }
 

@@ -41,7 +41,7 @@ const { execFileSync } = require("child_process");
 
 const ROOT = path.join(__dirname, "..");
 
-const { simulations, resources, topicOrder } = require(path.join(ROOT, "assets/js/data.js"));
+const { simulations, quizzes, resources, topicOrder } = require(path.join(ROOT, "assets/js/data.js"));
 const R = require(path.join(ROOT, "assets/js/render.js"));
 const { marked } = require(path.join(ROOT, "assets/vendor/marked.min.js"));
 
@@ -76,7 +76,15 @@ function escapeAttr(s) {
 
 // Titles, descriptions and level formatting live in render.js so the
 // SPA sets exactly the same values as are baked in here.
-const { normLevel, simTitle, simDescription, truncateText: truncate } = R;
+const { normLevel, truncateText: truncate, VIEWER_KINDS } = R;
+
+/* Simulations and quizzes share the viewer, and so share everything
+   below that renders a viewer route. Each entry carries its kind
+   (VIEWER_KINDS in render.js) alongside the item from data.js. */
+const VIEWER_ITEMS = [
+  ...simulations.map(item => ({ kind: VIEWER_KINDS.sim, item })),
+  ...quizzes.map(item => ({ kind: VIEWER_KINDS.quiz, item })),
+];
 
 /* ---------- Last-modified dates ----------
    Taken from the last commit that touched a route's own source files,
@@ -111,8 +119,8 @@ function lastmodOf(rels) {
 
 function stripLeadingSlash(p) { return p ? p.replace(/^\//, "") : p; }
 
-function simSources(sim) {
-  return [stripLeadingSlash(sim.file), stripLeadingSlash(sim.notes), "assets/js/data.js"];
+function itemSources(item) {
+  return [stripLeadingSlash(item.file), stripLeadingSlash(item.notes), "assets/js/data.js"];
 }
 
 /* ---------- Open Graph images ---------- */
@@ -166,6 +174,7 @@ function setTextEl(html, re, open, text, close) {
 
 const PAGE_MOUNT_RE = /<div class="page[^"]*" id="pageMount"[^>]*>/;
 const VIEWER_RE = /<section class="viewer[^"]*" id="page-viewer">/;
+const VIEWER_BACK_RE = /<a class="back-link" id="viewerBack"[^>]*>[\s\S]*?<\/a>/;
 const VIEWER_TITLE_RE = /<h1 class="vtitle" id="viewerTitle"[^>]*>[\s\S]*?<\/h1>/;
 const VIEWER_DESC_RE = /<p class="vdesc" id="viewerDesc"[^>]*>[\s\S]*?<\/p>/;
 const NOTES_SIDEBAR_RE = /<aside class="notes-sidebar" id="notesSidebar"[^>]*>/;
@@ -226,17 +235,17 @@ function breadcrumbNode(route, trail) {
   };
 }
 
-function simResourceNode(sim, route) {
+function itemResourceNode({ kind, item: sim }, route) {
   const url = R.canonicalUrl(route.path);
   const image = ogImage(sim.id);
-  const modified = lastmodOf(simSources(sim));
+  const modified = lastmodOf(itemSources(sim));
   const node = {
     "@type": "LearningResource",
     "@id": `${url}#resource`,
     name: sim.title,
     url,
     description: sim.desc,
-    learningResourceType: "Interactive simulation",
+    learningResourceType: kind.resourceType,
     educationalLevel: normLevel(sim.level),
     about: { "@type": "Thing", name: "Chemistry" },
     teaches: sim.topic,
@@ -254,36 +263,39 @@ function simResourceNode(sim, route) {
   return node;
 }
 
-function jsonLdFor(route, sim) {
+function itemListNode(route, name, list, pathOf) {
+  return {
+    "@type": "ItemList",
+    "@id": `${R.canonicalUrl(route.path)}#items`,
+    name,
+    numberOfItems: list.length,
+    itemListElement: list.map((s, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: s.title,
+      url: R.canonicalUrl(pathOf(s.id)),
+    })),
+  };
+}
+
+function jsonLdFor(route, entry) {
   const graph = [orgNode(), websiteNode()];
-  if (sim) {
+  if (entry) {
     graph.push(
       webPageNode(route, {
         breadcrumb: { "@id": `${R.canonicalUrl(route.path)}#breadcrumb` },
         mainEntity: { "@id": `${R.canonicalUrl(route.path)}#resource` },
       }),
-      breadcrumbNode(route, [["Home", "/"], ["Simulations", "/sims"], [sim.title, route.path]]),
-      simResourceNode(sim, route));
+      breadcrumbNode(route, [["Home", "/"], [entry.kind.listName, R.pagePath(entry.kind.list)], [entry.item.title, route.path]]),
+      itemResourceNode(entry, route));
   } else if (route.id === "home") {
     graph.push(webPageNode(route));
   } else {
     graph.push(
       webPageNode(route, { breadcrumb: { "@id": `${R.canonicalUrl(route.path)}#breadcrumb` } }),
       breadcrumbNode(route, [["Home", "/"], [route.navName || route.title, route.path]]));
-    if (route.id === "sims") {
-      graph.push({
-        "@type": "ItemList",
-        "@id": `${R.canonicalUrl(route.path)}#simulations`,
-        name: "Chemistry simulations",
-        numberOfItems: simulations.length,
-        itemListElement: simulations.map((s, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          name: s.title,
-          url: R.canonicalUrl(`/sims/${s.id}`),
-        })),
-      });
-    }
+    if (route.id === "sims") graph.push(itemListNode(route, "Chemistry simulations", simulations, R.simPath));
+    if (route.id === "quizzes") graph.push(itemListNode(route, "Chemistry quizzes", quizzes, R.quizPath));
   }
   return { "@context": "https://schema.org", "@graph": graph };
 }
@@ -298,12 +310,12 @@ function jsonLdScript(data) {
 
 /* ---------- Head ---------- */
 
-function headExtras(route, sim) {
-  const image = ogImage(sim ? sim.id : "default");
+function headExtras(route, entry) {
+  const image = ogImage(entry ? entry.item.id : "default");
   const lines = [];
   if (image) {
-    const alt = sim
-      ? `Screenshot of the ${sim.title} chemistry simulation`
+    const alt = entry
+      ? `Screenshot of the ${entry.item.title} chemistry ${entry.kind.noun}`
       : `${SITE_NAME} — free interactive chemistry simulations`;
     lines.push(
       `<meta property="og:image" content="${escapeAttr(image)}">`,
@@ -312,11 +324,11 @@ function headExtras(route, sim) {
       `<meta property="og:image:alt" content="${escapeAttr(alt)}">`,
       `<meta name="twitter:image" content="${escapeAttr(image)}">`);
   }
-  lines.push(jsonLdScript(jsonLdFor(route, sim)));
+  lines.push(jsonLdScript(jsonLdFor(route, entry)));
   return "\n" + lines.join("\n") + "\n";
 }
 
-function renderHead(html, route, sim) {
+function renderHead(html, route, entry) {
   const url = R.canonicalUrl(route.path);
   const title = escapeAttr(route.title);
   const description = escapeAttr(truncate(route.description, 300));
@@ -328,7 +340,7 @@ function renderHead(html, route, sim) {
   html = html.replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${escapeAttr(url)}">`);
   // A picture of the simulation is worth showing at full width.
   html = html.replace(/<meta name="twitter:card" content="[^"]*">/, `<meta name="twitter:card" content="summary_large_image">`);
-  return replaceBetween(html, "head", headExtras(route, sim));
+  return replaceBetween(html, "head", headExtras(route, entry));
 }
 
 // The nav is the same on every route; app.js only adds the `active`
@@ -344,8 +356,12 @@ function pageFragment(id) {
   const meta = R.PAGE_META.find(p => p.id === id);
   if (!meta) throw new Error(`no PAGE_META entry for "${id}"`);
   let html = fs.readFileSync(path.join(ROOT, meta.fragment.replace(/^\//, "")), "utf8").trim();
-  if (id === "home") html = fillEmptyById(html, "featuredList", R.featuredHtml(simulations, NOW));
+  if (id === "home") {
+    html = fillEmptyById(html, "featuredList", R.featuredHtml(simulations, R.simPath, NOW));
+    html = fillEmptyById(html, "featuredQuizList", R.featuredHtml(quizzes, R.quizPath, NOW));
+  }
   if (id === "sims") html = fillEmptyById(html, "simCategories", R.simCategoriesHtml(simulations, NOW, topicOrder));
+  if (id === "quizzes") html = fillEmptyById(html, "quizCategories", R.quizCategoriesHtml(quizzes, NOW, topicOrder));
   if (id === "resources") html = fillEmptyById(html, "resourceCategories", R.resourceCategoriesHtml(resources));
   return html;
 }
@@ -365,6 +381,7 @@ function blankShell() {
   html = setStartTag(html, PAGE_MOUNT_RE, `<div class="page active" id="pageMount">`);
   html = replaceBetween(html, "page", "");
   html = setStartTag(html, VIEWER_RE, `<section class="viewer" id="page-viewer">`);
+  html = setBackLink(html, VIEWER_KINDS.sim);
   html = setTextEl(html, VIEWER_TITLE_RE, `<h1 class="vtitle" id="viewerTitle">`, "", `</h1>`);
   html = setTextEl(html, VIEWER_DESC_RE, `<p class="vdesc" id="viewerDesc">`, "", `</p>`);
   html = setStartTag(html, NOTES_SIDEBAR_RE, `<aside class="notes-sidebar" id="notesSidebar">`);
@@ -372,6 +389,11 @@ function blankShell() {
   html = replaceBetween(html, "frame", "");
   html = replaceBetween(html, "notes", "");
   return html;
+}
+
+function setBackLink(html, kind) {
+  return setStartTag(html, VIEWER_BACK_RE,
+    `<a class="back-link" id="viewerBack" href="${R.pagePath(kind.list)}">&larr; ${escapeAttr(kind.back)}</a>`);
 }
 
 function renderStaticPage(route) {
@@ -384,24 +406,26 @@ function renderStaticPage(route) {
   return html;
 }
 
-function simRoute(sim) {
+function itemRoute({ kind, item }) {
   return {
-    id: sim.id,
-    path: `/sims/${sim.id}`,
-    title: simTitle(sim),
-    description: simDescription(sim),
+    id: item.id,
+    path: kind.path(item.id),
+    title: kind.title(item),
+    description: kind.description(item),
   };
 }
 
-function renderSimPage(sim) {
-  const route = simRoute(sim);
-  let html = renderHead(blankShell(), route, sim);
+function renderViewerPage(entry) {
+  const { kind, item: sim } = entry;
+  const route = itemRoute(entry);
+  let html = renderHead(blankShell(), route, entry);
 
   // Content page empty and hidden, simulation viewer visible.
   html = setStartTag(html, PAGE_MOUNT_RE, `<div class="page" id="pageMount">`);
   html = replaceBetween(html, "page", "");
 
   html = setStartTag(html, VIEWER_RE, `<section class="viewer active" id="page-viewer">`);
+  html = setBackLink(html, kind);
   html = setTextEl(html, VIEWER_TITLE_RE, `<h1 class="vtitle" id="viewerTitle">`, sim.title, `</h1>`);
   html = setTextEl(html, VIEWER_DESC_RE, `<p class="vdesc" id="viewerDesc">`, sim.desc || "", `</p>`);
 
@@ -409,7 +433,7 @@ function renderSimPage(sim) {
   // simulation's own page, so the simulation is reachable (and
   // crawlable) from here without JS.
   const frame = sim.file
-    ? `\n        <p class="sim-fallback"><a href="${escapeAttr(sim.file)}">Open the ${escapeAttr(sim.title)} simulation</a></p>\n      `
+    ? `\n        <p class="sim-fallback"><a href="${escapeAttr(sim.file)}">Open the ${escapeAttr(sim.title)} ${kind.noun}</a></p>\n      `
     : "";
   html = replaceBetween(html, "frame", frame);
 
@@ -458,8 +482,8 @@ STATIC_PAGES.forEach(route => {
   writeFile(path.join(route.path.replace(/^\//, ""), "index.html"), renderStaticPage(route));
 });
 
-simulations.forEach(sim => {
-  writeFile(path.join("sims", sim.id, "index.html"), renderSimPage(sim));
+VIEWER_ITEMS.forEach(entry => {
+  writeFile(path.join(itemRoute(entry).path.replace(/^\//, ""), "index.html"), renderViewerPage(entry));
 });
 
 // robots.txt + sitemap.xml, generated from the same route list plus Home.
@@ -475,7 +499,7 @@ const sitemapEntries = [
     path: r.path,
     lastmod: lastmodOf(r.sources || [`pages/${r.id}.html`, "assets/js/data.js"]),
   })),
-  ...simulations.map(s => ({ path: `/sims/${s.id}`, lastmod: lastmodOf(simSources(s)) })),
+  ...VIEWER_ITEMS.map(e => ({ path: itemRoute(e).path, lastmod: lastmodOf(itemSources(e.item)) })),
 ];
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -525,7 +549,8 @@ writeFile("404.html", render404());
    the build changes nothing once they're in place. */
 function updateSimulationFiles() {
   const changed = [];
-  simulations.filter(s => s.file).forEach(sim => {
+  VIEWER_ITEMS.filter(e => e.item.file).forEach(entry => {
+    const sim = entry.item;
     const rel = stripLeadingSlash(sim.file);
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) {
@@ -535,7 +560,7 @@ function updateSimulationFiles() {
     const before = fs.readFileSync(abs, "utf8");
     let html = before;
 
-    const canonical = `<link rel="canonical" href="${R.canonicalUrl(`/sims/${sim.id}`)}">`;
+    const canonical = `<link rel="canonical" href="${R.canonicalUrl(itemRoute(entry).path)}">`;
     if (/<link rel="canonical"[^>]*>/.test(html)) {
       html = html.replace(/<link rel="canonical"[^>]*>/, canonical);
     } else if (/<\/title>/.test(html)) {
@@ -559,7 +584,7 @@ updateSimulationFiles();
 // Titles longer than this get cut off in search results. Report rather
 // than fail: the fix is a judgement call about wording, and it's a
 // `seoTitle` in data.js for a simulation (see the notes there).
-const longTitles = [HOME_ROUTE, ...STATIC_PAGES, ...simulations.map(simRoute)]
+const longTitles = [HOME_ROUTE, ...STATIC_PAGES, ...VIEWER_ITEMS.map(itemRoute)]
   .filter(r => r.title.length > TITLE_LIMIT);
 if (longTitles.length) {
   console.log(`\n${longTitles.length} title(s) over ${TITLE_LIMIT} chars and likely to be truncated:`);

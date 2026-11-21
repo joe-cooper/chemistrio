@@ -63,7 +63,7 @@
      to be fetched, KaTeX when the notes panel is first opened. They
      used to be four render-blocking CDN requests on every route,
      including the ones with no maths anywhere on them. -->
-<link rel="stylesheet" href="/assets/css/site.css?v=400f0ef2">
+<link rel="stylesheet" href="/assets/css/site.css?v=7f31cd9f">
 <script src="/assets/js/theme.js?v=f516d968"></script>
 </head>
 <body>
@@ -81,7 +81,7 @@
          all filled in at build time by scripts/build-seo-pages.js, which
          rewrites whatever sits between each pair of prerender markers.
          app.js re-renders the same content on boot. -->
-    <nav class="nav-links" id="navLinks"><!--prerender:nav:start--><a data-nav="home" href="/">Home</a><a data-nav="sims" href="/sims">Simulations</a><a data-nav="resources" href="/resources">Resources</a><a data-nav="about" href="/about">About</a><!--prerender:nav:end--></nav>
+    <nav class="nav-links" id="navLinks"><!--prerender:nav:start--><a data-nav="home" href="/">Home</a><a data-nav="sims" href="/sims">Simulations</a><a data-nav="quizzes" href="/quizzes">Quizzes</a><a data-nav="resources" href="/resources">Resources</a><a data-nav="about" href="/about">About</a><!--prerender:nav:end--></nav>
     <button class="menu-btn" onclick="toggleMenu()" aria-label="Menu">
       <span></span><span></span><span></span>
     </button>
@@ -100,29 +100,17 @@
 <p class="lead">A collection of interactive simulations and teaching resources for teachers and students.</p>
 <div class="actions">
   <a class="btn" href="/sims">Browse simulations</a>
+  <a class="btn secondary" href="/quizzes">Browse quizzes</a>
   <!-- <button class="btn secondary" onclick="go('resources')">Teaching resources</button> -->
-   <!-- <button class="btn secondary" onclick="go('quizzes')">Quizzes</button> -->
 </div>
 
 <div class="home-section">
-  <h2>Popular simulations</h2>
+  <h2>Try a simulation</h2>
   <ul class="plain-list" id="featuredList">
     <li>
       <a class="linkish" href="/sims/phase-transitions-sim">
         <span>State Changes</span>
         <span class="meta">Kinetic Theory of Matter &middot; GCSE</span>
-      </a>
-    </li>
-    <li>
-      <a class="linkish" href="/sims/maxwell-boltzmann">
-        <span>Maxwell–Boltzmann Distribution</span>
-        <span class="meta">Rates/Kinetics &middot; A-level</span>
-      </a>
-    </li>
-    <li>
-      <a class="linkish" href="/sims/eqm-sim">
-        <span>Chemical Equilibrium</span>
-        <span class="meta">Equilibrium &middot; A-level</span>
       </a>
     </li>
     <li>
@@ -138,33 +126,26 @@
       </a>
     </li>
     <li>
-      <a class="linkish" href="/sims/buffer-sim">
-        <span>Buffer Solutions</span>
-        <span class="meta">Acids &amp; Bases &middot; A-level</span>
-      </a>
-    </li>
-    <li>
-      <a class="linkish" href="/sims/weak-acid-sim">
-        <span>Weak Acid pH — Approximation vs Exact</span>
-        <span class="meta">Acids &amp; Bases &middot; A-level</span>
-      </a>
-    </li>
-    <li>
       <a class="linkish" href="/sims/curly-arrows-sim">
         <span>Organic Mechanisms</span>
         <span class="meta">Organic &middot; A-Level</span>
       </a>
-    </li>
+    </li></ul>
+</div>
+
+<div class="home-section">
+  <h2>Try a quiz</h2>
+  <ul class="plain-list" id="featuredQuizList">
     <li>
-      <a class="linkish" href="/sims/mo-formation-homonuclear-sim">
-        <span>Molecular Orbital Formation - Homonuclear Diatomic Molecules</span>
-        <span class="meta">Quantum &middot; Pre-University</span>
+      <a class="linkish" href="/quizzes/ionic-formulae">
+        <span>Ionic Formulae</span><span class="new-badge">New</span>
+        <span class="meta">Formulae &amp; Equations &middot; GCSE</span>
       </a>
     </li>
     <li>
-      <a class="linkish" href="/sims/electron-config-sim">
-        <span>Electron Configuration</span>
-        <span class="meta">Atomic Structure &middot; A-level</span>
+      <a class="linkish" href="/quizzes/reacting-masses">
+        <span>Reacting Masses</span><span class="new-badge">New</span>
+        <span class="meta">Amount of Substance &middot; GCSE / A-Level</span>
       </a>
     </li></ul>
 </div>
@@ -173,7 +154,7 @@
   <!-- SIMULATION VIEWER -->
   <section class="viewer" id="page-viewer">
     <div class="viewer-bar">
-      <a class="back-link" href="/sims">&larr; Back to simulations</a>
+      <a class="back-link" id="viewerBack" href="/sims">&larr; Back to simulations</a>
       <h1 class="vtitle" id="viewerTitle"></h1>
       <button class="fullscreen-btn tour-btn" id="tourBtn" onclick="startSimTour()" style="display:none;">Walk me through</button>
       <button class="fullscreen-btn" id="fullscreenBtn" onclick="toggleFullscreen()">
@@ -217,8 +198,8 @@
 </footer>
 
 <script src="/assets/js/home-bg.js?v=c5e865e9"></script>
-<script src="/assets/js/data.js?v=c98d7795"></script>
-<script src="/assets/js/render.js?v=9f5aba17"></script>
-<script src="/assets/js/app.js?v=73d8f9a9"></script>
+<script src="/assets/js/data.js?v=8e22f684"></script>
+<script src="/assets/js/render.js?v=dfdf9398"></script>
+<script src="/assets/js/app.js?v=84aeb32b"></script>
 </body>
 </html>

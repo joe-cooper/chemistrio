@@ -35,6 +35,12 @@
        makes the Markdown parser treat that line as its own paragraph
        (and so still render bold/italic/maths) instead of swallowing
        it as part of the raw <details> HTML.
+   Add a quiz: add an object to `quizzes`. Same fields as a
+   simulation (id, title, topic, level, desc, file, optional seoTitle,
+   featured and added), minus notes and tour. The file is a self-contained page
+   like a simulation's, kept under simulations/quizzes/ rather than
+   quizzes/: /quizzes/<id> is the quiz's route, and a quizzes/<id>.html
+   beside it would be served in its place.
    Add a resource: add an object to `resources`.
      - file: path to the PDF (leave "" to disable the download link)
      - url: link to an external website instead of a file — opens in a
@@ -68,13 +74,13 @@ const simulations = [
     desc:"How concentration, temperature and surface area affect the rate of reaction shown using collision theory", file:"/simulations/rates-collision-sim.html",
     notes:"/simulations/notes/rates-collision-sim.md" },
   { id:"maxwell-boltzmann", title:"Maxwell–Boltzmann Distribution", topic:"Rates/Kinetics", level:"A-level",
-    desc:"Distribution of molecular speeds and how it shifts with temperature.", featured:true, file:"/simulations/mb-sim.html",
+    desc:"Distribution of molecular speeds and how it shifts with temperature.", file:"/simulations/mb-sim.html",
     notes:"/simulations/notes/maxwell-boltzmann.md" },
 
   // { id:"rates-collision", title:"Collision Theory & Rates", topic:"Kinetics", level:"GCSE",
   //   desc:"How concentration, temperature and catalysts affect the rate of reaction.", featured:false, file:"", notes:"" },
   { id:"eqm-sim", title:"Chemical Equilibrium", topic:"Equilibrium", level:"A-level",
-    desc:"See how concentrations, rates and the reaction quotient change over time for different equilibria. Allows the equilibrium to be disturbed to see how it is restored.", featured:true, file:"/simulations/eqm-sim.html", notes:"" },
+    desc:"See how concentrations, rates and the reaction quotient change over time for different equilibria. Allows the equilibrium to be disturbed to see how it is restored.", file:"/simulations/eqm-sim.html", notes:"" },
   // { id:"le-chatelier", title:"Le Chatelier's Principle", topic:"Equilibrium", level:"A-level",
   //   desc:"Shift a reversible reaction by changing pressure, concentration and temperature.", featured:false, file:"", notes:"" },
   { id:"diffusion-tube-sim", title:"HCl and NH3 Diffusion Tube", topic:"Kinetic Theory of Matter", level:"GCSE",
@@ -92,10 +98,10 @@ const simulations = [
     desc:"Run a virtual titration for a range of acids, alkalis and indicators, and plot the pH curve.", featured:true, file:"/simulations/ph-curve-sim.html",
     notes:"/simulations/notes/ph-curve-sim.md", added:"2026-07-24" },
   { id:"buffer-sim", title:"Buffer Solutions", topic:"Acids & Bases", level:"A-level",
-    desc:"Add acid or base to a buffer and compare it with water and with an unbuffered solution.", featured:true, file:"/simulations/buffer-sim.html",
+    desc:"Add acid or base to a buffer and compare it with water and with an unbuffered solution.", file:"/simulations/buffer-sim.html",
     notes:"/simulations/notes/buffer-sim.md", added:"2026-07-27", tour:true },
   { id:"weak-acid-sim", title:"Weak Acid pH — Approximation vs Exact", seoTitle:"Weak Acid pH Calculations", topic:"Acids & Bases", level:"A-level",
-    desc:"Compare the simplifying assumption [H+]=[A-], [HA]=[HA]0 against the exact pH for a weak acid. Ka and acid concentration can be varied.", featured:true, file:"/simulations/weak-acid-sim.html",
+    desc:"Compare the simplifying assumption [H+]=[A-], [HA]=[HA]0 against the exact pH for a weak acid. Ka and acid concentration can be varied.", file:"/simulations/weak-acid-sim.html",
     notes:"/simulations/notes/weak-acid-sim.md", added:"2026-07-27" },
     { id:"curly-arrows-sim", title:"Organic Mechanisms", topic:"Organic", level:"A-Level",
     desc:"Interactive diagrams of organic reaction mechanisms on the A-Level syllabus and beyond. Shows the actual products for incorrect arrows.", featured:true, file:"/simulations/curly-arrows-sim.html", notes:"/simulations/notes/curly-arrows-sim.md" },
@@ -109,7 +115,7 @@ const simulations = [
     desc:"Formation of molecular orbitals from two 1s and 2p orbitals.", file:"/simulations/mo-formation-sp-sim.html",
     notes:"/simulations/notes/mo-formation-sp-sim.md", added:"2026-07-23" },
     { id:"mo-formation-homonuclear-sim", title:"Molecular Orbital Formation - Homonuclear Diatomic Molecules", seoTitle:"Molecular Orbitals: Homonuclear", topic:"Quantum", level:"Pre-University",
-    desc:"Molecular orbital diagrams for H₂ and the Period 2 homonuclear diatomic molecules.", featured:true, file:"/simulations/mo-formation-homonuclear-sim.html",
+    desc:"Molecular orbital diagrams for H₂ and the Period 2 homonuclear diatomic molecules.", file:"/simulations/mo-formation-homonuclear-sim.html",
     notes:"/simulations/notes/mo-formation-homonuclear-sim.md", added:"2026-07-23" },
     { id:"mo-formation-heteronuclear-sim", title:"Molecular Orbital Formation - Heteronuclear Diatomic Molecules", seoTitle:"Molecular Orbitals: Heteronuclear", topic:"Quantum", level:"Pre-University",
     desc:"Molecular orbital diagrams for Period 2 heteronuclear diatomic molecules.",  file:"/simulations/mo-formation-heteronuclear-sim.html",
@@ -119,10 +125,22 @@ const simulations = [
   { id:"electronic-structure-sim", title:"Electronic Structure", topic:"Atomic Structure", level:"GCSE",
     desc:"Electron shell diagram for every element up to calcium. Step through the elements one at a time to watch the shells fill by the 2,8,8 rule. The outer shell tells you the group, and electrons can be added or removed to form ions.", file:"/simulations/electronic-structure-sim.html", notes:"", added:"2026-09-20" },
   { id:"electron-config-sim", title:"Electron Configuration", topic:"Atomic Structure", level:"A-level",
-    desc:"Orbital energy-level diagram for every element up to krypton. Electrons fill shells, sub-shells and orbitals according to the Aufbau principle and Hund's rule, including the awkward cases. Ions can be built by adding or removing electrons.", featured:true, file:"/simulations/electron-config-sim.html", notes:"", added:"2026-09-16" },
+    desc:"Orbital energy-level diagram for every element up to krypton. Electrons fill shells, sub-shells and orbitals according to the Aufbau principle and Hund's rule, including the awkward cases. Ions can be built by adding or removing electrons.", file:"/simulations/electron-config-sim.html", notes:"", added:"2026-09-16" },
     { id:"ms-deflection-sim", title:"Mass Spectrometry - Deflection", seoTitle:"Mass Spectrometry - Deflection", topic:"Atomic Structure", level:"A-Level",
     desc:"Simulation of deflection-based mass spectrometry.",  file:"/simulations/ms-deflection-sim.html",
     notes:"", added:"2026-09-16" },
+];
+
+const quizzes = [
+  { id:"ionic-formulae", title:"Ionic Formulae", topic:"Formulae & Equations", level:"GCSE",
+    desc:"Write the formulae of ionic compounds from their names. GCSE, A-Level and extension ions can be selected.",
+    featured:true, file:"/simulations/quizzes/ionic-formulae.html", added:"2026-10-26" },
+  { id:"reacting-masses", title:"Reacting Masses", topic:"Amount of Substance", level:"GCSE / A-Level",
+    desc:"Work out the mass of one substance that reacts with, or is made from, a given mass of another. Answer step by step or give the final answer only.",
+    featured:true, file:"/simulations/quizzes/reacting-masses.html", added:"2026-10-27" },
+  { id:"empirical-formulae", title:"Empirical Formulae", topic:"Amount of Substance", level:"GCSE / A-Level",
+    desc:"Work out the empirical formula of a compound from the percentage by mass of each element. Answer step by step or give the formula only.",
+    file:"/simulations/quizzes/empirical-formulae.html", added:"2026-10-29" },
 ];
 
 const resources = [
@@ -152,4 +170,4 @@ const resources = [
 
 // Lets scripts/build-seo-pages.js read this data with plain `require()`
 // without loading it as a browser script (where `module` is undefined).
-if (typeof module !== "undefined") module.exports = { simulations, resources, topicOrder };
+if (typeof module !== "undefined") module.exports = { simulations, quizzes, resources, topicOrder };
