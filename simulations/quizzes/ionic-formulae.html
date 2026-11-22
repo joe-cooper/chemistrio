@@ -10,119 +10,80 @@
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/css/theme.css">
 <link rel="stylesheet" href="../../assets/css/sim.css">
+<link rel="stylesheet" href="../../assets/css/quiz.css">
 <script src="../../assets/js/theme.js"></script>
 <style>
-  .wrap{max-width:760px;}
-  .stack{display:flex;flex-direction:column;gap:14px;}
-
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
-  .chips:last-child{margin-bottom:0;}
-  .chip-toggle{font-size:11px;padding:6px 10px;}
   .ion-side{margin-bottom:14px;}
   .level-row{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;}
   .level-row .lvl{flex:0 0 64px;font-size:11px;font-weight:600;color:var(--muted-dim);}
   .level-row .chips{flex:1;margin-bottom:0;}
-  .level-more{margin-bottom:4px;}
-  .level-more>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;padding:4px 0;user-select:none;}
-  .level-more>summary::-webkit-details-marker{display:none;}
-  .level-more>summary .lvl{flex:0 0 64px;font-size:11px;font-weight:600;color:var(--muted-dim);}
-  .level-more>summary .lvl::before{content:"\25B6";display:inline-block;margin-right:6px;font-size:8px;transition:transform .15s;}
-  .level-more[open]>summary .lvl::before{transform:rotate(90deg);}
-  .level-more>summary:hover .lvl{color:var(--text);}
+  .level-more{margin-top:10px;}
+  .level-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:4px 0;}
+  .level-head .lvl{flex:0 0 64px;font-size:11px;font-weight:600;color:var(--muted-dim);}
   .level-more .picked{font-size:11px;color:var(--muted);}
-  .level-more .body{padding:6px 0 8px 74px;}
+  .level-head .level-actions{margin-left:6px;}
+  .level-more .body{padding:6px 0 0 74px;}
   @media(max-width:520px){ .level-more .body{padding-left:0;} }
   .sub{margin-bottom:10px;}
   .sub-label{font-size:10.5px;color:var(--muted-dim);margin-bottom:5px;}
   .sub .chips{margin-bottom:0;}
   .chip-toggle .nm{margin-left:5px;font-weight:500;}
   .level-actions{display:flex;gap:14px;}
-  .text-btn{background:none;border:none;padding:2px 0;font-family:var(--font);font-size:11px;font-weight:600;color:var(--gold-dim);cursor:pointer;}
-  .text-btn:hover{color:var(--gold);}
-  .setup-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
-    padding-top:12px;border-top:1px solid var(--border-soft);font-size:12.5px;color:var(--muted);}
-  .setup-foot .btn{margin-left:auto;}
-  .setup-foot .warn{color:#e0625a;}
-  .how{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.55;}
-  .how code{font-family:var(--mono);color:var(--text);}
-
-  .progress{height:3px;background:var(--border);border-radius:99px;overflow:hidden;margin:2px 0 18px;}
-  .progress span{display:block;height:100%;width:0;background:var(--gold);transition:width .25s;}
 
   .q-prompt{margin:0;color:var(--muted);font-size:13px;}
   .q-name{margin:4px 0 6px;font-size:1.6rem;font-weight:600;letter-spacing:-.01em;line-height:1.25;}
   .q-ions{margin:0 0 14px;font-family:var(--mono);font-size:14px;color:var(--gold);min-height:1.4em;}
-  .q-ions.off{visibility:hidden;}
+  .q-ions .text-btn{font-size:12px;}
 
-  .answer-row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;}
-  .answer-row input{
-    flex:1 1 220px;min-width:0;font-family:var(--mono);font-size:18px;color:var(--text);
-    background:var(--raised);border:1px solid var(--border);border-radius:4px;padding:10px 12px;
-  }
-  .answer-row input:focus{outline:none;border-color:var(--gold-dim);}
-  .answer-row input:disabled{opacity:.75;}
-  .answer-row input.right{border-color:#5aa36a;}
-  .answer-row input.wrong{border-color:#e0625a;}
+  .answer-row{align-items:stretch;}
+  .answer-row input{flex:1 1 220px;font-size:18px;padding:10px 12px;}
   .preview{margin:8px 0 0;font-size:12.5px;color:var(--muted-dim);min-height:1.6em;}
   .preview .f{font-size:16px;color:var(--text);margin-left:4px;}
+  .preview code{font-family:var(--mono);color:var(--muted);}
 
-  .f sub,.f sup{font-size:.7em;line-height:0;}
+  .feedback{margin-top:14px;padding:12px 14px;}
+  .feedback p{margin-bottom:8px;}
+  .feedback .f{font-weight:600;}
+  .compare{display:flex;flex-wrap:wrap;gap:8px 32px;margin-bottom:10px;}
+  .compare .k{display:block;font-size:10.5px;font-weight:600;color:var(--muted-dim);margin-bottom:2px;}
+  .compare .f{font-size:20px;}
+  .compare .yours .f{color:var(--muted);font-weight:500;text-decoration:line-through;}
 
-  .feedback{margin-top:14px;font-size:13.5px;line-height:1.6;background:var(--raised);
-    border:1px solid var(--border-soft);border-left:3px solid var(--muted-dim);border-radius:6px;padding:12px 14px;}
-  .feedback.right{border-left-color:#5aa36a;}
-  .feedback.wrong{border-left-color:#e0625a;}
-  .feedback p{margin:0 0 8px;}
-  .feedback p:last-child{margin-bottom:0;}
-  .feedback .verdict{font-weight:600;}
-  .feedback.right .verdict{color:#5aa36a;}
-  .feedback.wrong .verdict{color:#e0625a;}
-  .feedback .f{color:var(--text);font-weight:600;}
-
-  .results h2{margin:0 0 4px;font-size:1.3rem;font-weight:600;}
-  .results .sub{margin:0 0 14px;color:var(--muted);font-size:13px;}
-  .review{width:100%;border-collapse:collapse;font-size:13px;}
-  .review th{text-align:left;font-weight:600;font-size:10.5px;letter-spacing:.02em;color:var(--muted-dim);padding:0 8px 6px 0;}
-  .review td{padding:8px 8px 8px 0;border-top:1px solid var(--border-soft);vertical-align:baseline;}
-  .review td.f{font-family:var(--mono);font-size:14px;}
-  .review .mark{width:1.4em;font-weight:700;}
-  .review .mark.right{color:#5aa36a;}
-  .review .mark.wrong{color:#e0625a;}
-  .review .yours.wrong{color:var(--muted);text-decoration:line-through;}
-  .results .step-buttons{margin-top:16px;}
-
-  [hidden]{display:none !important;}
+  .review .tag{margin-left:6px;font-size:10.5px;color:var(--muted-dim);white-space:nowrap;}
 </style>
 </head>
 <body>
 <div class="wrap stack">
 
-  <div class="card" id="setup">
-    <div class="ion-side">
-      <div class="card-label"><span>Positive ions</span></div>
-      <div id="cationChips"></div>
+  <div class="card setup" id="setup">
+    <div class="setup-bar">
+      <div class="chips" id="presetChips" role="group" aria-label="Level"></div>
+      <span class="setup-summary" id="setupSummary"></span>
+      <div class="setup-actions">
+        <button type="button" class="btn btn-ghost btn-step" id="newRoundBtn">New round</button>
+        <button type="button" class="btn btn-ghost btn-step setup-toggle" id="setupToggle" aria-expanded="false" aria-controls="setupBody">Settings</button>
+      </div>
     </div>
-    <div class="ion-side">
-      <div class="card-label"><span>Negative ions</span></div>
-      <div id="anionChips"></div>
-    </div>
-    <div class="card-label"><span>Help</span></div>
-    <div class="chips">
-      <button type="button" class="chip-toggle" id="hintChip" aria-pressed="false">Show the ions in each question</button>
-    </div>
-    <p class="how">Type formulae with ordinary numbers and brackets: <code>Al2(SO4)3</code> is shown as Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub>. Complex ions go in square brackets, as in <code>[Cu(NH3)4]SO4</code>. Leave the charges out.</p>
-    <div class="setup-foot">
-      <span id="poolInfo"></span>
-      <button type="button" class="btn btn-ghost btn-step" id="newRoundBtn">New round</button>
+    <p class="setup-note" id="setupNote" hidden>Changes apply from the next round. Press New round to start one now.</p>
+    <div class="setup-body" id="setupBody" hidden>
+      <p class="how">A-level adds the ions common to the A-level specifications to the GCSE ones, and Everything adds some that go beyond them. Any ion can be switched on or off below.</p>
+      <div class="ion-side">
+        <div class="card-label"><span>Positive ions</span></div>
+        <div id="cationChips"></div>
+      </div>
+      <div class="ion-side">
+        <div class="card-label"><span>Negative ions</span></div>
+        <div id="anionChips"></div>
+      </div>
     </div>
   </div>
 
   <div class="card" id="questionCard">
     <div class="card-label"><span id="qNum">Question 1 of 10</span><span class="right" id="qScore">0 correct</span></div>
-    <div class="progress"><span id="progressBar"></span></div>
+    <div class="progress" id="progress"></div>
     <p class="q-prompt">Write the formula of</p>
     <p class="q-name" id="qName"></p>
-    <p class="q-ions off" id="qIons"></p>
+    <p class="q-ions"><button type="button" class="text-btn" id="hintBtn">Show the ions</button><span id="qIons" hidden></span></p>
     <form class="answer-row" id="answerForm" autocomplete="off">
       <input id="answer" type="text" aria-label="Your formula" placeholder="Formula"
              autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -147,6 +108,7 @@
 
 </div>
 
+<script src="../../assets/js/quiz.js"></script>
 <script>
 (function(){
   /* ---------- Ions ----------
@@ -343,7 +305,7 @@
   }
 
   /* ---------- Formatting ---------- */
-  function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  const esc = Quiz.esc;
 
   // Digits straight after a symbol or a closing bracket are subscripts.
   function formulaHtml(s) {
@@ -509,15 +471,13 @@
     ...CATIONS.filter(i => CATION_GROUPS.some(g => g.id === i.group && g.on)),
     ...ANIONS.filter(i => ANION_GROUPS.some(g => g.id === i.group && g.on))
   ]);
-  let showHint = false;
-  let round = [], index = 0, answers = [], checked = false;
+  let round = [], index = 0, answers = [], checked = false, hintUsed = false;
 
   const $ = id => document.getElementById(id);
   const el = {
-    cationChips: $("cationChips"), anionChips: $("anionChips"), hintChip: $("hintChip"),
-    poolInfo: $("poolInfo"), newRoundBtn: $("newRoundBtn"),
-    questionCard: $("questionCard"), qNum: $("qNum"), qScore: $("qScore"), progressBar: $("progressBar"),
-    qName: $("qName"), qIons: $("qIons"), form: $("answerForm"), answer: $("answer"),
+    presetChips: $("presetChips"), cationChips: $("cationChips"), anionChips: $("anionChips"),
+    questionCard: $("questionCard"), qNum: $("qNum"), qScore: $("qScore"),
+    qName: $("qName"), hintBtn: $("hintBtn"), qIons: $("qIons"), form: $("answerForm"), answer: $("answer"),
     submitBtn: $("submitBtn"), preview: $("preview"), feedback: $("feedback"),
     results: $("results"), resultScore: $("resultScore"), resultSub: $("resultSub"),
     reviewBody: $("reviewBody"), againBtn: $("againBtn"), retryBtn: $("retryBtn")
@@ -527,25 +487,55 @@
     return ALL.filter(x => selected.has(x.cation) && selected.has(x.anion));
   }
 
-  function shuffle(a) {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
+  const shuffle = Quiz.shuffle;
+  const progress = Quiz.progress($("progress"));
+
+  /* ---------- Levels ----------
+     Each preset switches on every ion up to and including its level.
+     Choosing ions one at a time can leave the selection matching none
+     of them, and the summary then says so. */
+  const levelOf = new Map();
+  [[CATIONS, CATION_GROUPS], [ANIONS, ANION_GROUPS]].forEach(([ions, groups]) =>
+    ions.forEach(i => levelOf.set(i, groups.find(g => g.id === i.group).level)));
+  const PRESETS = [
+    { label:"GCSE", levels:["GCSE"] },
+    { label:"A-level", levels:["GCSE", "A-level"] },
+    { label:"Everything", levels:LEVELS }
+  ];
+  const presetIons = p => CATIONS.concat(ANIONS).filter(i => p.levels.includes(levelOf.get(i)));
+  function isPreset(p) {
+    const ions = presetIons(p);
+    return ions.length === selected.size && ions.every(i => selected.has(i));
   }
+
+  function summary() {
+    const p = PRESETS.find(isPreset);
+    const head = p ? "" : "<b>Your own choice of ions</b> &middot; ";
+    if (!CATIONS.some(i => selected.has(i)) || !ANIONS.some(i => selected.has(i))) {
+      return head + '<span class="warn">Choose at least one positive ion and one negative ion.</span>';
+    }
+    const n = pool().length;
+    return head + (n ? n + " compounds"
+      : '<span class="warn">None of these positive ions forms a compound with these negative ions. Add another of either.</span>');
+  }
+
+  const setup = Quiz.setup({
+    summary,
+    inProgress: () => el.results.hidden && !el.questionCard.hidden && answers.length > 0,
+    newRound: () => newRound()
+  });
 
   /* ---------- Ion chips ----------
      Every chip and count redraws from `selected` after any change,
-     since a GCSE group chip and a "Select all" can each change many
-     ions at once. */
+     since a preset, a GCSE group chip and a "Select all" can each
+     change many ions at once. */
   const syncers = [];
   function syncChips() { syncers.forEach(f => f()); }
 
   function setAll(ions, v) { ions.forEach(i => v ? selected.add(i) : selected.delete(i)); }
   const allOn = ions => ions.every(i => selected.has(i));
 
-  function changed() { syncChips(); newRound(); }
+  function changed() { syncChips(); setup.changed(); }
 
   function chip(html, isOn, toggle) {
     const b = document.createElement("button");
@@ -558,6 +548,13 @@
       b.setAttribute("aria-pressed", String(isOn()));
     });
     return b;
+  }
+
+  function buildPresets(box) {
+    PRESETS.forEach(p => box.appendChild(chip(esc(p.label), () => isPreset(p), () => {
+      selected.clear();
+      presetIons(p).forEach(i => selected.add(i));
+    })));
   }
 
   function buildSide(box, groups, ions, sign) {
@@ -577,11 +574,12 @@
         return;
       }
 
-      // Collapsed by default: these are opt-in, and there are a lot of them.
+      // Each ion has a chip of its own, with a count and "Select all" /
+      // "Clear" for the level as a whole in the heading.
       const all = levelGroups.flatMap(ionsOf);
-      const more = document.createElement("details");
+      const more = document.createElement("div");
       more.className = "level-more";
-      more.innerHTML = '<summary><span class="lvl">' + level + '</span><span class="picked"></span></summary><div class="body"></div>';
+      more.innerHTML = '<div class="level-head"><span class="lvl">' + level + '</span><span class="picked"></span></div><div class="body"></div>';
       const picked = more.querySelector(".picked"), body = more.querySelector(".body");
       syncers.push(() => {
         const n = all.filter(i => selected.has(i)).length;
@@ -607,45 +605,51 @@
         b.addEventListener("click", () => { setAll(all, v); changed(); });
         actions.appendChild(b);
       });
-      body.appendChild(actions);
+      more.firstChild.appendChild(actions);
       box.appendChild(more);
     });
   }
 
-  function updatePoolInfo() {
-    const n = pool().length;
-    el.poolInfo.innerHTML = !CATIONS.some(i => selected.has(i)) || !ANIONS.some(i => selected.has(i))
-      ? '<span class="warn">Choose at least one set of positive ions and one of negative ions.</span>'
-      : n ? n + " compounds to draw from"
-      : '<span class="warn">None of these positive ions forms a compound with these negative ions. Add another set of either.</span>';
-    return n;
-  }
-
+  /* ---------- Rounds ---------- */
   function newRound(items) {
-    const n = updatePoolInfo();
     round = items ? shuffle(items.slice()) : shuffle(pool()).slice(0, ROUND_LENGTH);
     index = 0;
     answers = [];
+    setup.reset();
     el.results.hidden = true;
-    el.questionCard.hidden = !n;
-    if (n) showQuestion();
+    el.questionCard.hidden = !round.length;
+    // Nothing to ask: open the settings, where the summary says why.
+    if (!round.length) { setup.open(true); return; }
+    progress.reset(round.length);
+    showQuestion();
   }
 
   function score() { return answers.filter(x => x.right).length; }
 
+  // With nothing typed, the line under the box says how to type a
+  // formula; once something is typed, it shows how it reads.
+  const HOW = "Type <code>Al2(SO4)3</code> for Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub>, and put complex ions in square brackets. Leave the charges out.";
+  function updatePreview() {
+    const s = el.answer.value.replace(/\s+/g, "");
+    el.preview.innerHTML = s ? "Reads as" + formulaHtml(s) : HOW;
+  }
+
   function showQuestion() {
     const cmp = round[index];
     checked = false;
+    hintUsed = false;
     el.qNum.textContent = "Question " + (index + 1) + " of " + round.length;
     el.qScore.textContent = score() + " correct";
-    el.progressBar.style.width = (100 * index / round.length) + "%";
+    progress.current(index);
     el.qName.textContent = cmp.name;
     el.qIons.innerHTML = catHtml(cmp.cation) + " &nbsp;and&nbsp; " + anHtml(cmp.anion);
-    el.qIons.classList.toggle("off", !showHint);
+    el.qIons.hidden = true;
+    el.hintBtn.hidden = false;
     el.answer.value = "";
     el.answer.disabled = false;
     el.answer.className = "";
-    el.preview.innerHTML = "";
+    el.preview.hidden = false;
+    updatePreview();
     el.feedback.hidden = true;
     el.submitBtn.textContent = "Check";
     el.answer.focus({ preventScroll: true });
@@ -656,17 +660,28 @@
     if (!normalise(raw)) { el.answer.focus(); return; }
     const cmp = round[index];
     const res = mark(raw, cmp);
-    answers.push({ cmp, raw: raw.replace(/\s+/g, ""), right: res.right });
+    const typed = raw.replace(/\s+/g, "");
+    answers.push({ cmp, raw: typed, right: res.right, hint: hintUsed });
     checked = true;
     el.answer.disabled = true;
     el.answer.className = res.right ? "right" : "wrong";
+    el.preview.hidden = true;
+    el.hintBtn.hidden = true;
+    el.qIons.hidden = false;
+    // A wrong answer leads with the two formulae side by side, so the
+    // right one doesn't have to be found at the end of the working.
     el.feedback.className = "feedback " + (res.right ? "right" : "wrong");
     el.feedback.innerHTML =
+      (res.right ? "" :
+        '<div class="compare">' +
+          '<div class="yours"><span class="k">Your answer</span>' + formulaHtml(typed) + "</div>" +
+          '<div><span class="k">Answer</span>' + formulaHtml(cmp.formula) + "</div>" +
+        "</div>") +
       '<p><span class="verdict">' + res.lead + "</span></p>" +
       "<p>" + workingHtml(cmp) + "</p>";
     el.feedback.hidden = false;
     el.qScore.textContent = score() + " correct";
-    el.progressBar.style.width = (100 * (index + 1) / round.length) + "%";
+    progress.set(index, res.right ? "right" : "wrong");
     el.submitBtn.textContent = index + 1 < round.length ? "Next" : "See results";
     el.submitBtn.focus({ preventScroll: true });
   }
@@ -689,7 +704,7 @@
     el.reviewBody.innerHTML = answers.map(x =>
       "<tr>" +
         '<td class="mark ' + (x.right ? "right" : "wrong") + '">' + (x.right ? "&#10003;" : "&#10007;") + "</td>" +
-        "<td>" + esc(x.cmp.name) + "</td>" +
+        "<td>" + esc(x.cmp.name) + (x.hint ? ' <span class="tag">ions shown</span>' : "") + "</td>" +
         '<td class="f yours ' + (x.right ? "" : "wrong") + '">' + formulaHtml(x.raw) + "</td>" +
         '<td class="f">' + formulaHtml(x.cmp.formula) + "</td>" +
       "</tr>").join("");
@@ -698,21 +713,19 @@
   }
 
   /* ---------- Wiring ---------- */
+  buildPresets(el.presetChips);
   buildSide(el.cationChips, CATION_GROUPS, CATIONS, "+");
   buildSide(el.anionChips, ANION_GROUPS, ANIONS, "-");
   syncChips();
 
-  el.hintChip.addEventListener("click", () => {
-    showHint = !showHint;
-    el.hintChip.classList.toggle("active", showHint);
-    el.hintChip.setAttribute("aria-pressed", String(showHint));
-    el.qIons.classList.toggle("off", !showHint);
+  el.hintBtn.addEventListener("click", () => {
+    hintUsed = true;
+    el.hintBtn.hidden = true;
+    el.qIons.hidden = false;
+    el.answer.focus({ preventScroll: true });
   });
 
-  el.answer.addEventListener("input", () => {
-    const s = el.answer.value.replace(/\s+/g, "");
-    el.preview.innerHTML = s ? "Reads as" + formulaHtml(s) : "";
-  });
+  el.answer.addEventListener("input", updatePreview);
 
   // One button does both jobs, so Enter checks an answer and then
   // moves on, without reaching for the mouse.
@@ -721,16 +734,8 @@
     if (checked) next(); else check();
   });
 
-  el.newRoundBtn.addEventListener("click", () => newRound());
   el.againBtn.addEventListener("click", () => newRound());
   el.retryBtn.addEventListener("click", () => newRound(answers.filter(x => !x.right).map(x => x.cmp)));
-
-  /* ---------- Embedding ---------- */
-  function reportHeight() {
-    window.parent.postMessage({ type:"simHeight", height: document.body.scrollHeight }, "*");
-  }
-  new ResizeObserver(reportHeight).observe(document.body);
-  setInterval(reportHeight, 800);
 
   newRound();
 })();

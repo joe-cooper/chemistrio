@@ -76,7 +76,7 @@
       "@type": "ItemList",
       "@id": "https://chemistr.io/sims/#items",
       "name": "Chemistry simulations",
-      "numberOfItems": 22,
+      "numberOfItems": 28,
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -189,7 +189,7 @@
         {
           "@type": "ListItem",
           "position": 19,
-          "name": "The Madelung Constant in 1D, 2D and 3D",
+          "name": "The Madelung Constant",
           "url": "https://chemistr.io/sims/madelung-sim/"
         },
         {
@@ -209,6 +209,42 @@
           "position": 22,
           "name": "Mass Spectrometry - Deflection",
           "url": "https://chemistr.io/sims/ms-deflection-sim/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 23,
+          "name": "Periodic Table Explorer",
+          "url": "https://chemistr.io/sims/periodic-table-sim/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 24,
+          "name": "Group 1 and Group 7",
+          "url": "https://chemistr.io/sims/group-1-7-sim/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 25,
+          "name": "Group 2 and Group 7",
+          "url": "https://chemistr.io/sims/group-2-7-sim/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 26,
+          "name": "Transition Metal Complexes",
+          "url": "https://chemistr.io/sims/tm-complexes-sim/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 27,
+          "name": "Crystal Field Theory",
+          "url": "https://chemistr.io/sims/crystal-field-sim/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 28,
+          "name": "Tests for Ions",
+          "url": "https://chemistr.io/sims/ion-tests-sim/"
         }
       ]
     }
@@ -224,7 +260,7 @@
      to be fetched, KaTeX when the notes panel is first opened. They
      used to be four render-blocking CDN requests on every route,
      including the ones with no maths anywhere on them. -->
-<link rel="stylesheet" href="/assets/css/site.css?v=7f31cd9f">
+<link rel="stylesheet" href="/assets/css/site.css?v=2c3a173d">
 <script src="/assets/js/theme.js?v=f516d968"></script>
 </head>
 <body>
@@ -260,15 +296,16 @@
 <!-- <p class="eyebrow">Simulations</p> -->
 <h1>Simulations</h1>
 <p class="lead">Browse by topic. Click a heading to expand a category, then click a simulation to open it. Each simulation comes with teaching notes and a guided walkthrough.</p>
-<div id="simCategories" style="margin-top:28px;">
+<div class="level-filter" id="simLevelFilter" role="group" aria-label="Filter by level"><button type="button" class="level-chip" data-level="all" aria-pressed="true">All levels</button><button type="button" class="level-chip" data-level="gcse" aria-pressed="false">GCSE</button><button type="button" class="level-chip" data-level="alevel" aria-pressed="false">A-level</button><button type="button" class="level-chip" data-level="preu" aria-pressed="false">Pre-U</button></div>
+<div id="simCategories">
       <details class="category" open>
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Kinetic Theory of Matter</span>
-          <span class="count">3 simulations</span>
+          <span class="count" data-one="simulation" data-many="simulations">3 simulations</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="gcse">
         <a class="item-row" href="/sims/phase-transitions-sim">
           <span class="item-main">
             <span class="item-title">State Changes</span><br>
@@ -278,7 +315,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="gcse">
         <a class="item-row" href="/sims/diffusion-tube-sim">
           <span class="item-main">
             <span class="item-title">HCl and NH3 Diffusion Tube</span><br>
@@ -288,7 +325,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="gcse">
         <a class="item-row" href="/sims/brownian-motion-sim">
           <span class="item-main">
             <span class="item-title">Brownian Motion</span><br>
@@ -303,10 +340,10 @@
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Atomic Structure</span>
-          <span class="count">3 simulations</span>
+          <span class="count" data-one="simulation" data-many="simulations">3 simulations</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="gcse">
         <a class="item-row" href="/sims/electronic-structure-sim">
           <span class="item-main">
             <span class="item-title">Electronic Structure</span><br>
@@ -316,7 +353,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="alevel">
         <a class="item-row" href="/sims/electron-config-sim">
           <span class="item-main">
             <span class="item-title">Electron Configuration</span><br>
@@ -326,13 +363,89 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="alevel">
         <a class="item-row" href="/sims/ms-deflection-sim">
           <span class="item-main">
             <span class="item-title">Mass Spectrometry - Deflection</span><br>
             <span class="item-desc">Simulation of deflection-based mass spectrometry.</span>
           </span>
-          <span class="level-tag">A-Level</span>
+          <span class="level-tag">A-level</span>
+          <span class="open-hint">Open &rarr;</span>
+        </a>
+      </li></ul>
+      </details>
+      <details class="category" >
+        <summary>
+          <span class="arrow">&#9654;</span>
+          <span>Periodic Table</span>
+          <span class="count" data-one="simulation" data-many="simulations">5 simulations</span>
+        </summary>
+        <ul class="cat-list">
+      <li data-levels="gcse alevel">
+        <a class="item-row" href="/sims/periodic-table-sim">
+          <span class="item-main">
+            <span class="item-title">Periodic Table Explorer</span><span class="new-badge">New</span><br>
+            <span class="item-desc">Colour the periodic table by ionisation energy, electronegativity, covalent radius, melting point and more, then turn the table into a graph against atomic number or another property. Mark the features exams ask about, compare up to four elements side by side, and open any element for its electron configuration and successive ionisation energies.</span>
+          </span>
+          <span class="level-tag">GCSE / A-level</span>
+          <span class="open-hint">Open &rarr;</span>
+        </a>
+      </li>
+      <li data-levels="gcse">
+        <a class="item-row" href="/sims/group-1-7-sim">
+          <span class="item-main">
+            <span class="item-title">Group 1 and Group 7</span><span class="new-badge">New</span><br>
+            <span class="item-desc">Drop lithium, sodium and potassium into water and record what you see, burn them in oxygen to see their flame colours, and predict what rubidium and caesium would do. Compare the halogens, test displacement reactions between them, and see why reactivity rises down Group 1 but falls down Group 7.</span>
+          </span>
+          <span class="level-tag">GCSE</span>
+          <span class="open-hint">Open &rarr;</span>
+        </a>
+      </li>
+      <li data-levels="alevel">
+        <a class="item-row" href="/sims/group-2-7-sim">
+          <span class="item-main">
+            <span class="item-title">Group 2 and Group 7</span><span class="new-badge">New</span><br>
+            <span class="item-desc">Trends in Group 2 and Group 7 for A-level. Race magnesium to barium in water, compare the solubility of the hydroxides and sulfates, and time the thermal decomposition of carbonates and nitrates. Use cyclohexane to see halogen displacement, test silver halides with ammonia, and watch sulfuric acid oxidise the halide ions.</span>
+          </span>
+          <span class="level-tag">A-level</span>
+          <span class="open-hint">Open &rarr;</span>
+        </a>
+      </li>
+      <li data-levels="alevel">
+        <a class="item-row" href="/sims/tm-complexes-sim">
+          <span class="item-main">
+            <span class="item-title">Transition Metal Complexes</span><span class="new-badge">New</span><br>
+            <span class="item-desc">Build complexes of transition metal ions and turn them in 3D: octahedral, tetrahedral, square planar and linear. See which light each one absorbs, and how the ligand, the oxidation state and the coordination number change the colour. Then add chloride ions or ammonia to watch ligands swap, and count particles to see why chelates are so stable.</span>
+          </span>
+          <span class="level-tag">A-level</span>
+          <span class="open-hint">Open &rarr;</span>
+        </a>
+      </li>
+      <li data-levels="preu">
+        <a class="item-row" href="/sims/crystal-field-sim">
+          <span class="item-main">
+            <span class="item-title">Crystal Field Theory</span><span class="new-badge">New</span><br>
+            <span class="item-desc">See why ligands split the five d orbitals in octahedral, tetrahedral and square planar complexes, with each orbital drawn in 3D among the ligands. Compare high-spin and low-spin arrangements against the pairing energy, watch a Jahn-Teller distortion lower the energy of copper(II), and see why some complexes absorb light 100 000 times more strongly than others.</span>
+          </span>
+          <span class="level-tag">Pre-University</span>
+          <span class="open-hint">Open &rarr;</span>
+        </a>
+      </li></ul>
+      </details>
+      <details class="category" >
+        <summary>
+          <span class="arrow">&#9654;</span>
+          <span>Chemical Analysis</span>
+          <span class="count" data-one="simulation" data-many="simulations">1 simulation</span>
+        </summary>
+        <ul class="cat-list">
+      <li data-levels="gcse alevel">
+        <a class="item-row" href="/sims/ion-tests-sim">
+          <span class="item-main">
+            <span class="item-title">Tests for Ions</span><span class="new-badge">New</span><br>
+            <span class="item-desc">Add sodium hydroxide, ammonia, acids, barium chloride and silver nitrate to solutions drop by drop and watch the precipitates form and dissolve. Run flame tests with a spectroscope, see how a skipped step gives a false result, then identify an unknown salt with a limited sample.</span>
+          </span>
+          <span class="level-tag">GCSE / A-level</span>
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li></ul>
@@ -341,10 +454,10 @@
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Bonding &amp; Structure</span>
-          <span class="count">4 simulations</span>
+          <span class="count" data-one="simulation" data-many="simulations">4 simulations</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="gcse">
         <a class="item-row" href="/sims/covalent-bonding-sim">
           <span class="item-main">
             <span class="item-title">Covalent Bonding</span><br>
@@ -354,7 +467,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="gcse">
         <a class="item-row" href="/sims/giant-structures-sim">
           <span class="item-main">
             <span class="item-title">Simple Molecules and Giant Structures</span><br>
@@ -364,7 +477,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="alevel">
         <a class="item-row" href="/sims/molecule-shapes-sim">
           <span class="item-main">
             <span class="item-title">Shapes of Molecules (VSEPR)</span><br>
@@ -374,10 +487,10 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="preu">
         <a class="item-row" href="/sims/madelung-sim">
           <span class="item-main">
-            <span class="item-title">The Madelung Constant in 1D, 2D and 3D</span><span class="new-badge">New</span><br>
+            <span class="item-title">The Madelung Constant</span><span class="new-badge">New</span><br>
             <span class="item-desc">Build the Madelung constant up term by term for alternating lattices of ions in one, two and three dimensions. Sum shell by shell, over expanding cubes, or over Evjen's neutral blocks, and see why the order of summation decides whether the series converges at all.</span>
           </span>
           <span class="level-tag">Pre-University</span>
@@ -389,16 +502,16 @@
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Organic</span>
-          <span class="count">1 simulation</span>
+          <span class="count" data-one="simulation" data-many="simulations">1 simulation</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="alevel">
         <a class="item-row" href="/sims/curly-arrows-sim">
           <span class="item-main">
             <span class="item-title">Organic Mechanisms</span><br>
             <span class="item-desc">Interactive diagrams of organic reaction mechanisms on the A-Level syllabus and beyond. Shows the actual products for incorrect arrows.</span>
           </span>
-          <span class="level-tag">A-Level</span>
+          <span class="level-tag">A-level</span>
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li></ul>
@@ -407,10 +520,10 @@
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Acids &amp; Bases</span>
-          <span class="count">3 simulations</span>
+          <span class="count" data-one="simulation" data-many="simulations">3 simulations</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="alevel">
         <a class="item-row" href="/sims/ph-curve-sim">
           <span class="item-main">
             <span class="item-title">Acid–Base Titration</span><br>
@@ -420,7 +533,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="alevel">
         <a class="item-row" href="/sims/buffer-sim">
           <span class="item-main">
             <span class="item-title">Buffer Solutions</span><br>
@@ -430,7 +543,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="alevel">
         <a class="item-row" href="/sims/weak-acid-sim">
           <span class="item-main">
             <span class="item-title">Weak Acid pH — Approximation vs Exact</span><br>
@@ -445,10 +558,10 @@
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Rates/Kinetics</span>
-          <span class="count">2 simulations</span>
+          <span class="count" data-one="simulation" data-many="simulations">2 simulations</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="gcse">
         <a class="item-row" href="/sims/rates-collision-sim">
           <span class="item-main">
             <span class="item-title">Collision Theory</span><br>
@@ -458,7 +571,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="alevel">
         <a class="item-row" href="/sims/maxwell-boltzmann">
           <span class="item-main">
             <span class="item-title">Maxwell–Boltzmann Distribution</span><br>
@@ -473,10 +586,10 @@
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Equilibrium</span>
-          <span class="count">1 simulation</span>
+          <span class="count" data-one="simulation" data-many="simulations">1 simulation</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="alevel">
         <a class="item-row" href="/sims/eqm-sim">
           <span class="item-main">
             <span class="item-title">Chemical Equilibrium</span><br>
@@ -491,10 +604,10 @@
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Quantum</span>
-          <span class="count">5 simulations</span>
+          <span class="count" data-one="simulation" data-many="simulations">5 simulations</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="preu">
         <a class="item-row" href="/sims/ao-density-sim">
           <span class="item-main">
             <span class="item-title">Atomic Orbitals Density</span><br>
@@ -504,7 +617,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="preu">
         <a class="item-row" href="/sims/mo-formation-sim">
           <span class="item-main">
             <span class="item-title">Molecular Orbital Formation - Hydrogen</span><br>
@@ -514,7 +627,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="preu">
         <a class="item-row" href="/sims/mo-formation-sp-sim">
           <span class="item-main">
             <span class="item-title">Molecular Orbital Formation - s and p Orbitals</span><br>
@@ -524,7 +637,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="preu">
         <a class="item-row" href="/sims/mo-formation-homonuclear-sim">
           <span class="item-main">
             <span class="item-title">Molecular Orbital Formation - Homonuclear Diatomic Molecules</span><br>
@@ -534,7 +647,7 @@
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="preu">
         <a class="item-row" href="/sims/mo-formation-heteronuclear-sim">
           <span class="item-main">
             <span class="item-title">Molecular Orbital Formation - Heteronuclear Diatomic Molecules</span><br>
@@ -594,8 +707,8 @@
 </footer>
 
 <script src="/assets/js/home-bg.js?v=c5e865e9"></script>
-<script src="/assets/js/data.js?v=8e22f684"></script>
-<script src="/assets/js/render.js?v=dfdf9398"></script>
-<script src="/assets/js/app.js?v=84aeb32b"></script>
+<script src="/assets/js/data.js?v=204c5780"></script>
+<script src="/assets/js/render.js?v=ae6266c9"></script>
+<script src="/assets/js/app.js?v=0ca1bb15"></script>
 </body>
 </html>

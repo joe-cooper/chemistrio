@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tests for Ions</title>
+<link rel="canonical" href="https://chemistr.io/sims/ion-tests-sim/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/sim.css">
+<script src="../assets/js/theme.js"></script>
+<style>
+  /* The shared --mono stack starts with ui-monospace, which some Windows
+     browsers match to a font they then draw with blank, zero-width glyphs.
+     This page names Consolas first instead, and sets its buttons and
+     reagent formulae in the body font. */
+  :root{ --glass:rgba(160,190,220,.08); --glass-edge:rgba(190,210,230,.45); --mono:Consolas, "Courier New", monospace; }
+  :root[data-theme="light"]{ --glass:rgba(80,120,170,.06); --glass-edge:rgba(60,80,105,.45); }
+
+  .controls{margin-bottom:14px;}
+  .ctl-row{align-items:center;}
+  .ctl-row:has(+ .caveat[hidden]){border-bottom:none;margin-bottom:0;padding-bottom:0;}
+  .controls .caveat{margin-top:0;}
+  .ctl-group{display:flex;flex-direction:column;gap:7px;}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;}
+  .chips .chip-toggle{font-size:11px;padding:6px 11px;}
+  .chip-toggle:disabled{opacity:.35;cursor:default;}
+  .btn{font-family:var(--font);font-weight:600;letter-spacing:0;}
+  .btn:disabled{opacity:.6;cursor:default;}
+  /* Plain buttons use the full text colour here: the muted grey is too
+     faint on the light theme for labels this important. */
+  .btn-ghost{color:var(--text);}
+  .btn-ghost:disabled{color:var(--muted);}
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:12px;overflow-x:auto;}
+  .tab{
+    font-family:var(--font);font-size:14px;font-weight:600;color:var(--muted);background:none;border:0;
+    padding:10px 16px 11px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;
+  }
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--text);border-bottom-color:var(--accent);}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  .tab-intro{margin:0 0 14px;max-width:880px;}
+  @media(max-width:560px){
+    .tabs{overflow:visible;}
+    .tab{flex:1 1 0;white-space:normal;padding:8px 6px 9px;font-size:13px;line-height:1.3;}
+  }
+  .ctl-note{font-size:12px;color:var(--muted);}
+  .ctl-note b{color:var(--text);font-weight:600;font-family:var(--mono);}
+  [hidden]{display:none !important;}
+  .body-text{font-size:13px;line-height:1.6;color:var(--muted);margin:0 0 10px;}
+  .body-text:last-child{margin-bottom:0;}
+  .body-text b{color:var(--text);font-weight:600;}
+  sub{font-size:.72em;}
+  sup{font-size:.7em;line-height:0;}
+
+  .grid-a{display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:start;}
+  @media(max-width:820px){.grid-a{grid-template-columns:1fr;}}
+  #ansCard{margin-bottom:14px;}
+
+  /* ---------- reagent shelf ---------- */
+  .rg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-soft);}
+  .rg:last-of-type{border-bottom:none;}
+  .rg-name{font-size:12.5px;color:var(--text);line-height:1.3;}
+  .rg-f{display:block;font-family:var(--font);font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .rg-btns{display:flex;gap:4px;}
+  .shelf-sub{margin-top:12px;}
+  .gas{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-soft);}
+  .gas:last-child{border-bottom:none;}
+  .gas svg{flex:none;}
+  .gas-act{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .gas .btn{white-space:normal;text-align:left;line-height:1.4;font-family:var(--font);font-size:12px;letter-spacing:0;}
+  .why{font-size:11.5px;color:var(--muted);line-height:1.4;}
+  .why:empty{display:none;}
+
+  /* ---------- bench ---------- */
+  .bench-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;}
+  .tubes{display:flex;gap:6px;flex-wrap:wrap;min-height:290px;align-items:flex-start;}
+  .tube{display:flex;flex-direction:column;align-items:center;width:96px;}
+  .tube-hit{background:none;border:0;padding:4px 2px;border-radius:8px;cursor:pointer;line-height:0;}
+  .tube-hit:focus-visible{outline:2px solid var(--accent);}
+  .tube.sel .tube-hit{background:var(--raised);box-shadow:inset 0 0 0 1px var(--gold-dim);}
+  .tube canvas{display:block;width:84px;height:250px;background:transparent;}
+  .tube-lab{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.35;margin-top:4px;min-height:2.7em;}
+  .tube-lab b{color:var(--text);font-weight:600;}
+  .tube.sel .tube-lab b{color:var(--gold);}
+  .tube-x{font-size:11px;color:var(--muted-dim);background:none;border:0;padding:2px 4px;cursor:pointer;text-decoration:underline;font-family:var(--font);}
+  .tube-x:hover{color:var(--text);}
+  .bench-empty{font-size:13px;color:var(--muted);padding:40px 10px;}
+
+  /* ---------- flame ---------- */
+  .flame-card{display:grid;grid-template-columns:150px minmax(200px,280px) minmax(0,1fr);gap:18px;align-items:start;margin-bottom:14px;}
+  @media(max-width:820px){.flame-card{grid-template-columns:150px minmax(0,1fr);}.flame-card .spec{grid-column:1 / -1;}}
+  .flame-box{flex:none;width:150px;height:230px;border-radius:6px;background:#0b0d12;overflow:hidden;}
+  .flame-box canvas{display:block;width:150px;height:230px;background:transparent;border-radius:0;}
+  .flame-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;}
+  .flame-side .btn{white-space:normal;line-height:1.35;padding:9px 12px;}
+  .flame-read{font-size:13px;color:var(--muted);line-height:1.55;min-height:3em;}
+  .flame-read b{color:var(--text);font-weight:600;}
+  .spec{min-width:0;}
+  .spec canvas{display:block;width:100%;height:74px;border-radius:4px;background:#07080b;}
+  .spec-cap{font-size:11.5px;color:var(--muted-dim);margin-top:6px;line-height:1.5;}
+
+  /* ---------- notebook ---------- */
+  .nb-scroll{max-height:420px;overflow:auto;}
+  .nb{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .nb th{font-weight:600;font-size:10.5px;letter-spacing:.02em;color:var(--muted-dim);text-align:left;padding:0 8px 7px 0;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);}
+  .nb td{padding:8px 8px 8px 0;border-bottom:1px solid var(--border-soft);vertical-align:top;color:var(--muted);line-height:1.5;}
+  .nb td.n{font-family:var(--mono);color:var(--muted-dim);white-space:nowrap;}
+  .nb td.obs{color:var(--text);}
+  .nb tr.new td{animation:nbIn .6s ease;}
+  @keyframes nbIn{from{background:var(--raised);}to{background:transparent;}}
+  .nb .eq{display:block;font-family:var(--mono);font-size:11.5px;color:var(--text);margin-top:4px;}
+  .nb-empty{font-size:13px;color:var(--muted);padding:6px 0;}
+  .nb-foot{display:flex;justify-content:flex-end;margin-top:10px;}
+
+  /* ---------- unknown ---------- */
+  .unk-set{margin:0 0 14px;}
+  .us-body{display:flex;flex-direction:column;gap:14px;margin-top:12px;}
+  .us-body .caveat{margin-top:0;}
+  .ion-chips .chip-toggle{font-family:var(--font);}
+  .ans{display:flex;flex-direction:column;gap:12px;align-items:flex-start;}
+  .ans-hint{font-size:12px;color:var(--muted);}
+  .fb{font-size:13px;line-height:1.6;color:var(--muted);margin-top:12px;}
+  .fb b{color:var(--text);}
+  .fb .ok{color:#59b86c;font-weight:600;}
+  .fb .no{color:#e0625a;font-weight:600;}
+
+  @media (prefers-reduced-motion: reduce){
+    .nb tr.new td{animation:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="controls">
+    <div class="ctl-row">
+      <div class="ctl-group">
+        <span class="ctl-label">Mode</span>
+        <div class="chips" id="modeChips" role="group" aria-label="Mode">
+          <button class="chip-toggle" data-mode="explore">Explore</button>
+          <button class="chip-toggle" data-mode="unknown">Identify an unknown</button>
+        </div>
+      </div>
+      <div class="ctl-group">
+        <span class="ctl-label">Level</span>
+        <div class="chips" id="levelChips" role="group" aria-label="Level">
+          <button class="chip-toggle" data-level="gcse">GCSE</button>
+          <button class="chip-toggle" data-level="a">A-level</button>
+        </div>
+      </div>
+      <div class="select-block" id="catWrap">
+        <label class="ctl-label" for="catSel">Positive ion</label>
+        <select id="catSel"></select>
+      </div>
+      <div class="select-block" id="anWrap">
+        <label class="ctl-label" for="anSel">Negative ion</label>
+        <select id="anSel"></select>
+      </div>
+      <div class="ctl-group" id="unkWrap">
+        <span class="ctl-label">Unknown salt</span>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-step" id="newUnk">New unknown</button>
+          <span class="ctl-note" id="portions"></span>
+        </div>
+      </div>
+    </div>
+    <div class="caveat" id="comboNote" hidden></div>
+  </div>
+
+  <details class="note unk-set" id="unkSettings" hidden>
+    <summary>Unknown settings</summary>
+    <div class="us-body">
+      <div class="ctl-group">
+        <span class="ctl-label">The unknown is</span>
+        <div class="chips" id="mixChips" role="group" aria-label="What the unknown is">
+          <button class="chip-toggle" data-mix="single">One salt</button>
+          <button class="chip-toggle" data-mix="cat">A mixture with two positive ions</button>
+          <button class="chip-toggle" data-mix="an">A mixture with two negative ions</button>
+          <button class="chip-toggle" data-mix="any">Any of these</button>
+        </div>
+      </div>
+      <div class="ctl-group">
+        <span class="ctl-label">Positive ions it can contain</span>
+        <div class="chips ion-chips" id="poolCat" role="group" aria-label="Positive ions the unknown can contain"></div>
+      </div>
+      <div class="ctl-group">
+        <span class="ctl-label">Negative ions it can contain</span>
+        <div class="chips ion-chips" id="poolAn" role="group" aria-label="Negative ions the unknown can contain"></div>
+      </div>
+      <div><button class="btn btn-ghost btn-step" id="poolReset">Allow every ion</button></div>
+      <div class="caveat" id="poolNote"></div>
+    </div>
+  </details>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-tab="cat">Positive ion tests</button>
+    <button class="tab" role="tab" data-tab="an">Negative ion tests</button>
+    <button class="tab" role="tab" data-tab="flame">Flame tests</button>
+  </div>
+  <p class="body-text tab-intro" id="tabIntro"></p>
+
+  <div class="grid-a" id="tubePanel">
+    <div class="card">
+      <div class="card-label"><span>Reagents</span><span class="right" id="shelfTarget"></span></div>
+      <div id="shelf"></div>
+      <div class="shelf-sub">
+        <div class="card-label"><span>Testing a gas</span></div>
+        <div class="gas" id="warmRow">
+          <svg id="litmusViz" width="22" height="46" viewBox="0 0 22 46" aria-hidden="true"><rect x="5" y="2" width="12" height="42" rx="2" fill="#d65a5a"/></svg>
+          <div class="gas-act">
+            <button class="btn btn-ghost btn-step" id="warmBtn">Warm the tube with damp red litmus paper folded over the mouth</button>
+            <span class="why" id="warmWhy"></span>
+          </div>
+        </div>
+        <div class="gas" id="limeRow">
+          <svg id="limeViz" width="22" height="46" viewBox="0 0 22 46" aria-hidden="true"><path d="M5 2 v34 a6 6 0 0 0 12 0 v-34" fill="none" stroke="var(--glass-edge)" stroke-width="1.5"/><path id="limeLiquid" d="M6 18 v18 a5 5 0 0 0 10 0 v-18z" fill="rgba(170,200,230,.25)"/></svg>
+          <div class="gas-act">
+            <button class="btn btn-ghost btn-step" id="limeBtn">Bubble the gas from the tube through limewater</button>
+            <span class="why" id="limeWhy"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="bench-head">
+        <span class="card-label" style="margin:0"><span>Bench</span></span>
+        <button class="btn btn-ghost btn-step" id="newTube">New tube of the solution</button>
+      </div>
+      <p class="body-text" id="benchHelp"></p>
+      <div class="tubes" id="tubes"></div>
+    </div>
+  </div>
+
+  <div class="card flame-card" id="flamePanel">
+    <div class="flame-box"><canvas id="flame" width="150" height="230" aria-hidden="true"></canvas></div>
+    <div class="flame-side">
+      <div class="card-label"><span>Flame test</span></div>
+      <div class="chips" id="flameTypeChips" role="group" aria-label="Flame type">
+        <button class="chip-toggle" data-flame="blue">Blue flame</button>
+        <button class="chip-toggle" data-flame="safety">Safety flame</button>
+      </div>
+      <button class="btn btn-run" id="flameBtn">Hold the loop in the flame</button>
+      <div class="chips"><button class="chip-toggle" id="dirtyBtn" aria-pressed="false">Sodium on the loop</button></div>
+      <div class="flame-read" id="flameRead"></div>
+    </div>
+    <div class="spec">
+      <div class="card-label"><span>Seen through a spectroscope</span><span>wavelength / nm</span></div>
+      <canvas id="spec" aria-label="Emission spectrum"></canvas>
+      <div class="spec-cap">A spectroscope splits the flame's light into separate lines. Each line is light of one wavelength, given out when an electron in an excited atom drops to a lower energy level. Each element has its own energy levels, so each gives its own pattern of lines.</div>
+    </div>
+  </div>
+
+  <div class="card" id="ansCard">
+    <div class="card-label"><span>Your answer</span></div>
+    <div class="ans">
+      <span class="ans-hint" id="ansHint"></span>
+      <div class="ctl-group"><span class="ctl-label">Positive ions</span><div class="chips ion-chips" id="ansCat" role="group" aria-label="Positive ions in your answer"></div></div>
+      <div class="ctl-group"><span class="ctl-label">Negative ions</span><div class="chips ion-chips" id="ansAn" role="group" aria-label="Negative ions in your answer"></div></div>
+      <button class="btn btn-run" id="ansCheck">Check</button>
+    </div>
+    <div class="fb" id="ansFb"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label"><span>Notebook</span><span id="nbCount"></span></div>
+    <div class="nb-scroll" id="nbScroll"></div>
+    <div class="nb-foot"><button class="btn btn-ghost btn-step" id="nbClear">Clear the notebook</button></div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // =====================================================================
+  // DATA
+  // Observations follow the AQA, OCR and Edexcel GCSE and A-level
+  // specifications. Colours are a reviewed lookup, not computed.
+  // =====================================================================
+
+  // Solids that can form in a tube.
+  const SOLID = {
+    MgOH:  { f: "Mg(OH)<sub>2</sub>", word: "white", col: [236, 236, 230],
+             eq: "Mg<sup>2+</sup>(aq) + 2OH<sup>&minus;</sup>(aq) &rarr; Mg(OH)<sub>2</sub>(s)" },
+    CaOH:  { f: "Ca(OH)<sub>2</sub>", word: "white", col: [236, 236, 230],
+             eq: "Ca<sup>2+</sup>(aq) + 2OH<sup>&minus;</sup>(aq) &rarr; Ca(OH)<sub>2</sub>(s)" },
+    AlOH:  { f: "Al(OH)<sub>3</sub>", word: "white", col: [236, 236, 230],
+             eq: "Al<sup>3+</sup>(aq) + 3OH<sup>&minus;</sup>(aq) &rarr; Al(OH)<sub>3</sub>(s)" },
+    ZnOH:  { f: "Zn(OH)<sub>2</sub>", word: "white", col: [236, 236, 230],
+             eq: "Zn<sup>2+</sup>(aq) + 2OH<sup>&minus;</sup>(aq) &rarr; Zn(OH)<sub>2</sub>(s)" },
+    CuOH:  { f: "Cu(OH)<sub>2</sub>", word: "blue", col: [74, 142, 214],
+             eq: "Cu<sup>2+</sup>(aq) + 2OH<sup>&minus;</sup>(aq) &rarr; Cu(OH)<sub>2</sub>(s)" },
+    FeOH2: { f: "Fe(OH)<sub>2</sub>", word: "green", col: [98, 128, 74],
+             eq: "Fe<sup>2+</sup>(aq) + 2OH<sup>&minus;</sup>(aq) &rarr; Fe(OH)<sub>2</sub>(s)" },
+    FeOH3: { f: "Fe(OH)<sub>3</sub>", word: "orange-brown", col: [164, 84, 32],
+             eq: "Fe<sup>3+</sup>(aq) + 3OH<sup>&minus;</sup>(aq) &rarr; Fe(OH)<sub>3</sub>(s)" },
+    CrOH:  { f: "Cr(OH)<sub>3</sub>", word: "grey-green", col: [106, 126, 104],
+             eq: "Cr<sup>3+</sup>(aq) + 3OH<sup>&minus;</sup>(aq) &rarr; Cr(OH)<sub>3</sub>(s)" },
+    BaSO4: { f: "BaSO<sub>4</sub>", word: "white", col: [244, 244, 240],
+             eq: "Ba<sup>2+</sup>(aq) + SO<sub>4</sub><sup>2&minus;</sup>(aq) &rarr; BaSO<sub>4</sub>(s)" },
+    BaCO3: { f: "BaCO<sub>3</sub>", word: "white", col: [244, 244, 240] },
+    AgCl:  { f: "AgCl", word: "white", col: [244, 244, 240],
+             eq: "Ag<sup>+</sup>(aq) + Cl<sup>&minus;</sup>(aq) &rarr; AgCl(s)" },
+    AgBr:  { f: "AgBr", word: "cream", col: [236, 224, 172],
+             eq: "Ag<sup>+</sup>(aq) + Br<sup>&minus;</sup>(aq) &rarr; AgBr(s)" },
+    AgI:   { f: "AgI", word: "yellow", col: [232, 210, 86],
+             eq: "Ag<sup>+</sup>(aq) + I<sup>&minus;</sup>(aq) &rarr; AgI(s)" },
+    Ag2CO3:{ f: "Ag<sub>2</sub>CO<sub>3</sub>", word: "pale yellow", col: [236, 226, 172] },
+    Ag2O:  { f: "Ag<sub>2</sub>O", word: "brown", col: [92, 62, 40] }
+  };
+  // Coloured solutions. Anything not listed is colourless.
+  const SOLN = {
+    Cu:    { word: "blue",         col: [70, 150, 235, .5] },
+    Fe2:   { word: "pale green",   col: [168, 212, 140, .32] },
+    Fe3:   { word: "yellow-brown", col: [214, 150, 50, .5] },
+    Cr:    { word: "green",        col: [56, 126, 76, .6] },
+    CuNH3: { word: "deep blue",    col: [32, 64, 205, .85] },
+    CrOH6: { word: "dark green",   col: [40, 96, 46, .8] },
+    CrNH3: { word: "purple",       col: [124, 72, 166, .7] }
+  };
+  const WATER = [150, 190, 230, .12];
+
+  // Positive ions. naoh / nh3: what happens with each alkali. ppt is the
+  // precipitate a few drops give; dissolve means it dissolves in excess,
+  // giving the solution sol (colourless if none).
+  const CAT = {
+    Li:  { name: "lithium",       sym: "Li",  ch: 1, ion: "Li<sup>+</sup>", flame: "Li" },
+    Na:  { name: "sodium",        sym: "Na",  ch: 1, ion: "Na<sup>+</sup>", flame: "Na" },
+    K:   { name: "potassium",     sym: "K",   ch: 1, ion: "K<sup>+</sup>", flame: "K" },
+    NH4: { name: "ammonium",      sym: "NH4", ch: 1, poly: true, ion: "NH<sub>4</sub><sup>+</sup>" },
+    Mg:  { name: "magnesium",     sym: "Mg",  ch: 2, ion: "Mg<sup>2+</sup>",
+           naoh: { ppt: "MgOH" }, nh3: { ppt: "MgOH" } },
+    Ca:  { name: "calcium",       sym: "Ca",  ch: 2, ion: "Ca<sup>2+</sup>", flame: "Ca",
+           naoh: { ppt: "CaOH" } },
+    Ba:  { name: "barium",        sym: "Ba",  ch: 2, ion: "Ba<sup>2+</sup>", flame: "Ba", a: true },
+    Al:  { name: "aluminium",     sym: "Al",  ch: 3, ion: "Al<sup>3+</sup>",
+           naoh: { ppt: "AlOH", dissolve: true, deq: "Al(OH)<sub>3</sub>(s) + OH<sup>&minus;</sup>(aq) &rarr; [Al(OH)<sub>4</sub>]<sup>&minus;</sup>(aq)" },
+           nh3: { ppt: "AlOH" } },
+    Zn:  { name: "zinc",          sym: "Zn",  ch: 2, ion: "Zn<sup>2+</sup>", a: true,
+           naoh: { ppt: "ZnOH", dissolve: true, deq: "Zn(OH)<sub>2</sub>(s) + 2OH<sup>&minus;</sup>(aq) &rarr; [Zn(OH)<sub>4</sub>]<sup>2&minus;</sup>(aq)" },
+           nh3: { ppt: "ZnOH", dissolve: true, deq: "Zn(OH)<sub>2</sub>(s) + 4NH<sub>3</sub>(aq) &rarr; [Zn(NH<sub>3</sub>)<sub>4</sub>]<sup>2+</sup>(aq) + 2OH<sup>&minus;</sup>(aq)" } },
+    Cr:  { name: "chromium(III)", sym: "Cr",  ch: 3, ion: "Cr<sup>3+</sup>", sol: "Cr", a: true,
+           naoh: { ppt: "CrOH", dissolve: true, sol: "CrOH6", deq: "Cr(OH)<sub>3</sub>(s) + 3OH<sup>&minus;</sup>(aq) &rarr; [Cr(OH)<sub>6</sub>]<sup>3&minus;</sup>(aq)" },
+           nh3: { ppt: "CrOH", dissolve: true, sol: "CrNH3", deq: "Cr(OH)<sub>3</sub>(s) + 6NH<sub>3</sub>(aq) &rarr; [Cr(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>(aq) + 3OH<sup>&minus;</sup>(aq)" } },
+    Fe2: { name: "iron(II)",      sym: "Fe",  ch: 2, ion: "Fe<sup>2+</sup>", sol: "Fe2",
+           naoh: { ppt: "FeOH2" }, nh3: { ppt: "FeOH2" } },
+    Fe3: { name: "iron(III)",     sym: "Fe",  ch: 3, ion: "Fe<sup>3+</sup>", sol: "Fe3",
+           naoh: { ppt: "FeOH3" }, nh3: { ppt: "FeOH3" } },
+    Cu:  { name: "copper(II)",    sym: "Cu",  ch: 2, ion: "Cu<sup>2+</sup>", sol: "Cu", flame: "Cu",
+           naoh: { ppt: "CuOH" },
+           nh3: { ppt: "CuOH", dissolve: true, sol: "CuNH3", deq: "Cu(OH)<sub>2</sub>(s) + 4NH<sub>3</sub>(aq) + 2H<sub>2</sub>O(l) &rarr; [Cu(NH<sub>3</sub>)<sub>4</sub>(H<sub>2</sub>O)<sub>2</sub>]<sup>2+</sup>(aq) + 2OH<sup>&minus;</sup>(aq)" } }
+  };
+  const CAT_ORDER = ["Li", "Na", "K", "NH4", "Mg", "Ca", "Ba", "Al", "Zn", "Cr", "Fe2", "Fe3", "Cu"];
+
+  const AN = {
+    CO3: { name: "carbonate", sym: "CO3", ch: 2, poly: true, ion: "CO<sub>3</sub><sup>2&minus;</sup>" },
+    SO4: { name: "sulfate",   sym: "SO4", ch: 2, poly: true, ion: "SO<sub>4</sub><sup>2&minus;</sup>" },
+    Cl:  { name: "chloride",  sym: "Cl",  ch: 1, ion: "Cl<sup>&minus;</sup>" },
+    Br:  { name: "bromide",   sym: "Br",  ch: 1, ion: "Br<sup>&minus;</sup>" },
+    I:   { name: "iodide",    sym: "I",   ch: 1, ion: "I<sup>&minus;</sup>" }
+  };
+  const AN_ORDER = ["CO3", "SO4", "Cl", "Br", "I"];
+
+  // Why a combination can't be offered as a solution to test.
+  function invalid(c, a){
+    if (a === "CO3" && !["Na", "K", "NH4"].includes(c)) return `Only sodium, potassium and ammonium carbonates dissolve well in water, so there is no solution of ${CAT[c].name} carbonate to test.`;
+    if (a === "SO4" && c === "Ba") return "Barium sulfate is insoluble. That is what the sulfate test relies on.";
+    if (a === "SO4" && c === "Ca") return "Calcium sulfate is only slightly soluble, so it is not used here.";
+    if (a === "I" && c === "Cu") return "Copper(II) iodide does not exist: copper(II) ions oxidise iodide ions to iodine.";
+    if (a === "I" && c === "Fe3") return "Iron(III) iodide cannot be made in solution: iron(III) ions oxidise iodide ions to iodine.";
+    return null;
+  }
+
+  // Flame colours and the strongest visible emission. lines: [nm, relative
+  // intensity]; bands: [centre nm, intensity, width nm] for molecular
+  // emission (CaOH, BaOH) formed in the flame.
+  const FLAME = {
+    Li: { word: "crimson",    col: [214, 30, 64],  lines: [[670.8, 1], [610.4, .2]],
+          note: "Almost all of it is one red line, at 671 nm." },
+    Na: { word: "yellow",     col: [255, 184, 40], lines: [[589.0, 1], [589.6, .95]],
+          note: "Two lines very close together, at 589.0 and 589.6 nm. They are so intense that a trace of sodium from dust or skin is enough to show." },
+    K:  { word: "lilac",      col: [198, 142, 228], lines: [[766.5, 1], [769.9, .85], [404.4, .5], [404.7, .4]],
+          note: "Deep red and violet lines together give the lilac colour. It is faint and easily hidden by sodium's yellow; blue cobalt glass filters the yellow out." },
+    Ca: { word: "orange-red", col: [255, 96, 40],  lines: [[422.7, .45]], bands: [[622, 1, 9], [554, .55, 7]],
+          note: "Most of the light comes from CaOH molecules formed in the flame. Molecules give broad bands rather than sharp lines." },
+    Cu: { word: "green",      col: [58, 206, 142], lines: [[510.6, .7], [515.3, .8], [521.8, 1]],
+          note: "Copper compounds give a green or blue-green flame." },
+    Ba: { word: "pale green", col: [178, 222, 112], lines: [[553.5, 1]], bands: [[513, .55, 7], [487, .35, 7]],
+          note: "Much of the green comes from BaOH molecules in the flame, as well as barium's line at 553.5 nm." }
+  };
+
+  const EXCESS = 10;
+  const REAG = {
+    NaOH:  { name: "Sodium hydroxide",           f: "NaOH(aq)",                 col: [200, 215, 235], excess: true, tabs: ["cat"] },
+    NH3:   { name: "Ammonia solution",           f: "NH<sub>3</sub>(aq)",        col: [200, 215, 235], excess: true, a: true, tabs: ["cat", "an"] },
+    NH3c:  { name: "Concentrated ammonia",       f: "NH<sub>3</sub>(aq), conc.", col: [200, 215, 235], a: true, tabs: ["an"] },
+    HCl:   { name: "Dilute hydrochloric acid",   f: "HCl(aq)",                  col: [200, 215, 235], tabs: ["an"] },
+    HNO3:  { name: "Dilute nitric acid",         f: "HNO<sub>3</sub>(aq)",       col: [200, 215, 235], tabs: ["an"] },
+    BaCl2: { name: "Barium chloride",            f: "BaCl<sub>2</sub>(aq)",      col: [200, 215, 235], tabs: ["an"] },
+    BaNO3: { name: "Barium nitrate",             f: "Ba(NO<sub>3</sub>)<sub>2</sub>(aq)", col: [200, 215, 235], a: true, tabs: ["an"] },
+    AgNO3: { name: "Silver nitrate",             f: "AgNO<sub>3</sub>(aq)",      col: [200, 215, 235], tabs: ["an"] }
+  };
+  const REAG_ORDER = ["NaOH", "NH3", "NH3c", "HCl", "HNO3", "BaCl2", "BaNO3", "AgNO3"];
+
+  // =====================================================================
+  // HELPERS
+  // =====================================================================
+  const sub = s => s.replace(/(\d+)/g, "<sub>$1</sub>");
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  function formula(c, a){
+    const C = CAT[c], A = AN[a], g = gcd(C.ch, A.ch);
+    const part = (X, n) => n === 1 ? sub(X.sym) : X.poly ? `(${sub(X.sym)})<sub>${n}</sub>` : `${sub(X.sym)}<sub>${n}</sub>`;
+    return part(C, A.ch / g) + part(A, C.ch / g);
+  }
+  const saltName = (c, a) => `${CAT[c].name} ${AN[a].name}`;
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  // Ion formulae for <option> text, which cannot hold sub/sup tags.
+  const SUPC = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "+": "⁺", "&minus;": "⁻" };
+  const SUBC = { "2": "₂", "3": "₃", "4": "₄" };
+  const plain = html => html
+    .replace(/<sup>(.*?)<\/sup>/g, (m, x) => x.replace(/&minus;|./g, ch => SUPC[ch] || ch))
+    .replace(/<sub>(.*?)<\/sub>/g, (m, x) => x.replace(/./g, ch => SUBC[ch] || ch));
+  const art = w => /^[aeiou]/.test(w) ? "an" : "a";
+  function list(items, join = "or"){
+    if (items.length <= 1) return items.join("");
+    return items.slice(0, -1).join(", ") + " " + join + " " + items[items.length - 1];
+  }
+  const levelCats = () => CAT_ORDER.filter(c => S.level === "a" || !CAT[c].a);
+  const levelReag = () => REAG_ORDER.filter(r => (S.level === "a" || !REAG[r].a) && REAG[r].tabs.includes(S.tab));
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a ?? (c[3] ?? 1)})`;
+  const mix = (a, b, t) => a.map((v, i) => v + ((b[i] ?? v) - v) * t);
+
+  // =====================================================================
+  // STATE
+  // =====================================================================
+  const S = {
+    mode: "explore", level: "gcse", tab: "cat", cat: "Cu", an: "SO4",
+    tubes: [], sel: null, nextN: 1, log: [],
+    unk: null, answered: false, ansPick: { cs: [], as: [] },
+    mix: "single", poolC: new Set(CAT_ORDER), poolA: new Set(AN_ORDER),
+    flameOn: false, dirty: false, safety: false
+  };
+
+  // =====================================================================
+  // THE CHEMISTRY IN A TUBE
+  // Works out what is in the tube from everything added so far. Only the
+  // carbonate, once acid has driven it off as CO2, depends on order.
+  // =====================================================================
+  function evaluate(t, add = t.add){
+    const hasA = a => t.as.includes(a);
+    const acid = add.HCl + add.HNO3;
+    const netOH = add.NaOH - acid;
+    const nh3 = add.NH3 + add.NH3c;
+    const netNH3 = nh3 - Math.max(0, acid - add.NaOH);
+    const co3 = hasA("CO3") && !t.co3Gone;
+    const solids = [], sols = [], rules = [];
+    let excess = false, via = null;
+
+    if (netOH > 0){ excess = netOH >= EXCESS; via = "NaOH"; }
+    else if (netNH3 > 0){ excess = netNH3 >= EXCESS; via = "NH3"; }
+    // Each positive ion reacts with the alkali on its own account.
+    for (const c of t.cs){
+      const C = CAT[c], rule = via ? C[via === "NaOH" ? "naoh" : "nh3"] : null;
+      if (rule){
+        rules.push(rule);
+        if (excess && rule.dissolve){ if (rule.sol) sols.push(rule.sol); }
+        else solids.push(rule.ppt);
+      } else if (C.sol) sols.push(C.sol);
+    }
+
+    const baAdded = add.BaCl2 + add.BaNO3 > 0;
+    const ba = t.cs.includes("Ba") || baAdded;
+    if (ba && hasA("SO4")) solids.push("BaSO4");
+    if (baAdded && co3) solids.push("BaCO3");
+
+    if (add.AgNO3 > 0){
+      const cl = hasA("Cl") || add.HCl > 0 || add.BaCl2 > 0;
+      if (hasA("I")) solids.push("AgI");
+      if (hasA("Br") && add.NH3c < 2) solids.push("AgBr");
+      if (cl && nh3 < 6) solids.push("AgCl");
+      if (co3) solids.push("Ag2CO3");
+      if (!cl && !hasA("Br") && !hasA("I") && !co3 && netOH > 0) solids.push("Ag2O");
+    }
+    return { solids, sols: [...new Set(sols)], rule: rules[0] || null, rules, excess, via };
+  }
+
+  // Colour and name of the solution, from the coloured species in it.
+  function solCol(sols){
+    if (!sols.length) return WATER.slice();
+    if (sols.length === 1) return SOLN[sols[0]].col.slice();
+    let r = 0, g = 0, b = 0, w = 0;
+    for (const k of sols){ const c = SOLN[k].col; r += c[0] * c[3]; g += c[1] * c[3]; b += c[2] * c[3]; w += c[3]; }
+    return [r / w, g / w, b / w, Math.min(.9, w)];
+  }
+  const solWord = sols => sols.length ? list(sols.map(k => SOLN[k].word), "and") : "colourless";
+  const pptList = words => cap(list(words.map(w => art(w) + " " + w), "and")) + " precipitate";
+
+  // What a student sees, from the state before and after an addition.
+  function describe(before, after, transient, fizz, excessAdded){
+    const out = [];
+    if (fizz) out.push("Fizzing: bubbles of a colourless gas.");
+    const sw = solWord(after.sols);
+    const wordsOf = ks => [...new Set(ks.map(k => SOLID[k].word))];
+    const added = after.solids.filter(k => !before.solids.includes(k));
+    const gone = before.solids.filter(k => !after.solids.includes(k));
+    const tWords = wordsOf(transient), aWords = wordsOf(added);
+    if (tWords.length && !after.solids.length){
+      for (const w of tWords) out.push(`${cap(art(w))} ${w} precipitate forms, then dissolves in excess, giving a ${sw} solution.`);
+    } else if (tWords.length){
+      // Some of what forms dissolves in excess and some stays.
+      const all = [...new Set([...tWords, ...aWords])];
+      out.push(`${pptList(all)}${all.length > 1 ? " form" : " forms"}. Some of it dissolves in excess, but ${list(aWords.map(w => art(w) + " " + w), "and")} precipitate remains${after.sols.length ? `, in a ${sw} solution` : ""}.`);
+    } else {
+      if (aWords.length === 1) out.push(`${cap(art(aWords[0]))} ${aWords[0]} precipitate forms.`);
+      if (aWords.length > 1) out.push(`${pptList(aWords)} form together.`);
+    }
+    const goneWords = wordsOf(gone);
+    if (goneWords.length){
+      const partial = goneWords.some(w => after.solids.some(k => SOLID[k].word === w));
+      out.push(partial
+        ? `Part of the ${list(goneWords, "and")} precipitate dissolves, but some remains.`
+        : `The ${list(goneWords, "and")} precipitate dissolves${after.solids.length ? "" : `, giving a ${sw} solution`}.`);
+    }
+    if (!added.length && !gone.length && !transient.length && solWord(before.sols) !== sw) out.push(`The solution turns ${sw}.`);
+    if (excessAdded && !out.length){
+      const stay = wordsOf(after.rules.map(r => r.ppt).filter(k => after.solids.includes(k)));
+      if (stay.length === 1) out.push(`The ${stay[0]} precipitate does not dissolve in excess.`);
+      if (stay.length > 1) out.push(`The ${list(stay, "and")} precipitates do not dissolve in excess.`);
+    }
+    return out.length ? out.join(" ") : "No visible change.";
+  }
+
+  // ---------- what an observation tells us ----------
+  // Built from the data: every ion at this level that would have given
+  // the same observation is listed, so the notebook never claims more
+  // than the test shows.
+  function hsig(c, reag, stage){
+    const r = CAT[c][reag === "NaOH" ? "naoh" : "nh3"];
+    if (!r) return "none";
+    const w = SOLID[r.ppt].word;
+    return stage === "few" ? w : r.dissolve ? w + ">" + (r.sol || "clear") : w;
+  }
+  const ions = cs => list(cs.map(c => CAT[c].ion));
+
+  function nextStep(ms, reag, stage){
+    if (ms.length < 2) return "";
+    const differ = f => new Set(ms.map(f)).size > 1;
+    if (stage === "few" && differ(c => hsig(c, reag, "excess"))) return " Add excess to tell them apart.";
+    if (S.level === "a" && reag === "NaOH" && differ(c => hsig(c, "NH3", "few") + hsig(c, "NH3", "excess"))) return " Ammonia solution would tell them apart.";
+    const nh4 = ms.includes("NH4") ? "warm with sodium hydroxide and test for ammonia to check for NH<sub>4</sub><sup>+</sup>" : "";
+    if (differ(c => CAT[c].flame || "none")) return " A flame test would tell them apart" + (nh4 ? "; " + nh4 : "") + ".";
+    if (nh4) return " " + cap(nh4) + ".";
+    return "";
+  }
+
+  function inferAlkali(t, reag, after, before){
+    if (!after.via){
+      return "The acid already in the tube neutralises the alkali, so no hydroxide can form yet.";
+    }
+    const stage = after.excess ? "excess" : "few";
+    const ms = levelCats().filter(c => hsig(c, reag, "few") === hsig(t.c, reag, "few") &&
+      (stage === "few" || hsig(c, reag, "excess") === hsig(t.c, reag, "excess")));
+    const r = after.rule;
+    let s = (r ? "" : "No precipitate. ") + (ms.length === 1 ? `This fits only ${ions(ms)}.` : `This fits ${ions(ms)}.`) + nextStep(ms, reag, stage);
+    if (r && ms.length === 1){
+      if (!before.solids.includes(r.ppt)) s += `<span class="eq">${SOLID[r.ppt].eq}</span>`;
+      if (stage === "excess" && r.dissolve && S.level === "a") s += `<span class="eq">${r.deq}</span>`;
+    }
+    return s;
+  }
+
+  // Ammonia added to a tube that already holds a silver halide.
+  function inferSilverAmmonia(rk, before, after){
+    const had = k => before.solids.includes(k), has = k => after.solids.includes(k);
+    const out = [];
+    if (had("AgCl") && !has("AgCl")) out.push("Silver chloride dissolves in ammonia, so chloride ions are confirmed.");
+    if (had("AgBr") && !has("AgBr")) out.push("Silver bromide dissolves only in concentrated ammonia, so bromide ions are confirmed.");
+    if (had("AgCl") && has("AgCl") && rk === "NH3") out.push("Silver chloride dissolves once the ammonia is in excess. Add more.");
+    const stays = (had("AgBr") && has("AgBr")) || (had("AgI") && has("AgI"));
+    if (stays && rk === "NH3") out.push("The precipitate does not dissolve in dilute ammonia, so it is silver bromide or silver iodide. Try concentrated ammonia.");
+    if (had("AgI") && has("AgI") && rk === "NH3c") out.push("Silver iodide does not dissolve even in concentrated ammonia, so iodide ions are confirmed.");
+    return out.join(" ");
+  }
+
+  function inferAcid(t, before, after, fizz){
+    const was = ["BaCO3", "Ag2CO3"].filter(k => before.solids.includes(k)).map(k => k === "BaCO3" ? "barium carbonate, not barium sulfate" : "silver carbonate, not a silver halide");
+    if (fizz) return "Carbonate ions are present." + (was.length ? ` The white precipitate was ${was[0]}.` : "") + " Bubble the gas through limewater to confirm it is carbon dioxide." +
+      `<span class="eq">CO<sub>3</sub><sup>2&minus;</sup>(aq) + 2H<sup>+</sup>(aq) &rarr; CO<sub>2</sub>(g) + H<sub>2</sub>O(l)</span>`;
+    if (before.rule && !after.rule) return "The acid neutralises the hydroxide ions, so the metal hydroxide dissolves again.";
+    if (before.solids.includes("BaSO4")) return "The white precipitate does not dissolve in acid, so it is barium sulfate: sulfate ions are present." + `<span class="eq">${SOLID.BaSO4.eq}</span>`;
+    if (t.gas === "CO2") return "No more fizzing: the carbonate has all reacted.";
+    return "No fizzing, so no carbonate ions.";
+  }
+
+  function inferBarium(t, rk, before, after){
+    const formed = after.solids.filter(k => !before.solids.includes(k));
+    const acid = t.add.HCl + t.add.HNO3;
+    const acidName = rk === "BaNO3" ? "dilute nitric acid" : "dilute hydrochloric acid";
+    // Barium nitrate adds no chloride ions, so the same tube can go on to
+    // the halide test. Barium chloride spoils it.
+    const next = rk === "BaNO3" && !t.add.HCl && !t.add.BaCl2
+      ? " Barium nitrate adds no chloride ions, so silver nitrate can now go into this same tube to test for halides."
+      : rk === "BaCl2" && S.level === "a" ? " Barium chloride adds chloride ions, so this tube can no longer be tested for halides. Barium nitrate avoids that." : "";
+    let s;
+    if (formed.includes("BaSO4") || formed.includes("BaCO3")){
+      if (!acid) return `Sulfate ions would give this, but the solution was not acidified first, and carbonate ions also give a white precipitate with barium ions. Add ${acidName}: barium sulfate stays, barium carbonate fizzes and dissolves.`;
+      s = "Sulfate ions are present." + `<span class="eq">${SOLID.BaSO4.eq}</span>`;
+    } else s = acid ? "No precipitate, so no sulfate ions." : "No precipitate, so no sulfate ions. (Acidify first next time: it is the usual method.)";
+    return s + next;
+  }
+
+  function inferSilver(t, before, after){
+    const formed = after.solids.filter(k => !before.solids.includes(k));
+    const out = [];
+    if (formed.includes("Ag2O")) out.push("Brown silver oxide, from the hydroxide ions already in the tube. Acidify with dilute nitric acid before adding silver nitrate.");
+    if (formed.includes("Ag2CO3")) out.push("This may be silver carbonate: the solution was not acidified, so carbonate ions are still there. Add dilute nitric acid first.");
+    if (formed.includes("AgI")) out.push("Iodide ions." + `<span class="eq">${SOLID.AgI.eq}</span>`);
+    if (formed.includes("AgBr")) out.push("Bromide ions." + (S.level === "a" ? " Cream is hard to tell from white or yellow, so check with ammonia." : "") + `<span class="eq">${SOLID.AgBr.eq}</span>`);
+    if (formed.includes("AgCl")){
+      const src = [t.add.HCl ? "hydrochloric acid" : "", t.add.BaCl2 ? "barium chloride" : ""].filter(Boolean);
+      if (src.length) out.push(`Chloride ions, but the ${list(src, "and the")} added earlier contains chloride ions, so this result tells us nothing about the salt. Use a fresh tube acidified with nitric acid` + (S.level === "a" && t.add.BaCl2 ? ", and test for sulfate with barium nitrate rather than barium chloride." : "."));
+      else out.push("Chloride ions." + (S.level === "a" ? " Dilute ammonia would confirm it." : "") + `<span class="eq">${SOLID.AgCl.eq}</span>`);
+    }
+    if (!formed.length) out.push("No precipitate, so no chloride, bromide or iodide ions.");
+    return out.join(" ");
+  }
+
+  // =====================================================================
+  // TUBES: drawing and animation
+  // =====================================================================
+  const TW = 84, TH = 250;
+  const G = { x0: 22, x1: 62, top: 16, cx: 42, cy: 214, r: 20 };
+  const floorAt = x => G.cy + Math.sqrt(Math.max(0, G.r * G.r - (x - G.cx) * (x - G.cx))) - 2.4;
+  const NBIN = 10, BINW = (G.x1 - G.x0) / NBIN;
+  const binOf = x => Math.max(0, Math.min(NBIN - 1, Math.floor((x - G.x0) / BINW)));
+  let theme = {};
+  function readTheme(){
+    const cs = getComputedStyle(document.documentElement);
+    theme = { edge: cs.getPropertyValue("--glass-edge").trim(), glass: cs.getPropertyValue("--glass").trim() };
+  }
+  readTheme();
+  new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readTheme);
+
+  function makeTube(cs, as){
+    const t = {
+      n: S.nextN++, cs, as, c: cs[0], a: as[0],
+      add: { NaOH: 0, NH3: 0, NH3c: 0, HCl: 0, HNO3: 0, BaCl2: 0, BaNO3: 0, AgNO3: 0 },
+      co3Gone: false, gas: null, limeDone: false,
+      parts: [], bubbles: [], drops: [], pile: new Array(NBIN).fill(0),
+      fizzT: 0, steamT: 0, feAge: 0, feLogged: false, busy: false, litmus: null
+    };
+    t.state = evaluate(t);
+    t.liq = solCol(t.state.sols);
+    t.liqTarget = t.liq.slice();
+    return t;
+  }
+  const volume = t => Object.values(t.add).reduce((s, v) => s + v, 0);
+  const liquidTop = t => G.cy + G.r - (0.36 + Math.min(0.3, volume(t) * 0.008)) * (G.cy + G.r - G.top);
+
+  function spawn(t, key, n, settled){
+    const yTop = liquidTop(t);
+    for (let i = 0; i < n; i++){
+      const p = { key, x: G.cx + (Math.random() - .5) * 14, y: yTop + 4 + Math.random() * 10,
+        vx: (Math.random() - .5) * 22, vy: 4 + Math.random() * 14, a: 0, settled: false, fade: false,
+        r: 1.6 + Math.random() * 1.2, ox: Math.random() < .45 };
+      if (settled || reduced) settle(t, p, true);
+      t.parts.push(p);
+    }
+  }
+  function settle(t, p, place){
+    if (place) p.x = G.x0 + 3 + Math.random() * (G.x1 - G.x0 - 6);
+    const b = binOf(p.x);
+    p.y = floorAt(p.x) - t.pile[b];
+    t.pile[b] += 0.85;
+    p.settled = true; p.bin = b; p.a = 1;
+  }
+  function fadeKey(t, key){
+    for (const p of t.parts) if (p.key === key) p.fade = true;
+    if (reduced) dropFaded(t, true);
+  }
+  function dropFaded(t, all){
+    t.parts = t.parts.filter(p => {
+      if (p.fade && (all || p.a <= 0)){ if (p.settled) t.pile[p.bin] = Math.max(0, t.pile[p.bin] - .85); return false; }
+      return true;
+    });
+  }
+
+  function sync(t, after, transient){
+    const before = t.state;
+    const per = Math.max(30, Math.round(90 / Math.max(1, after.solids.length)));
+    for (const k of after.solids) if (!before.solids.includes(k)) spawn(t, k, per);
+    for (const k of before.solids) if (!after.solids.includes(k)) fadeKey(t, k);
+    for (const k of transient){
+      spawn(t, k, per);
+      if (reduced) fadeKey(t, k);
+      else setTimeout(() => fadeKey(t, k), 900);
+    }
+    t.liqTarget = solCol(after.sols);
+    if (reduced) t.liq = t.liqTarget.slice();
+    t.state = after;
+  }
+
+  function step(t, dt){
+    const yTop = liquidTop(t);
+    for (const p of t.parts){
+      if (p.fade){ p.a -= dt * 1.4; continue; }
+      if (p.a < 1) p.a = Math.min(1, p.a + dt * 3);
+      if (p.settled) continue;
+      p.vx *= Math.pow(0.15, dt);
+      p.x += p.vx * dt + (Math.random() - .5) * 8 * dt;
+      p.x = Math.max(G.x0 + 2.5, Math.min(G.x1 - 2.5, p.x));
+      p.y += p.vy * dt;
+      p.vy = Math.min(p.vy + 6 * dt, 26);
+      if (p.y < yTop + 2) p.y = yTop + 2;
+      if (p.y >= floorAt(p.x) - t.pile[binOf(p.x)]) settle(t, p, false);
+    }
+    dropFaded(t, false);
+    for (let i = 0; i < 4; i++) t.liq[i] += (t.liqTarget[i] - t.liq[i]) * Math.min(1, dt * 2.5);
+    if (t.fizzT > 0){
+      t.fizzT -= dt;
+      if (Math.random() < dt * 40) t.bubbles.push({ x: G.x0 + 4 + Math.random() * (G.x1 - G.x0 - 8), y: G.cy + 8, r: 1 + Math.random() * 1.8, v: 40 + Math.random() * 40 });
+    }
+    if (t.steamT > 0) t.steamT -= dt;
+    if (t.litmus) t.litmus.age += dt;
+    for (const b of t.bubbles){ b.y -= b.v * dt; b.x += Math.sin(b.y * .2) * .2; }
+    t.bubbles = t.bubbles.filter(b => b.y > yTop);
+    for (const d of t.drops){ d.y += d.v * dt; d.v += 600 * dt; }
+    const landed = t.drops.filter(d => d.y >= yTop);
+    t.drops = t.drops.filter(d => d.y < yTop);
+    landed.forEach(d => d.done && d.done());
+    if (t.state.solids.includes("FeOH2")){
+      t.feAge += dt;
+      if (t.feAge > 9 && !t.feLogged){
+        t.feLogged = true;
+        addLog(t, "Left to stand for a minute", "The green precipitate turns orange-brown at the surface.",
+          "Oxygen in the air oxidises iron(II) hydroxide to iron(III) hydroxide where the precipitate meets the air.");
+      }
+    }
+  }
+
+  // Damp red litmus paper folded over the rim of the tube. Ammonia rising
+  // from the warm solution reaches the inner end first, so the blue starts
+  // at its tip and spreads up; the part outside the tube stays red.
+  const LIT_RED = [214, 86, 86], LIT_BLUE = [70, 112, 214];
+  const LIT = { w: 7, inLen: 42, outLen: 30 };
+  function drawLitmus(c, L, part){
+    const xi = G.x0 + 2, xo = G.x0 - LIT.w - 1, top = G.top - 1;
+    if (part === "in"){
+      const p = L.nh4 ? Math.max(0, Math.min(1, (L.age - .6) / 1.8)) : 0;
+      const bot = top + LIT.inLen;
+      c.fillStyle = rgba(LIT_RED, .92);
+      c.fillRect(xi, top, LIT.w, LIT.inLen);
+      if (p > 0){
+        // Blue from the tip up, with a soft front where the change is happening.
+        const front = bot - p * LIT.inLen;
+        const g = c.createLinearGradient(0, front - 5, 0, front + 3);
+        g.addColorStop(0, rgba(LIT_BLUE, 0)); g.addColorStop(1, rgba(LIT_BLUE, .95));
+        c.fillStyle = g; c.fillRect(xi, front - 5, LIT.w, 8);
+        c.fillStyle = rgba(LIT_BLUE, .95); c.fillRect(xi, front + 3, LIT.w, Math.max(0, bot - front - 3));
+      }
+      return;
+    }
+    // fold across the lip of the tube
+    c.fillStyle = rgba(LIT_RED, .95);
+    c.beginPath();
+    c.moveTo(xo, top + 1);
+    c.quadraticCurveTo((xo + xi + LIT.w) / 2, top - 7, xi + LIT.w, top + 1);
+    c.lineTo(xi, top + 1);
+    c.quadraticCurveTo((xo + LIT.w + xi) / 2, top - 3, xo + LIT.w, top + 1);
+    c.closePath(); c.fill();
+    c.fillRect(xo, top, LIT.w, LIT.outLen);
+  }
+
+  function tubePath(c){
+    c.beginPath();
+    c.moveTo(G.x0, G.top);
+    c.lineTo(G.x0, G.cy);
+    c.arc(G.cx, G.cy, G.r, Math.PI, 0, true);
+    c.lineTo(G.x1, G.top);
+  }
+  function draw(t){
+    const c = t.ctx;
+    c.clearRect(0, 0, TW, TH);
+    const yTop = liquidTop(t);
+    // glass body
+    tubePath(c); c.closePath();
+    c.fillStyle = theme.glass; c.fill();
+    c.save();
+    tubePath(c); c.closePath(); c.clip();
+    // liquid
+    c.fillStyle = rgba(t.liq);
+    c.fillRect(G.x0, yTop, G.x1 - G.x0, TH);
+    c.fillStyle = rgba(t.liq, Math.min(1, (t.liq[3] || .1) + .15));
+    c.beginPath(); c.ellipse(G.cx, yTop, (G.x1 - G.x0) / 2, 2.2, 0, 0, Math.PI * 2); c.fill();
+    // precipitate
+    const fe = Math.max(0, Math.min(1, (t.feAge - 2) / 9));
+    for (const p of t.parts){
+      let col = SOLID[p.key].col;
+      if (p.key === "FeOH2" && p.ox && fe > 0) col = mix(col, SOLID.FeOH3.col, fe * (p.settled ? .9 : .5));
+      c.fillStyle = rgba(col, Math.max(0, p.a) * (p.settled ? .95 : .7));
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+    }
+    // bubbles
+    c.strokeStyle = theme.edge; c.lineWidth = .9;
+    for (const b of t.bubbles){ c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.stroke(); }
+    c.restore();
+    // steam when warmed
+    if (t.steamT > 0){
+      c.strokeStyle = `rgba(220,230,240,${Math.min(.5, t.steamT / 2)})`; c.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++){
+        const x = G.cx - 8 + i * 8, ph = performance.now() / 300 + i;
+        c.beginPath(); c.moveTo(x, G.top - 2);
+        c.bezierCurveTo(x + 4 * Math.sin(ph), G.top - 6, x - 4 * Math.sin(ph), G.top - 10, x, G.top - 14);
+        c.stroke();
+      }
+    }
+    // litmus paper: the part hanging inside the mouth, seen through the glass
+    if (t.litmus) drawLitmus(c, t.litmus, "in");
+    // glass outline and highlight
+    tubePath(c);
+    c.strokeStyle = theme.edge; c.lineWidth = 1.4; c.stroke();
+    c.beginPath(); c.moveTo(G.x0 + 4, G.top + 8); c.lineTo(G.x0 + 4, G.cy - 4);
+    c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.ellipse(G.cx, G.top, (G.x1 - G.x0) / 2 + 2, 2.5, 0, 0, Math.PI * 2);
+    c.strokeStyle = theme.edge; c.lineWidth = 1.2; c.stroke();
+    // ...then the fold over the rim and the part hanging down the outside
+    if (t.litmus) drawLitmus(c, t.litmus, "out");
+    // falling drops
+    for (const d of t.drops){
+      c.fillStyle = "rgba(205,225,245,.85)";
+      c.beginPath(); c.moveTo(d.x, d.y - 5); c.quadraticCurveTo(d.x + 3, d.y, d.x, d.y + 2.5); c.quadraticCurveTo(d.x - 3, d.y, d.x, d.y - 5); c.fill();
+    }
+  }
+
+  // =====================================================================
+  // ACTIONS
+  // =====================================================================
+  const selTube = () => S.tubes.find(t => t.n === S.sel) || null;
+
+  function newTube(){
+    if (S.tubes.length >= 4) return;
+    let cs, as;
+    if (S.mode === "unknown"){
+      if (!S.unk || S.unk.portions <= 0) return;
+      S.unk.portions--; cs = S.unk.cs; as = S.unk.as;
+    } else { if (invalid(S.cat, S.an)) return; cs = [S.cat]; as = [S.an]; }
+    const t = makeTube(cs, as);
+    S.tubes.push(t); S.sel = t.n;
+    renderBench(); renderShelf(); renderControls();
+  }
+
+  function emptyTube(n){
+    S.tubes = S.tubes.filter(t => t.n !== n);
+    if (S.sel === n) S.sel = S.tubes.length ? S.tubes[S.tubes.length - 1].n : null;
+    renderBench(); renderShelf(); renderControls();
+  }
+
+  function addReagent(rk, amount){
+    const t = selTube();
+    if (!t || t.busy) return;
+    t.busy = true; renderShelf();
+    const nDrops = reduced ? 0 : amount >= EXCESS ? 3 : 1;
+    const finish = () => {
+      const before = t.state;
+      const prev = { ...t.add };
+      t.add[rk] += amount;
+      let fizz = false;
+      if ((rk === "HCl" || rk === "HNO3") && t.as.includes("CO3") && !t.co3Gone){
+        t.co3Gone = true; fizz = true; t.gas = "CO2"; t.fizzT = reduced ? 0 : 3.5;
+      }
+      const after = evaluate(t);
+      let transient = [];
+      if (amount > 3){
+        const mid = { ...prev }; mid[rk] += 2;
+        const m = evaluate(t, mid);
+        transient = m.solids.filter(k => !before.solids.includes(k) && !after.solids.includes(k));
+      }
+      const obs = describe(before, after, transient, fizz, amount >= EXCESS);
+      // Inferences are only shown in Explore, where a tube holds one salt.
+      let inf = "";
+      if (S.mode !== "explore") inf = "";
+      else if (rk === "NaOH") inf = inferAlkali(t, rk, after, before);
+      else if (rk === "NH3"){
+        // With a silver halide in the tube, that is what the ammonia is testing.
+        inf = inferSilverAmmonia(rk, before, after) || inferAlkali(t, rk, after, before);
+      }
+      else if (rk === "NH3c") inf = inferSilverAmmonia(rk, before, after) || "Concentrated ammonia is used on a silver halide precipitate. There is none in this tube.";
+      else if (rk === "HCl" || rk === "HNO3") inf = inferAcid(t, before, after, fizz);
+      else if (rk === "BaCl2" || rk === "BaNO3") inf = inferBarium(t, rk, before, after);
+      else if (rk === "AgNO3") inf = inferSilver(t, before, after);
+      sync(t, after, transient);
+      const howMuch = REAG[rk].excess ? (amount >= EXCESS ? "in excess" : "a few drops") : "a few drops";
+      addLog(t, `${REAG[rk].name}, ${howMuch}`, obs, inf);
+      t.busy = false; renderShelf();
+    };
+    if (!nDrops) return finish();
+    for (let i = 0; i < nDrops; i++){
+      const d = { x: G.cx + (Math.random() - .5) * 4, y: -6 - i * 26, v: 60 };
+      if (i === nDrops - 1) d.done = finish;
+      t.drops.push(d);
+    }
+  }
+
+  function warm(){
+    const t = selTube();
+    if (!t) return;
+    const netOH = t.add.NaOH - t.add.HCl - t.add.HNO3;
+    if (netOH <= 0) return;
+    t.steamT = reduced ? 0 : 2.5;
+    const nh4 = t.cs.includes("NH4");
+    t.litmus = { nh4, age: reduced ? 9 : 0 };
+    addLog(t, "Warmed, with damp red litmus paper folded over the mouth",
+      nh4 ? "A gas with a sharp smell is given off. The part of the damp red litmus paper inside the tube turns blue; the part outside stays red." : "The damp red litmus paper stays red.",
+      nh4 ? "The gas is ammonia, so ammonium ions are present." + `<span class="eq">NH<sub>4</sub><sup>+</sup>(aq) + OH<sup>&minus;</sup>(aq) &rarr; NH<sub>3</sub>(g) + H<sub>2</sub>O(l)</span>`
+          : "No ammonia is given off, so no ammonium ions.");
+  }
+
+  function limewater(){
+    const t = selTube();
+    if (!t || t.gas !== "CO2" || t.limeDone) return;
+    t.limeDone = true;
+    setLime(true);
+    addLog(t, "Gas bubbled through limewater", "The limewater turns milky (cloudy).",
+      "The gas is carbon dioxide, so the salt is a carbonate." + `<span class="eq">Ca(OH)<sub>2</sub>(aq) + CO<sub>2</sub>(g) &rarr; CaCO<sub>3</sub>(s) + H<sub>2</sub>O(l)</span>`);
+    renderShelf();
+  }
+  function setLitmus(col){ $("litmusViz").querySelector("rect").setAttribute("fill", col); }
+  function setLime(milky){ $("limeLiquid").setAttribute("fill", milky ? "rgba(236,236,232,.9)" : "rgba(170,200,230,.25)"); }
+
+  // =====================================================================
+  // NOTEBOOK
+  // =====================================================================
+  function addLog(t, test, obs, inf){
+    S.log.push({ tube: t ? t.n : null, label: t ? tubeLabelText(t) : "", test, obs, inf, fresh: true });
+    renderNotebook();
+  }
+  function renderNotebook(){
+    const box = $("nbScroll");
+    $("nbCount").textContent = S.log.length ? `${S.log.length} entr${S.log.length === 1 ? "y" : "ies"}` : "";
+    if (!S.log.length){
+      box.innerHTML = `<div class="nb-empty">Observations appear here as you carry out tests.${S.mode === "explore" ? " Each one comes with what it tells us." : " Work out what they tell you, then give your answer."}</div>`;
+      return;
+    }
+    const inf = S.mode === "explore";
+    box.innerHTML = `<table class="nb"><thead><tr><th>Tube</th><th>What was done</th><th>Observation</th>${inf ? "<th>What it tells us</th>" : ""}</tr></thead><tbody>` +
+      S.log.map(e => `<tr class="${e.fresh ? "new" : ""}"><td class="n">${e.tube ?? "Flame"}</td><td>${e.test}</td><td class="obs">${e.obs}</td>${inf ? `<td>${e.inf || ""}</td>` : ""}</tr>`).join("") +
+      "</tbody></table>";
+    S.log.forEach(e => e.fresh = false);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // =====================================================================
+  // FLAME TEST
+  // =====================================================================
+  const flameCv = $("flame"), fctx = flameCv.getContext("2d");
+  const specCv = $("spec"), sctx = specCv.getContext("2d");
+  const flameCats = () => S.mode === "unknown" ? (S.unk ? S.unk.cs : []) : [S.cat];
+  // What is in the flame: the coloured ions other than sodium, and whether
+  // sodium is there (from the sample or from a dirty loop).
+  function flameParts(){
+    const fs = flameCats().map(c => FLAME[CAT[c].flame]).filter(Boolean);
+    const others = fs.filter(f => f !== FLAME.Na);
+    return { fs, others, na: S.dirty || fs.includes(FLAME.Na) };
+  }
+  const avgCol = fs => fs.reduce((s, f) => s.map((v, i) => v + f.col[i] / fs.length), [0, 0, 0]);
+  let flameMix = [110, 150, 255], flameAmt = 0, safeAmt = 0;
+  const SAFETY_COL = [255, 176, 60];
+
+  function flameColour(){
+    const { others, na } = flameParts();
+    if (S.safety) return others.length && !na ? mix(SAFETY_COL, avgCol(others), .12) : SAFETY_COL;
+    if (na) return others.length ? mix(FLAME.Na.col, avgCol(others), .18) : FLAME.Na.col;
+    return others.length ? avgCol(others) : null;
+  }
+
+  function toggleFlame(){
+    if (!S.flameOn){
+      if (S.mode === "unknown"){
+        if (!S.unk || S.unk.portions <= 0) return;
+        S.unk.portions--;
+      }
+      S.flameOn = true;
+      logFlame();
+    } else S.flameOn = false;
+    renderFlameSide(); renderControls();
+  }
+
+  function logFlame(){
+    const { fs } = flameParts(), c = flameCats()[0], f = fs.length === 1 ? fs[0] : null;
+    let obs, inf = "";
+    if (S.safety){
+      obs = "The flame is already bright yellow. Any colour from the sample is very hard to make out.";
+      inf = "With the air hole closed, the gas does not burn completely. Tiny particles of soot glow yellow and give out light of every colour, which hides the colour from the sample. The flame is also cooler. Open the air hole and use the blue flame.";
+    } else if (S.dirty){
+      obs = "An intense yellow flame.";
+      inf = "This yellow comes from the sodium on the loop, and it hides any other colour. Clean the loop by dipping it in concentrated hydrochloric acid and heating it until it gives no colour, then repeat.";
+    } else if (fs.length > 1){
+      obs = fs.includes(FLAME.Na) ? "An intense yellow flame." : `A flame of mixed colour: ${list(fs.map(x => x.word), "and")} together.`;
+    } else if (f){
+      obs = `${cap(art(f.word))} ${f.word} flame.`;
+      const ms = levelCats().filter(x => CAT[x].flame === c);
+      inf = `${ions(ms)} ions.` + (S.level === "a" && (c === "Cu" || c === "Ba") ? " Copper's green and barium's pale green are easy to confuse, so confirm with sodium hydroxide." : "");
+    } else {
+      obs = "No change: the flame stays blue.";
+      const lit = levelCats().filter(x => CAT[x].flame);
+      inf = `No flame colour, which rules out ${list(lit.map(x => CAT[x].ion))}.`;
+    }
+    S.log.push({ tube: null, test: "Flame test" + (S.safety ? ", safety flame" : "") + (S.dirty ? ", loop not cleaned" : ""), obs, inf, fresh: true });
+    renderNotebook();
+  }
+
+  function renderFlameSide(){
+    const btn = $("flameBtn");
+    btn.textContent = S.flameOn ? "Take the loop out" : "Hold the loop in the flame";
+    btn.disabled = !S.flameOn && S.mode === "unknown" && (!S.unk || S.unk.portions <= 0);
+    $("dirtyBtn").classList.toggle("active", S.dirty);
+    $("dirtyBtn").setAttribute("aria-pressed", S.dirty);
+    for (const b of $("flameTypeChips").children){
+      const on = (b.dataset.flame === "safety") === S.safety;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", on);
+    }
+    const { fs, others, na } = flameParts(), f = fs[0];
+    let s;
+    if (!S.flameOn) s = (S.safety ? "The air hole is closed, so the Bunsen burns with a yellow safety flame. " : "")
+      + (S.mode === "unknown" ? "A flame test uses one portion of the sample." : `The loop is dipped in solid ${saltName(S.cat, S.an)} and held at the edge of the ${S.safety ? "flame" : "blue Bunsen flame"}.`);
+    else if (S.safety) s = "<b>Yellow.</b> Glowing soot gives a bright, continuous spectrum that drowns out the sample's lines.";
+    else if (na) s = `<b>Yellow.</b> ${FLAME.Na.note}` + (others.length ? " The yellow hides any other colour, but the spectroscope still shows the other lines." : "");
+    else if (fs.length > 1) s = `<b>${cap(list(fs.map(x => x.word), "and"))}, mixed.</b> By eye the colours blend and are hard to tell apart. The spectroscope separates them, because each element gives its own lines.`;
+    else if (f) s = `<b>${cap(f.word)}.</b> ${f.note}`;
+    else s = "<b>No colour.</b> This ion gives no characteristic flame colour.";
+    $("flameRead").innerHTML = s;
+  }
+
+  function wlRgb(w){
+    let r = 0, g = 0, b = 0;
+    if (w < 440){ r = -(w - 440) / 60; b = 1; }
+    else if (w < 490){ g = (w - 440) / 50; b = 1; }
+    else if (w < 510){ g = 1; b = -(w - 510) / 20; }
+    else if (w < 580){ r = (w - 510) / 70; g = 1; }
+    else if (w < 645){ r = 1; g = -(w - 645) / 65; }
+    else r = 1;
+    const f = w < 420 ? .3 + .7 * (w - 380) / 40 : w > 700 ? .3 + .7 * (780 - w) / 80 : 1;
+    return [r, g, b].map(v => Math.round(255 * Math.pow(Math.max(0, v * f), .8)));
+  }
+
+  function sizeCanvas(cv, w, h){
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+
+  function drawSpectrum(){
+    const w = specCv.clientWidth || 300, h = 74;
+    const c = sizeCanvas(specCv, w, h);
+    c.clearRect(0, 0, w, h);
+    const lo = 380, hi = 780, X = nm => 8 + (nm - lo) / (hi - lo) * (w - 16);
+    // faint reference strip along the bottom
+    for (let nm = lo; nm <= hi; nm += 2){
+      const [r, g, b] = wlRgb(nm);
+      c.fillStyle = `rgba(${r},${g},${b},.35)`;
+      c.fillRect(X(nm), h - 20, (w - 16) / 200 + .5, 4);
+    }
+    c.fillStyle = "rgba(200,210,225,.55)"; c.font = "10px Consolas, monospace"; c.textAlign = "center";
+    for (let nm = 400; nm <= 750; nm += 50) c.fillText(nm, X(nm), h - 4);
+    if (safeAmt > .02){
+      // glowing soot: a continuous spectrum, brighter towards the red
+      for (let nm = lo; nm <= hi; nm += 2){
+        const [r, g, b] = wlRgb(nm);
+        const I = .15 + .55 * (nm - lo) / (hi - lo);
+        c.fillStyle = `rgba(${r},${g},${b},${I * safeAmt})`;
+        c.fillRect(X(nm), 6, (w - 16) / 200 + .5, h - 32);
+      }
+    }
+    if (flameAmt < .02) return;
+    const damp = 1 - .7 * safeAmt;
+    const { others, na } = flameParts();
+    const sets = others.map(f => [f, na ? .5 : 1]);
+    if (na) sets.push([FLAME.Na, 1]);
+    for (const [fl, k0] of sets){
+      const k = k0 * damp;
+      for (const [nm, I, wd] of fl.bands || []){
+        const [r, g, b] = wlRgb(nm);
+        const gr = c.createLinearGradient(X(nm - wd * 1.6), 0, X(nm + wd * 1.6), 0);
+        gr.addColorStop(0, `rgba(${r},${g},${b},0)`); gr.addColorStop(.5, `rgba(${r},${g},${b},${.7 * I * k * flameAmt})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        c.fillStyle = gr; c.fillRect(X(nm - wd * 1.6), 6, X(nm + wd * 1.6) - X(nm - wd * 1.6), h - 32);
+      }
+      for (const [nm, I] of fl.lines){
+        const [r, g, b] = wlRgb(nm);
+        c.fillStyle = `rgba(${r},${g},${b},${.25 * I * k * flameAmt})`; c.fillRect(X(nm) - 3, 6, 6, h - 32);
+        c.fillStyle = `rgba(${r},${g},${b},${I * k * flameAmt})`; c.fillRect(X(nm) - 1, 6, 2, h - 32);
+      }
+    }
+  }
+
+  function drawFlame(time){
+    const w = 150, h = 230;
+    const c = sizeCanvas(flameCv, w, h);
+    c.clearRect(0, 0, w, h);
+    const target = S.flameOn ? 1 : 0;
+    flameAmt += (target - flameAmt) * (reduced ? 1 : .08);
+    const col = flameColour() || [110, 150, 255];
+    flameMix = mix(flameMix, S.safety || (S.flameOn && flameColour()) ? col : [110, 150, 255], reduced ? 1 : .1);
+    safeAmt += ((S.safety ? 1 : 0) - safeAmt) * (reduced ? 1 : .08);
+    const t = time / 1000, cx = 70, base = 178;
+    // burner
+    c.fillStyle = "#6b7280"; c.fillRect(cx - 9, base, 18, 44);
+    c.fillStyle = "#4b5260"; c.fillRect(cx - 18, h - 10, 36, 8);
+    const flick = (Math.sin(t * 9) * 3 + Math.sin(t * 17) * 2) * (1 + 1.6 * safeAmt) + Math.sin(t * 3.1) * 4 * safeAmt;
+    const coloured = S.flameOn && flameColour();
+    const H = 120 + 28 * safeAmt + flick + (coloured && !S.safety ? 14 * flameAmt : 0);
+    // outer flame
+    const g = c.createLinearGradient(0, base - H, 0, base);
+    let a = coloured ? .85 * flameAmt + .2 * (1 - flameAmt) : .32;
+    a += (.92 - a) * safeAmt;
+    g.addColorStop(0, rgba(flameMix, 0));
+    g.addColorStop(.35, rgba(flameMix, a * .8));
+    g.addColorStop(1, rgba(flameMix, a));
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(cx - 10, base);
+    c.bezierCurveTo(cx - 22, base - H * .35, cx - 6 + flick, base - H * .8, cx + flick * .6, base - H);
+    c.bezierCurveTo(cx + 6 + flick, base - H * .8, cx + 22, base - H * .35, cx + 10, base);
+    c.closePath(); c.fill();
+    // inner blue cone
+    c.fillStyle = `rgba(150,190,255,${.75 * (1 - .8 * safeAmt)})`;
+    c.beginPath(); c.moveTo(cx - 6, base); c.quadraticCurveTo(cx, base - 64, cx + 6, base); c.closePath(); c.fill();
+    // loop on its wire
+    const ly = base - 52;
+    c.strokeStyle = "#9aa3ad"; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(w, ly - 30); c.lineTo(cx + 14 + (1 - flameAmt) * 40, ly); c.stroke();
+    c.beginPath(); c.arc(cx + 10 + (1 - flameAmt) * 40, ly, 4, 0, Math.PI * 2);
+    c.strokeStyle = flameAmt > .5 ? "#ffb070" : "#9aa3ad"; c.stroke();
+    drawSpectrum();
+  }
+
+  // =====================================================================
+  // RENDERING
+  // =====================================================================
+  function tubeLabelText(t){
+    return S.mode === "unknown" ? "unknown" : saltName(t.c, t.a);
+  }
+
+  function renderBench(){
+    const box = $("tubes");
+    if (!S.tubes.length){
+      box.innerHTML = `<div class="bench-empty">${S.mode === "unknown" && !S.unk ? "No unknown fits the current settings. Change them under Unknown settings." : S.mode === "unknown" && S.unk.portions <= 0 ? "No sample left. Give your answer, or start a new unknown." : "No tubes yet. Use the button above to pour a tube of the solution."}</div>`;
+      return;
+    }
+    box.innerHTML = "";
+    for (const t of S.tubes){
+      const d = document.createElement("div");
+      d.className = "tube" + (t.n === S.sel ? " sel" : "");
+      const label = S.mode === "unknown" ? `<b>Tube ${t.n}</b><br>unknown` : `<b>Tube ${t.n}</b><br>${formula(t.c, t.a)}(aq)`;
+      d.innerHTML = `<button class="tube-hit" aria-pressed="${t.n === S.sel}" aria-label="Tube ${t.n}, ${tubeLabelText(t)}"><canvas></canvas></button>
+        <div class="tube-lab">${label}</div><button class="tube-x">Empty</button>`;
+      const cv = d.querySelector("canvas");
+      t.ctx = sizeCanvas(cv, TW, TH);
+      d.querySelector(".tube-hit").addEventListener("click", () => { S.sel = t.n; renderBench(); renderShelf(); });
+      d.querySelector(".tube-x").addEventListener("click", () => emptyTube(t.n));
+      box.appendChild(d);
+      draw(t);
+    }
+  }
+
+  function renderShelf(){
+    const t = selTube();
+    $("shelfTarget").textContent = t ? `adding to tube ${t.n}` : "no tube chosen";
+    const dis = !t || t.busy ? " disabled" : "";
+    $("shelf").innerHTML = levelReag().map(k => {
+      const r = REAG[k];
+      const btns = r.excess
+        ? `<button class="btn btn-ghost btn-step" data-r="${k}" data-n="2"${dis}>Few drops</button><button class="btn btn-ghost btn-step" data-r="${k}" data-n="${EXCESS}"${dis}>Excess</button>`
+        : `<button class="btn btn-ghost btn-step" data-r="${k}" data-n="3"${dis}>Add</button>`;
+      return `<div class="rg"><div class="rg-name">${r.name}<span class="rg-f">${r.f}</span></div><div class="rg-btns">${btns}</div></div>`;
+    }).join("");
+    $("shelf").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => addReagent(b.dataset.r, +b.dataset.n)));
+    $("warmRow").hidden = S.tab !== "cat";
+    $("limeRow").hidden = S.tab !== "an";
+    const netOH = t ? t.add.NaOH - t.add.HCl - t.add.HNO3 : 0;
+    $("warmBtn").disabled = !t || netOH <= 0;
+    $("warmWhy").textContent = !t ? "Choose a tube first." : netOH > 0 ? "" : "Add sodium hydroxide to the tube first.";
+    $("limeBtn").disabled = !t || t.gas !== "CO2" || t.limeDone;
+    $("limeWhy").textContent = !t ? "Choose a tube first." : t.limeDone ? "Already tested." : t.gas === "CO2" ? "" : "Only once the tube has given off a gas.";
+    if (!t){ setLitmus("#d65a5a"); setLime(false); }
+    else { setLime(t.limeDone); }
+  }
+
+  const INTRO = {
+    cat: () => "Sodium hydroxide precipitates most metal ions as hydroxides. The colour of the precipitate, and whether it dissolves when more is added, identify the ion. Add a few drops first, then excess." +
+      (S.level === "a" ? " Ammonia solution gives a second set of results that separates ions sodium hydroxide cannot." : "") +
+      " Ammonium ions give no precipitate, but release ammonia gas when warmed with sodium hydroxide.",
+    an: () => "Carbonate ions fizz with dilute acid, giving carbon dioxide. Sulfate ions give a white precipitate with barium chloride, and halide ions give a precipitate with silver nitrate, in each case once the solution has been acidified." +
+      (S.level === "a" ? " Ammonia then tells the silver halides apart. To run all three tests on one tube, add dilute nitric acid, then barium nitrate, then silver nitrate: neither adds chloride ions, so the halide test still works at the end." : ""),
+    flame: () => "Some metal ions give a Bunsen flame a characteristic colour. A clean loop is dipped in the solid and held at the edge of the flame."
+  };
+  function renderTabs(){
+    document.querySelectorAll("#tabs .tab").forEach(b => {
+      const on = b.dataset.tab === S.tab;
+      b.classList.toggle("active", on); b.setAttribute("aria-selected", on);
+    });
+    $("tabIntro").textContent = INTRO[S.tab]();
+    $("tubePanel").hidden = S.tab === "flame";
+    $("flamePanel").hidden = S.tab !== "flame";
+    if (S.tab !== "flame" && S.flameOn){ S.flameOn = false; renderFlameSide(); }
+    renderShelf();
+  }
+
+  function renderControls(){
+    document.querySelectorAll("#modeChips .chip-toggle").forEach(b => b.classList.toggle("active", b.dataset.mode === S.mode));
+    document.querySelectorAll("#levelChips .chip-toggle").forEach(b => b.classList.toggle("active", b.dataset.level === S.level));
+    const ex = S.mode === "explore";
+    $("catWrap").hidden = !ex; $("anWrap").hidden = !ex; $("unkWrap").hidden = ex;
+    $("ansCard").hidden = ex;
+    const cats = levelCats();
+    if (!cats.includes(S.cat)) S.cat = "Cu";
+    $("catSel").innerHTML = cats.map(c => `<option value="${c}">${cap(CAT[c].name)}, ${plain(CAT[c].ion)}</option>`).join("");
+    $("catSel").value = S.cat;
+    $("anSel").innerHTML = AN_ORDER.map(a => `<option value="${a}"${invalid(S.cat, a) ? " disabled" : ""}>${cap(AN[a].name)}</option>`).join("");
+    if (invalid(S.cat, S.an)) S.an = AN_ORDER.find(a => !invalid(S.cat, a));
+    $("anSel").value = S.an;
+    const bad = AN_ORDER.filter(a => invalid(S.cat, a));
+    $("comboNote").hidden = !ex || !bad.length;
+    $("comboNote").innerHTML = bad.map(a => invalid(S.cat, a)).join(" ");
+    const left = S.unk ? S.unk.portions : 0;
+    $("portions").innerHTML = S.unk ? `Sample left: <b>${left}</b> portion${left === 1 ? "" : "s"}` : "";
+    $("newTube").disabled = S.tubes.length >= 4 || (!ex && left <= 0);
+    $("newTube").title = S.tubes.length >= 4 ? "Empty a tube first: the rack holds four" : "";
+    $("benchHelp").innerHTML = ex
+      ? `Each tube holds a fresh 2 cm<sup>3</sup> portion of the solution. Click a tube to choose it, then add reagents from the shelf. The rack holds four tubes.`
+      : `Every new tube or flame test uses one portion of the unknown salt, so plan your tests. Click a tube to choose it, then add reagents from the shelf.`;
+    $("unkSettings").hidden = ex;
+    renderAnswer(); renderSettings();
+    renderFlameSide();
+  }
+
+  // =====================================================================
+  // MODES
+  // =====================================================================
+  const ionChip = (X, key, attr, on) => `<button class="chip-toggle${on ? " active" : ""}" data-${attr}="${key}" aria-pressed="${on}" title="${cap(X.name)}">${X.ion}</button>`;
+  // How many ions of each kind an answer may name.
+  const ansMax = () => ({ cs: S.mix === "cat" || S.mix === "any" ? 2 : 1, as: S.mix === "an" || S.mix === "any" ? 2 : 1 });
+
+  function renderAnswer(){
+    const m = ansMax();
+    $("ansHint").textContent = m.cs + m.as === 2 ? "Choose one positive ion and one negative ion."
+      : S.mix === "cat" ? "The unknown has two positive ions. Choose both, and the negative ion."
+      : S.mix === "an" ? "The unknown has two negative ions. Choose both, and the positive ion."
+      : "Choose every ion you think is present: one or two of each kind.";
+    $("ansCat").innerHTML = levelCats().map(c => ionChip(CAT[c], c, "c", S.ansPick.cs.includes(c))).join("");
+    $("ansAn").innerHTML = AN_ORDER.map(a => ionChip(AN[a], a, "a", S.ansPick.as.includes(a))).join("");
+  }
+  function pickAnswer(kind, key){
+    const arr = S.ansPick[kind], max = ansMax()[kind];
+    if (arr.includes(key)) arr.splice(arr.indexOf(key), 1);
+    else { arr.push(key); while (arr.length > max) arr.shift(); }
+    renderAnswer();
+  }
+
+  // Every unknown the settings allow, of one kind. Every positive ion must
+  // be able to share a solution with every negative ion.
+  function candidates(kind){
+    const cs = levelCats().filter(c => S.poolC.has(c)), as = AN_ORDER.filter(a => S.poolA.has(a));
+    const ok = (C, A) => C.every(c => A.every(a => !invalid(c, a)));
+    const pairs = xs => xs.flatMap((x, i) => xs.slice(i + 1).map(y => [x, y]));
+    const out = [];
+    if (kind === "single") for (const c of cs) for (const a of as) out.push({ cs: [c], as: [a] });
+    if (kind === "cat") for (const p of pairs(cs)) for (const a of as) out.push({ cs: p, as: [a] });
+    if (kind === "an") for (const c of cs) for (const p of pairs(as)) out.push({ cs: [c], as: p });
+    return out.filter(u => ok(u.cs, u.as));
+  }
+  const mixKinds = () => S.mix === "any" ? ["single", "cat", "an"] : [S.mix];
+
+  function renderSettings(){
+    document.querySelectorAll("#mixChips .chip-toggle").forEach(b => {
+      const on = b.dataset.mix === S.mix; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on);
+    });
+    $("poolCat").innerHTML = levelCats().map(c => ionChip(CAT[c], c, "c", S.poolC.has(c))).join("");
+    $("poolAn").innerHTML = AN_ORDER.map(a => ionChip(AN[a], a, "a", S.poolA.has(a))).join("");
+    const all = mixKinds().flatMap(candidates);
+    const cs = levelCats().filter(c => S.poolC.has(c)), as = AN_ORDER.filter(a => S.poolA.has(a));
+    let note;
+    if (!cs.length || !as.length) note = "Choose at least one positive ion and one negative ion.";
+    else if (!all.length && S.mix === "cat" && cs.length < 2) note = "A mixture with two positive ions needs at least two positive ions chosen.";
+    else if (!all.length && S.mix === "an" && as.length < 2) note = "A mixture with two negative ions needs at least two negative ions chosen.";
+    else if (!all.length) note = "No unknown fits these settings, because these ions cannot be in one solution together. " + [...new Set(cs.flatMap(c => as.map(a => invalid(c, a))).filter(Boolean))].join(" ");
+    else {
+      const used = new Set(all.flatMap(u => [...u.cs, ...u.as]));
+      const unused = [...cs.filter(c => !used.has(c)).map(c => CAT[c].ion), ...as.filter(a => !used.has(a)).map(a => AN[a].ion)];
+      note = `<b>${all.length}</b> possible unknown${all.length === 1 ? "" : "s"}. Changing a setting starts a new unknown.` +
+        (unused.length ? ` ${list(unused, "and")} cannot appear with these choices, because no solution could hold ${unused.length === 1 ? "it" : "them"} alongside the other ions chosen.` : "");
+    }
+    $("poolNote").innerHTML = note;
+    $("poolNote").classList.toggle("warn", !all.length);
+  }
+
+  function pickUnknown(){
+    S.answered = false; S.ansPick = { cs: [], as: [] };
+    $("ansFb").innerHTML = "";
+    const sets = mixKinds().map(candidates).filter(x => x.length);
+    if (!sets.length){ S.unk = null; return; }
+    const set = sets[Math.floor(Math.random() * sets.length)];
+    const u = set[Math.floor(Math.random() * set.length)];
+    S.unk = { cs: u.cs, as: u.as, portions: u.cs.length + u.as.length > 2 ? 10 : 8 };
+  }
+
+  function resetBench(){
+    S.tubes = []; S.sel = null; S.nextN = 1; S.log = []; S.flameOn = false;
+    setLitmus("#d65a5a"); setLime(false);
+  }
+
+  function setMode(m){
+    S.mode = m;
+    resetBench();
+    if (m === "unknown") pickUnknown();
+    renderControls(); renderBench(); renderShelf(); renderNotebook();
+  }
+
+  function checkAnswer(){
+    const u = S.unk;
+    if (!u) return;
+    const pc = S.ansPick.cs, pa = S.ansPick.as;
+    if (!pc.length || !pa.length){ $("ansFb").innerHTML = "Choose at least one positive ion and one negative ion first."; return; }
+    const same = (x, y) => x.length === y.length && x.every(v => y.includes(v));
+    const okC = same(pc, u.cs), okA = same(pa, u.as);
+    S.answered = true;
+    const salts = u.cs.flatMap(c => u.as.map(a => [c, a]));
+    const what = salts.length === 1
+      ? `<b>${saltName(...salts[0])}</b>, ${formula(...salts[0])}`
+      : `a mixture of <b>${saltName(...salts[0])}</b> and <b>${saltName(...salts[1])}</b>, ${formula(...salts[0])} and ${formula(...salts[1])}`;
+    $("ansFb").innerHTML =
+      `<span class="${okC ? "ok" : "no"}">${okC ? "Right" : "Not quite"}</span> for the positive ion${u.cs.length > 1 ? "s" : ""}, ` +
+      `<span class="${okA ? "ok" : "no"}">${okA ? "right" : "not quite"}</span> for the negative ion${u.as.length > 1 ? "s" : ""}. ` +
+      `The unknown was ${what}. ` +
+      (salts.length === 1 ? "Switch to Explore to see what each test tells us for this salt, or start a new unknown."
+        : "Switch to Explore to test each salt on its own, or start a new unknown.");
+  }
+
+  // =====================================================================
+  // EVENTS
+  // =====================================================================
+  $("tabs").addEventListener("click", ev => { const b = ev.target.closest("[data-tab]"); if (b && b.dataset.tab !== S.tab){ S.tab = b.dataset.tab; renderTabs(); } });
+  $("modeChips").addEventListener("click", ev => { const b = ev.target.closest("[data-mode]"); if (b && b.dataset.mode !== S.mode) setMode(b.dataset.mode); });
+  $("levelChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-level]"); if (!b || b.dataset.level === S.level) return;
+    S.level = b.dataset.level;
+    if (S.mode === "unknown"){ resetBench(); pickUnknown(); renderBench(); renderNotebook(); }
+    renderControls(); renderTabs();
+  });
+  $("catSel").addEventListener("change", () => { S.cat = $("catSel").value; renderControls(); });
+  $("anSel").addEventListener("change", () => { S.an = $("anSel").value; renderControls(); });
+  $("newTube").addEventListener("click", newTube);
+  $("newUnk").addEventListener("click", () => setMode("unknown"));
+  $("warmBtn").addEventListener("click", warm);
+  $("limeBtn").addEventListener("click", limewater);
+  $("flameBtn").addEventListener("click", toggleFlame);
+  $("flameTypeChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-flame]"); if (!b) return;
+    const safety = b.dataset.flame === "safety"; if (safety === S.safety) return;
+    S.safety = safety; if (S.flameOn) S.flameOn = false; renderFlameSide();
+  });
+  $("dirtyBtn").addEventListener("click", () => { S.dirty = !S.dirty; if (S.flameOn) S.flameOn = false; renderFlameSide(); });
+  $("nbClear").addEventListener("click", () => { S.log = []; renderNotebook(); });
+  $("ansCheck").addEventListener("click", checkAnswer);
+  $("ansCat").addEventListener("click", ev => { const b = ev.target.closest("[data-c]"); if (b) pickAnswer("cs", b.dataset.c); });
+  $("ansAn").addEventListener("click", ev => { const b = ev.target.closest("[data-a]"); if (b) pickAnswer("as", b.dataset.a); });
+  $("mixChips").addEventListener("click", ev => { const b = ev.target.closest("[data-mix]"); if (b && b.dataset.mix !== S.mix){ S.mix = b.dataset.mix; setMode("unknown"); } });
+  const togglePool = (set, key) => { set.has(key) ? set.delete(key) : set.add(key); setMode("unknown"); };
+  $("poolCat").addEventListener("click", ev => { const b = ev.target.closest("[data-c]"); if (b) togglePool(S.poolC, b.dataset.c); });
+  $("poolAn").addEventListener("click", ev => { const b = ev.target.closest("[data-a]"); if (b) togglePool(S.poolA, b.dataset.a); });
+  $("poolReset").addEventListener("click", () => { S.poolC = new Set(CAT_ORDER); S.poolA = new Set(AN_ORDER); setMode("unknown"); });
+
+  // =====================================================================
+  // LOOP
+  // =====================================================================
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    for (const t of S.tubes){ step(t, dt); if (t.ctx) draw(t); }
+    drawFlame(now);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- height reporting to the site viewer ----------
+  function reportHeight(){
+    window.parent.postMessage({ type:'simHeight', height: document.body.scrollHeight }, '*');
+  }
+  let rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(reportHeight, 120); });
+  new ResizeObserver(reportHeight).observe(document.body);
+  setInterval(reportHeight, 800);
+
+  // ---------- boot ----------
+  renderControls();
+  newTube();
+  renderBench(); renderTabs(); renderNotebook();
+  requestAnimationFrame(frame);
+  requestAnimationFrame(() => requestAnimationFrame(reportHeight));
+})();
+</script>
+</body>
+</html>

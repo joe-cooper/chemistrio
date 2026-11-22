@@ -118,9 +118,43 @@ function canonicalUrl(routePath) {
   return CANONICAL_ORIGIN + routePath.replace(/\/?$/, "/");
 }
 
-// data.js has both "A-level" and "A-Level"; normalise for display.
+// data.js has both "A-level" and "A-Level", sometimes inside a
+// combined level ("GCSE / A-Level"); normalise for display.
 function normLevel(level) {
-  return String(level).replace(/^a-level$/i, "A-level");
+  return String(level).replace(/\ba-level\b/gi, "A-level");
+}
+
+/* ---------- Level filter ----------
+   The Simulations, Quizzes and Resources lists can be narrowed to one
+   level. An item's `level` in data.js can name more than one
+   ("GCSE / A-level"), so it's split into keys and the item matches any
+   of them. The keys go on each row as data-levels; app.js does the
+   actual hiding. An item with no level (a resource, say) has no keys
+   and stays visible under every filter. */
+const LEVEL_FILTERS = [
+  { key: "all", label: "All levels" },
+  { key: "gcse", label: "GCSE" },
+  { key: "alevel", label: "A-level" },
+  { key: "preu", label: "Pre-U" }
+];
+
+function levelKeys(level) {
+  return String(level || "").split("/").map(part => {
+    const p = part.trim().toLowerCase();
+    if (p === "gcse") return "gcse";
+    if (p === "a-level") return "alevel";
+    if (p === "pre-university" || p === "pre-u") return "preu";
+    return "";
+  }).filter(Boolean);
+}
+
+// `selected` defaults to "all", which is what the build bakes in; app.js
+// re-renders with whatever the visitor last picked.
+function levelFilterHtml(selected) {
+  const sel = selected || "all";
+  return LEVEL_FILTERS.map(f =>
+    `<button type="button" class="level-chip" data-level="${f.key}" aria-pressed="${f.key === sel}">${esc(f.label)}</button>`
+  ).join("");
 }
 
 // Cuts at a word boundary rather than mid-word.
@@ -201,13 +235,13 @@ function categoriesHtml(list, pathOf, [one, many], now, topicOrder) {
   return topics.map((topic, i) => {
     const items = list.filter(s => s.topic === topic);
     const rows = items.map(s => `
-      <li>
+      <li data-levels="${esc(levelKeys(s.level).join(" "))}">
         <a class="item-row" href="${esc(pathOf(s.id))}">
           <span class="item-main">
             <span class="item-title">${esc(s.title)}</span>${newBadge(s, now)}<br>
             <span class="item-desc">${esc(s.desc)}</span>
           </span>
-          <span class="level-tag">${esc(s.level)}</span>
+          <span class="level-tag">${esc(normLevel(s.level))}</span>
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>`).join("");
@@ -216,7 +250,7 @@ function categoriesHtml(list, pathOf, [one, many], now, topicOrder) {
         <summary>
           <span class="arrow">&#9654;</span>
           <span>${esc(topic)}</span>
-          <span class="count">${items.length} ${items.length > 1 ? many : one}</span>
+          <span class="count" data-one="${one}" data-many="${many}">${items.length} ${items.length > 1 ? many : one}</span>
         </summary>
         <ul class="cat-list">${rows}</ul>
       </details>`;
@@ -226,12 +260,13 @@ function categoriesHtml(list, pathOf, [one, many], now, topicOrder) {
 function resourceCategoriesHtml(resources) {
   return resources.map((g, i) => {
     const rows = g.items.map(it => `
-      <li>
+      <li data-levels="${esc(levelKeys(it.level).join(" "))}">
         <div class="res-row">
           <span class="item-main">
             <span class="item-title">${esc(it.title)}</span><br>
             <span class="item-desc">${esc(it.desc)}</span>
           </span>
+          ${it.level ? `<span class="level-tag">${esc(normLevel(it.level))}</span>` : ""}
           ${it.url
             ? `<a class="dl" href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.type)}</a>`
             : it.file
@@ -244,7 +279,7 @@ function resourceCategoriesHtml(resources) {
         <summary>
           <span class="arrow">&#9654;</span>
           <span>${esc(g.topic)}</span>
-          <span class="count">${g.items.length} item${g.items.length>1?"s":""}</span>
+          <span class="count" data-one="item" data-many="items">${g.items.length} item${g.items.length>1?"s":""}</span>
         </summary>
         <ul class="cat-list">${rows}</ul>
       </details>`;
@@ -308,7 +343,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     PAGE_META, NEW_BADGE_DAYS, DESCRIPTION_LIMIT, CANONICAL_ORIGIN, canonicalUrl,
     uniq, esc, pagePath, simPath, quizPath, pageMeta, isNewSim, newBadge,
-    normLevel, truncateText, simTitle, quizTitle, simDescription, quizDescription, VIEWER_KINDS,
+    normLevel, LEVEL_FILTERS, levelKeys, levelFilterHtml, truncateText, simTitle, quizTitle, simDescription, quizDescription, VIEWER_KINDS,
     orderTopics, simCategoriesHtml, quizCategoriesHtml, resourceCategoriesHtml, featuredHtml, navHtml,
     MATH_SPAN_RE, protectMath, restoreMath, notesHtml
   };

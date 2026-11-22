@@ -39,14 +39,77 @@ const PAGES = PAGE_META.map(p => ({ ...p, init: PAGE_INITS[p.id] }));
 
 function renderSimCategories() {
   document.getElementById("simCategories").innerHTML = simCategoriesHtml(simulations, undefined, topicOrder);
+  setupLevelFilter("simLevelFilter", "simCategories");
 }
 
 function renderQuizCategories() {
   document.getElementById("quizCategories").innerHTML = quizCategoriesHtml(quizzes, undefined, topicOrder);
+  setupLevelFilter("quizLevelFilter", "quizCategories");
 }
 
 function renderResourceCategories() {
   document.getElementById("resourceCategories").innerHTML = resourceCategoriesHtml(resources);
+  setupLevelFilter("resourceLevelFilter", "resourceCategories");
+}
+
+/* ---------- Level filter ----------
+   One choice shared by the Simulations, Quizzes and Resources pages, so
+   a GCSE teacher who picks GCSE on one page finds the others already
+   narrowed. It lives only for the session's page lifetime (kept in
+   sessionStorage where that's allowed), and the chips always show it. */
+let levelFilter = "all";
+try { levelFilter = sessionStorage.getItem("levelFilter") || "all"; } catch (e) {}
+if (!LEVEL_FILTERS.some(f => f.key === levelFilter)) levelFilter = "all";
+
+function setupLevelFilter(barId, listId) {
+  const bar = document.getElementById(barId);
+  const list = document.getElementById(listId);
+  if (!bar || !list) return;
+  bar.innerHTML = levelFilterHtml(levelFilter);
+  bar.onclick = (e) => {
+    const chip = e.target.closest(".level-chip");
+    if (!chip) return;
+    levelFilter = chip.dataset.level;
+    try { sessionStorage.setItem("levelFilter", levelFilter); } catch (err) {}
+    bar.querySelectorAll(".level-chip").forEach(c =>
+      c.setAttribute("aria-pressed", String(c === chip)));
+    applyLevelFilter(list);
+  };
+  applyLevelFilter(list);
+}
+
+function applyLevelFilter(list) {
+  const key = levelFilter;
+  let shownCats = 0;
+  list.querySelectorAll("details.category").forEach(cat => {
+    let n = 0;
+    cat.querySelectorAll(".cat-list > li").forEach(li => {
+      const levels = (li.dataset.levels || "").split(" ").filter(Boolean);
+      const show = key === "all" || levels.length === 0 || levels.includes(key);
+      li.hidden = !show;
+      if (show) n++;
+    });
+    cat.hidden = n === 0;
+    // A filtered list is short, so show it all; unfiltered, go back to
+    // the default of only the first category open.
+    cat.open = key === "all" ? cat === list.querySelector("details.category") : n > 0;
+    if (n) shownCats++;
+    const count = cat.querySelector("summary .count");
+    if (count) count.textContent = `${n} ${n === 1 ? count.dataset.one : count.dataset.many}`;
+  });
+
+  let empty = list.querySelector(".filter-empty");
+  if (!shownCats) {
+    if (!empty) {
+      empty = document.createElement("p");
+      empty.className = "filter-empty";
+      list.appendChild(empty);
+    }
+    const label = LEVEL_FILTERS.find(f => f.key === key).label;
+    empty.textContent = `Nothing here for ${label} yet.`;
+  } else if (empty) {
+    empty.remove();
+  }
 }
 
 function renderFeatured() {

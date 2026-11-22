@@ -55,6 +55,8 @@
 const topicOrder = [
   "Kinetic Theory of Matter",
     "Atomic Structure",
+    "Periodic Table",
+    "Chemical Analysis",
       "Bonding & Structure",
         "Organic",
         "Acids & Bases",
@@ -120,7 +122,7 @@ const simulations = [
     { id:"mo-formation-heteronuclear-sim", title:"Molecular Orbital Formation - Heteronuclear Diatomic Molecules", seoTitle:"Molecular Orbitals: Heteronuclear", topic:"Quantum", level:"Pre-University",
     desc:"Molecular orbital diagrams for Period 2 heteronuclear diatomic molecules.",  file:"/simulations/mo-formation-heteronuclear-sim.html",
     notes:"/simulations/notes/mo-formation-heteronuclear-sim.md", added:"2026-07-24" },
-  { id:"madelung-sim", title:"The Madelung Constant in 1D, 2D and 3D", seoTitle:"The Madelung Constant", topic:"Bonding & Structure", level:"Pre-University",
+  { id:"madelung-sim", title:"The Madelung Constant", seoTitle:"The Madelung Constant", topic:"Bonding & Structure", level:"Pre-University",
     desc:"Build the Madelung constant up term by term for alternating lattices of ions in one, two and three dimensions. Sum shell by shell, over expanding cubes, or over Evjen's neutral blocks, and see why the order of summation decides whether the series converges at all.", file:"/simulations/madelung-sim.html", notes:"/simulations/notes/madelung-sim.md", added:"2026-10-24" },
   { id:"electronic-structure-sim", title:"Electronic Structure", topic:"Atomic Structure", level:"GCSE",
     desc:"Electron shell diagram for every element up to calcium. Step through the elements one at a time to watch the shells fill by the 2,8,8 rule. The outer shell tells you the group, and electrons can be added or removed to form ions.", file:"/simulations/electronic-structure-sim.html", notes:"", added:"2026-09-20" },
@@ -129,6 +131,24 @@ const simulations = [
     { id:"ms-deflection-sim", title:"Mass Spectrometry - Deflection", seoTitle:"Mass Spectrometry - Deflection", topic:"Atomic Structure", level:"A-Level",
     desc:"Simulation of deflection-based mass spectrometry.",  file:"/simulations/ms-deflection-sim.html",
     notes:"", added:"2026-09-16" },
+  { id:"periodic-table-sim", title:"Periodic Table Explorer", seoTitle:"Periodic Table Trends", topic:"Periodic Table", level:"GCSE / A-level",
+    desc:"Colour the periodic table by ionisation energy, electronegativity, covalent radius, melting point and more, then turn the table into a graph against atomic number or another property. Mark the features exams ask about, compare up to four elements side by side, and open any element for its electron configuration and successive ionisation energies.", file:"/simulations/periodic-table-sim.html",
+    notes:"", added:"2026-11-21" },
+  { id:"group-1-7-sim", title:"Group 1 and Group 7", topic:"Periodic Table", level:"GCSE",
+    desc:"Drop lithium, sodium and potassium into water and record what you see, burn them in oxygen to see their flame colours, and predict what rubidium and caesium would do. Compare the halogens, test displacement reactions between them, and see why reactivity rises down Group 1 but falls down Group 7.", file:"/simulations/group-1-7-sim.html",
+    notes:"", added:"2026-11-21" },
+  { id:"group-2-7-sim", title:"Group 2 and Group 7", topic:"Periodic Table", level:"A-level",
+    desc:"Trends in Group 2 and Group 7 for A-level. Race magnesium to barium in water, compare the solubility of the hydroxides and sulfates, and time the thermal decomposition of carbonates and nitrates. Use cyclohexane to see halogen displacement, test silver halides with ammonia, and watch sulfuric acid oxidise the halide ions.", file:"/simulations/group-2-7-sim.html",
+    notes:"", added:"2026-11-21" },
+  { id:"tm-complexes-sim", title:"Transition Metal Complexes", topic:"Periodic Table", level:"A-level",
+    desc:"Build complexes of transition metal ions and turn them in 3D: octahedral, tetrahedral, square planar and linear. See which light each one absorbs, and how the ligand, the oxidation state and the coordination number change the colour. Then add chloride ions or ammonia to watch ligands swap, and count particles to see why chelates are so stable.", file:"/simulations/tm-complexes-sim.html",
+    notes:"", added:"2026-11-22" },
+  { id:"crystal-field-sim", title:"Crystal Field Theory", topic:"Periodic Table", level:"Pre-University",
+    desc:"See why ligands split the five d orbitals in octahedral, tetrahedral and square planar complexes, with each orbital drawn in 3D among the ligands. Compare high-spin and low-spin arrangements against the pairing energy, watch a Jahn-Teller distortion lower the energy of copper(II), and see why some complexes absorb light 100 000 times more strongly than others.", file:"/simulations/crystal-field-sim.html",
+    notes:"", added:"2026-11-22" },
+  { id:"ion-tests-sim", title:"Tests for Ions", topic:"Chemical Analysis", level:"GCSE / A-level",
+    desc:"Add sodium hydroxide, ammonia, acids, barium chloride and silver nitrate to solutions drop by drop and watch the precipitates form and dissolve. Run flame tests with a spectroscope, see how a skipped step gives a false result, then identify an unknown salt with a limited sample.", file:"/simulations/ion-tests-sim.html",
+    notes:"", added:"2026-11-21" },
 ];
 
 const quizzes = [
@@ -160,11 +180,11 @@ const resources = [
   //   { title:"C3L6 Extension Notes", type:"PDF", desc:"Beyond-A-level topics for the Cambridge Chemistry Challenge.", file:"" }
   // ]}
   { topic:"Recommended Books", items:[
-    { title:"Why Chemical Reactions Happen by Keeler and Wothers", type:"Visit Website", desc:"Excellent pre-university transition textbook for A-Level students", url:"https://global.oup.com/academic/product/why-chemical-reactions-happen-9780199249732?cc=gb&lang=en&"}
+    { title:"Why Chemical Reactions Happen by Keeler and Wothers", type:"Visit Website", level:"Pre-University", desc:"Excellent pre-university transition textbook for A-Level students", url:"https://global.oup.com/academic/product/why-chemical-reactions-happen-9780199249732?cc=gb&lang=en&"}
   ]},
   { topic:"Useful Links", items:[
-    { title:"Cambridge Chemistry Challenge Lower Sixth", type:"Visit Website", desc:"Extension competition for Lower Sixth students.", url:"https://www.c3l6.com"},
-    { title:"UK Chemistry Olympiad", type:"Visit Website", desc:"Extension competition for Upper Sixth students.", url:"https://www.rsc.org/competitions/uk-chemistry-olympiad/"},
+    { title:"Cambridge Chemistry Challenge Lower Sixth", type:"Visit Website", level:"Pre-University", desc:"Extension competition for Lower Sixth students.", url:"https://www.c3l6.com"},
+    { title:"UK Chemistry Olympiad", type:"Visit Website", level:"Pre-University", desc:"Extension competition for Upper Sixth students.", url:"https://www.rsc.org/competitions/uk-chemistry-olympiad/"},
   ]}
 ];
 

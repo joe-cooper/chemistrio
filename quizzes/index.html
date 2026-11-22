@@ -110,7 +110,7 @@
      to be fetched, KaTeX when the notes panel is first opened. They
      used to be four render-blocking CDN requests on every route,
      including the ones with no maths anywhere on them. -->
-<link rel="stylesheet" href="/assets/css/site.css?v=7f31cd9f">
+<link rel="stylesheet" href="/assets/css/site.css?v=2c3a173d">
 <script src="/assets/js/theme.js?v=f516d968"></script>
 </head>
 <body>
@@ -144,16 +144,17 @@
        in-page navigation. See PAGES in assets/js/app.js. -->
   <div class="page active" id="pageMount" data-prerendered-for="quizzes"><!--prerender:page:start-->
 <h1>Quizzes</h1>
-<p class="lead">Practice quizzes. Each round is ten questions drawn at random, and the working is shown after every answer.</p>
-<div id="quizCategories" style="margin-top:28px;">
+<p class="lead">Practice quizzes. The questions in each round are drawn at random, and the working is shown after every answer.</p>
+<div class="level-filter" id="quizLevelFilter" role="group" aria-label="Filter by level"><button type="button" class="level-chip" data-level="all" aria-pressed="true">All levels</button><button type="button" class="level-chip" data-level="gcse" aria-pressed="false">GCSE</button><button type="button" class="level-chip" data-level="alevel" aria-pressed="false">A-level</button><button type="button" class="level-chip" data-level="preu" aria-pressed="false">Pre-U</button></div>
+<div id="quizCategories">
       <details class="category" open>
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Formulae &amp; Equations</span>
-          <span class="count">1 quiz</span>
+          <span class="count" data-one="quiz" data-many="quizzes">1 quiz</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="gcse">
         <a class="item-row" href="/quizzes/ionic-formulae">
           <span class="item-main">
             <span class="item-title">Ionic Formulae</span><span class="new-badge">New</span><br>
@@ -168,26 +169,26 @@
         <summary>
           <span class="arrow">&#9654;</span>
           <span>Amount of Substance</span>
-          <span class="count">2 quizzes</span>
+          <span class="count" data-one="quiz" data-many="quizzes">2 quizzes</span>
         </summary>
         <ul class="cat-list">
-      <li>
+      <li data-levels="gcse alevel">
         <a class="item-row" href="/quizzes/reacting-masses">
           <span class="item-main">
             <span class="item-title">Reacting Masses</span><span class="new-badge">New</span><br>
             <span class="item-desc">Work out the mass of one substance that reacts with, or is made from, a given mass of another. Answer step by step or give the final answer only.</span>
           </span>
-          <span class="level-tag">GCSE / A-Level</span>
+          <span class="level-tag">GCSE / A-level</span>
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li>
-      <li>
+      <li data-levels="gcse alevel">
         <a class="item-row" href="/quizzes/empirical-formulae">
           <span class="item-main">
             <span class="item-title">Empirical Formulae</span><span class="new-badge">New</span><br>
             <span class="item-desc">Work out the empirical formula of a compound from the percentage by mass of each element. Answer step by step or give the formula only.</span>
           </span>
-          <span class="level-tag">GCSE / A-Level</span>
+          <span class="level-tag">GCSE / A-level</span>
           <span class="open-hint">Open &rarr;</span>
         </a>
       </li></ul>
@@ -241,8 +242,8 @@
 </footer>
 
 <script src="/assets/js/home-bg.js?v=c5e865e9"></script>
-<script src="/assets/js/data.js?v=8e22f684"></script>
-<script src="/assets/js/render.js?v=dfdf9398"></script>
-<script src="/assets/js/app.js?v=84aeb32b"></script>
+<script src="/assets/js/data.js?v=204c5780"></script>
+<script src="/assets/js/render.js?v=ae6266c9"></script>
+<script src="/assets/js/app.js?v=0ca1bb15"></script>
 </body>
 </html>

@@ -16,6 +16,8 @@
   --accent: #d9735f;
   --gold: #e0a68a;
   --gold-dim: #b3826c;
+  --right: #5aa36a;
+  --wrong: #e0625a;
   --radius: 8px;
   --maxw: 860px;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -36,4 +38,6 @@
   --accent: #c85a44;
   --gold: #b97a55;
   --gold-dim: #a3714f;
+  --right: #2f8a4a;
+  --wrong: #c8443b;
 }

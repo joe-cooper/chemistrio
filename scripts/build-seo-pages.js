@@ -360,6 +360,9 @@ function pageFragment(id) {
     html = fillEmptyById(html, "featuredList", R.featuredHtml(simulations, R.simPath, NOW));
     html = fillEmptyById(html, "featuredQuizList", R.featuredHtml(quizzes, R.quizPath, NOW));
   }
+  if (id === "sims") html = fillEmptyById(html, "simLevelFilter", R.levelFilterHtml());
+  if (id === "quizzes") html = fillEmptyById(html, "quizLevelFilter", R.levelFilterHtml());
+  if (id === "resources") html = fillEmptyById(html, "resourceLevelFilter", R.levelFilterHtml());
   if (id === "sims") html = fillEmptyById(html, "simCategories", R.simCategoriesHtml(simulations, NOW, topicOrder));
   if (id === "quizzes") html = fillEmptyById(html, "quizCategories", R.quizCategoriesHtml(quizzes, NOW, topicOrder));
   if (id === "resources") html = fillEmptyById(html, "resourceCategories", R.resourceCategoriesHtml(resources));

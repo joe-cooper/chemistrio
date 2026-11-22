@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Periodic Table Explorer</title>
+<link rel="canonical" href="https://chemistr.io/sims/periodic-table-sim/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/sim.css">
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/elements.js"></script>
+<style>
+  :root{ --hatch:rgba(139,150,165,.22); }
+  :root[data-theme="light"]{ --hatch:rgba(95,107,122,.22); }
+
+  /* ---------- controls ---------- */
+  .controls{margin-bottom:14px;}
+  .ctl-row{align-items:center;}
+  .ctl-group{display:flex;flex-direction:column;gap:7px;}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;}
+  .chips .chip-toggle{font-size:11px;padding:6px 11px;}
+  .chip-toggle:disabled{opacity:.35;cursor:default;}
+  .search{
+    font-family:var(--font);font-size:13.5px;color:var(--text);background:var(--raised);
+    border:1px solid var(--border);border-radius:4px;padding:8px 10px;width:230px;max-width:100%;
+  }
+  .search:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .ctl-right{margin-left:auto;}
+  @media(max-width:720px){.ctl-right{margin-left:0;}}
+  .temp-row[hidden]{display:none;}
+  .ctl-row:has(+ .temp-row[hidden]){border-bottom:none;margin-bottom:0;padding-bottom:0;}
+  .temp-row .slider-row{flex:1 1 260px;}
+  .presets{display:flex;gap:5px;flex-wrap:wrap;}
+
+  /* ---------- the table ---------- */
+  .table-card{container-type:inline-size;padding:14px 14px 12px;margin-bottom:14px;}
+  .pt{
+    display:grid;
+    grid-template-columns:1.5em repeat(18,minmax(0,1fr));
+    grid-template-rows:auto repeat(7,auto) 10px auto auto;
+    gap:3px;
+  }
+  .gh,.ph{
+    font-family:var(--mono);font-size:clamp(8px,1cqi,11px);color:var(--muted-dim);
+    background:none;border:0;padding:2px 0;cursor:pointer;border-radius:3px;
+    transition:color .15s,background .15s;
+  }
+  .gh{align-self:end;}
+  .ph{display:flex;align-items:center;justify-content:center;}
+  .gh:hover,.ph:hover{color:var(--text);}
+  .gh.on,.ph.on{color:var(--gold);background:var(--raised);}
+  .gh:focus-visible,.ph:focus-visible{outline:2px solid var(--accent);}
+  .flabel{
+    grid-column:2 / 4;align-self:center;justify-self:end;padding-right:6px;
+    font-family:var(--mono);font-size:clamp(7px,.95cqi,10.5px);color:var(--muted-dim);white-space:nowrap;
+  }
+
+  .tile{
+    position:relative;aspect-ratio:1 / 1.08;min-width:0;border:0;border-radius:4px;padding:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:var(--font);cursor:pointer;
+    background-color:var(--raised);color:var(--text);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+    transition-property:background-color,color,transform,box-shadow,opacity;
+    transition-duration:.5s,.5s,.15s,.15s,.2s;
+    transition-delay:var(--d,0ms),var(--d,0ms),0s,0s,0s;
+  }
+  .pt:not(.ripple) .tile{--d:0ms !important;}
+  .tile .z{position:absolute;top:2px;left:4px;font-family:var(--mono);font-size:clamp(6px,.85cqi,9.5px);opacity:.72;}
+  .tile .sym{font-size:clamp(9px,2.05cqi,21px);font-weight:600;letter-spacing:-.01em;line-height:1;}
+  .tile .val{font-family:var(--mono);font-size:clamp(6px,.82cqi,9.5px);opacity:.85;margin-top:3px;display:none;line-height:1;}
+  .pt.show-values .tile .val{display:block;}
+  .tile.nodata{
+    background-color:var(--surface);color:var(--muted-dim);
+    background-image:repeating-linear-gradient(135deg,transparent 0 4px,var(--hatch) 4px 5px);
+  }
+  .tile.predicted{box-shadow:inset 0 0 0 1px var(--border);}
+  .tile:hover{transform:translateY(-1px) scale(1.05);z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.35);}
+  .tile:focus-visible{outline:2px solid var(--accent);outline-offset:1px;z-index:3;}
+  .tile.in-set::after{
+    content:"";position:absolute;left:25%;right:25%;bottom:2px;height:2px;border-radius:2px;
+    background:currentColor;opacity:.75;
+  }
+  .tile.sel{transform:scale(1.07);z-index:3;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text);}
+  .tile.peek{z-index:3;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold);}
+  .pt.dimming .tile:not(.hot){opacity:.22;}
+  .tile.faded{opacity:.18;}
+  @container (max-width:620px){
+    .tile .z,.tile .val{display:none !important;}
+    .tile{border-radius:3px;}
+    .pt{gap:2px;}
+  }
+
+  /* legend, inset into the gap above the d-block on wide screens */
+  .inset{grid-column:4 / 14;grid-row:2 / 5;align-self:center;padding:0 6px 0 10px;min-width:0;}
+  .legend-out{display:none;margin-top:12px;}
+  @container (max-width:760px){
+    .inset{display:none;}
+    .legend-out{display:block;}
+  }
+  .table-card.plotting .legend-out{display:block;}
+  .lg-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:7px;}
+  .lg-title{font-size:14px;font-weight:600;color:var(--text);}
+  .lg-title .unit{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:4px;}
+  .lg-read{font-family:var(--mono);font-size:12.5px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lg-read .nm{color:var(--muted);font-family:var(--font);margin-right:6px;}
+  .lg-bar{position:relative;height:12px;border-radius:3px;}
+  .lg-caret{
+    position:absolute;top:-4px;width:2px;height:20px;margin-left:-1px;border-radius:1px;
+    background:var(--text);box-shadow:0 0 0 1px var(--bg);transition:left .2s ease,opacity .2s;
+  }
+  .lg-ticks{position:relative;height:16px;margin-top:3px;font-family:var(--mono);font-size:10px;color:var(--muted);}
+  .lg-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap;}
+  .lg-ticks span.first{transform:none;}
+  .lg-ticks span.last{transform:translateX(-100%);}
+  .lg-foot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:11.5px;color:var(--muted);line-height:1.45;}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:5px;}
+  .sw.hatch{background-color:var(--surface);background-image:repeating-linear-gradient(135deg,transparent 0 3px,var(--hatch) 3px 4px);box-shadow:inset 0 0 0 1px var(--border);}
+  .swatches{display:flex;flex-wrap:wrap;gap:5px 6px;}
+  .swatch{
+    font-family:var(--font);font-size:11.5px;color:var(--muted);background:none;border:1px solid transparent;
+    border-radius:3px;padding:3px 6px 3px 4px;cursor:default;display:flex;align-items:center;white-space:nowrap;
+  }
+  .swatch:hover{color:var(--text);border-color:var(--border);}
+  .swatch .n{font-family:var(--mono);color:var(--muted-dim);margin-left:5px;}
+
+  /* ---------- detail + trend ---------- */
+  .stage{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:14px;align-items:start;}
+  @media(max-width:860px){.stage{grid-template-columns:1fr;}}
+
+  .el-head{display:flex;gap:14px;align-items:center;padding:2px 0 12px;border-bottom:1px solid var(--border-soft);}
+  .el-badge{
+    width:74px;height:80px;border-radius:6px;flex:none;position:relative;
+    display:flex;align-items:center;justify-content:center;
+    font-size:34px;font-weight:600;transition:background-color .4s,color .4s;
+  }
+  .el-badge .z{position:absolute;top:5px;left:7px;font-family:var(--mono);font-size:11px;opacity:.75;font-weight:500;}
+  .el-name{font-size:19px;color:var(--text);line-height:1.2;}
+  .el-sub{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.5;}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;margin-top:6px;font-weight:600;}
+
+  .cfg{font-family:var(--mono);font-size:14px;color:var(--text);padding:10px 0;border-bottom:1px solid var(--border-soft);word-break:break-word;}
+  .cfg sup{font-size:.72em;font-weight:600;line-height:0;position:relative;top:-.45em;vertical-align:baseline;}
+  .cfg .pred{font-family:var(--font);font-size:11.5px;color:var(--muted-dim);margin-left:6px;}
+
+  .props{margin-top:4px;}
+  .prow{
+    display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+    padding:6px 6px;margin:0 -6px;width:calc(100% + 12px);border:0;border-radius:4px;background:none;
+    font-family:var(--font);font-size:12.5px;color:var(--muted);text-align:left;cursor:pointer;
+    border-bottom:1px solid var(--border-soft);
+  }
+  .prow:hover{background:var(--raised);color:var(--text);}
+  .prow .v{font-family:var(--mono);color:var(--text);text-align:right;}
+  .prow.cur{color:var(--gold);}
+  .prow.cur .v{color:var(--gold);}
+  .prow.static{cursor:default;}
+  .prow.static:hover{background:none;color:var(--muted);}
+  .prow:focus-visible{outline:2px solid var(--accent);}
+  .prow sup,.lg-title sup,.chart-head sup{font-size:.75em;line-height:0;}
+
+  .ie-wrap{margin-top:14px;}
+  .ie-wrap svg{display:block;width:100%;height:auto;}
+  .ie-read{font-family:var(--mono);font-size:12px;color:var(--muted);min-height:1.5em;margin-top:4px;}
+  .ie-read b{color:var(--gold);font-weight:500;}
+  .ie-none{font-size:12px;color:var(--muted-dim);margin-top:12px;}
+  .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+  .links a{font-size:12px;color:var(--gold);text-decoration:none;border:1px solid var(--border);border-radius:4px;padding:6px 10px;}
+  .links a:hover{border-color:var(--gold-dim);}
+
+  .chart-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+  .chart-title{font-size:14px;font-weight:600;color:var(--text);}
+  .chart-title .unit{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:4px;}
+  .chart-wrap{position:relative;}
+  .chart-wrap svg{display:block;width:100%;user-select:none;touch-action:pan-y;}
+  .grid-line{stroke:var(--border-soft);stroke-width:1;}
+  .axis-text{fill:var(--muted);font-family:var(--mono);font-size:10px;}
+  .x-text{fill:var(--muted);font-family:var(--font);font-size:10.5px;font-weight:600;}
+  .x-text.none{fill:var(--muted-dim);font-weight:400;}
+  .x-text.sel{fill:var(--text);}
+  .trend-line{fill:none;stroke:var(--muted-dim);stroke-width:1.5;stroke-linejoin:round;}
+  .band{fill:var(--raised);opacity:.55;}
+  .band-text{fill:var(--muted-dim);font-family:var(--mono);font-size:9.5px;}
+  .tip-bg{fill:var(--bg);stroke:var(--border);}
+  .tip-text{fill:var(--text);font-family:var(--mono);font-size:11px;}
+  .chart-note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;}
+
+  /* ---------- table card toolbar ---------- */
+  .tc-bar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px;}
+  .tc-bar .xsel{display:flex;align-items:center;gap:8px;}
+  .tc-bar .xsel[hidden]{display:none;}
+  .tc-bar select{font-size:12.5px;padding:6px 8px;}
+  .tc-bar .grow{flex:1;}
+  .tc-hint{font-size:11.5px;color:var(--muted-dim);}
+
+  /* ---------- graph view ----------
+     The tiles leave the grid and become the points of a chart. Invisible
+     slots keep the grid's shape, so the tiles have somewhere to return to
+     and the card keeps its height. */
+  .pt{position:relative;align-content:start;}
+  .slot{aspect-ratio:1 / 1.08;visibility:hidden;pointer-events:none;}
+  .gh,.ph,.flabel,.inset{transition:opacity .3s;}
+  .pt.plot{min-height:360px;}
+  .pt.plot .gh,.pt.plot .ph,.pt.plot .flabel,.pt.plot .inset{opacity:0;visibility:hidden;}
+  .pt.plot .tile{position:absolute;grid-column:auto !important;grid-row:auto !important;aspect-ratio:auto;border-radius:3px;}
+  .pt.plot .tile .z,.pt.plot .tile .val{display:none !important;}
+  .pt.plot .tile .sym{font-size:calc(var(--s, 20px) * .5);}
+  .pt.plot .tile.mini .sym{opacity:0;}
+  .pt.plot .tile:hover{transform:scale(1.5);}
+  .pt.plot .tile.sel{transform:scale(1.35);}
+  .pt.morph .tile{
+    overflow:hidden;
+    transition-property:left,top,width,height,background-color,color;
+    transition-duration:.7s,.7s,.7s,.7s,.5s,.5s;
+    transition-timing-function:cubic-bezier(.65,0,.25,1);
+    transition-delay:var(--md,0ms),var(--md,0ms),var(--md,0ms),var(--md,0ms),0s,0s;
+  }
+  .pt.morph .tile .sym{transition:opacity .3s;}
+  .plot-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .4s;}
+  .pt.plot .plot-svg{opacity:1;}
+  .pt.plot.morph .plot-svg{transition-delay:.35s;}
+  .pt.leaving .plot-svg{opacity:0;transition-delay:0s;}
+  .plot-line{fill:none;stroke:var(--muted-dim);stroke-width:1.2;stroke-linejoin:round;opacity:.7;}
+  .axis-title{fill:var(--muted);font-family:var(--font);font-size:11.5px;}
+  .plot-tip{
+    position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-100%);
+    background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:3px 8px;
+    font-family:var(--mono);font-size:11.5px;color:var(--text);white-space:nowrap;
+  }
+  .plot-tip[hidden]{display:none;}
+  .plot-tip b{font-family:var(--font);font-weight:600;margin-right:6px;}
+  .plot-tip sup{font-size:.75em;line-height:0;}
+
+  /* ---------- key features ---------- */
+  .ann{
+    position:absolute;top:-6px;right:-6px;z-index:4;display:none;
+    width:16px;height:16px;border-radius:50%;background:var(--gold);color:#14171c;
+    font:700 10px/16px var(--mono);text-align:center;box-shadow:0 0 0 2px var(--bg);
+  }
+  .pt.notes .tile[data-ann] .ann{display:block;}
+  @container (max-width:620px){
+    .ann{width:12px;height:12px;top:-4px;right:-4px;font-size:8px;line-height:12px;box-shadow:0 0 0 1.5px var(--bg);}
+  }
+  .pt.notes .tile[data-ann]{overflow:visible;}
+  .ann-list{display:none;margin-top:12px;border-top:1px solid var(--border-soft);padding-top:10px;}
+  .ann-list.on{display:block;}
+  .ann-item{display:flex;gap:10px;padding:7px 8px;margin:0 -8px;border-radius:4px;font-size:12.5px;line-height:1.55;color:var(--muted);}
+  .ann-item:hover{background:var(--raised);color:var(--text);}
+  .ann-item .n{flex:none;width:18px;height:18px;border-radius:50%;background:var(--gold);color:#14171c;font:700 10.5px/18px var(--mono);text-align:center;margin-top:1px;}
+  .ann-item a{color:var(--gold);text-decoration:none;white-space:nowrap;}
+  .ann-item a:hover{text-decoration:underline;}
+  .ann-empty{font-size:12.5px;color:var(--muted-dim);}
+
+  /* ---------- compare tray ---------- */
+  .tray{margin-bottom:14px;}
+  .tray[hidden]{display:none;}
+  .tray-scroll{overflow-x:auto;}
+  .cmp{display:grid;gap:0 14px;}
+  .cmp-h{display:flex;align-items:center;gap:9px;padding-bottom:10px;border-bottom:1px solid var(--border-soft);min-width:0;}
+  .cmp-badge{
+    width:38px;height:40px;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:17px;font-weight:600;border:0;cursor:pointer;font-family:var(--font);
+  }
+  .cmp-nm{font-size:13.5px;color:var(--text);line-height:1.25;}
+  .cmp-x{font-size:11px;color:var(--muted-dim);background:none;border:0;padding:0;cursor:pointer;font-family:var(--font);text-decoration:underline;}
+  .cmp-x:hover{color:var(--text);}
+  .cmp-l{
+    font-size:12px;color:var(--muted);padding:7px 0;border-bottom:1px solid var(--border-soft);
+    background:none;border-left:0;border-right:0;border-top:0;text-align:left;font-family:var(--font);cursor:pointer;
+  }
+  .cmp-l:hover{color:var(--text);}
+  .cmp-l.cur{color:var(--gold);}
+  .cmp-l.static{cursor:default;}
+  .cmp-c{padding:7px 0 6px;border-bottom:1px solid var(--border-soft);min-width:0;}
+  .cmp-v{font-family:var(--mono);font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cmp-v.none{color:var(--muted-dim);}
+  .cmp-v sup,.cmp-l sup{font-size:.75em;line-height:0;}
+  .cmp-bar{height:4px;border-radius:2px;margin-top:5px;background:var(--border-soft);overflow:hidden;}
+  .cmp-bar span{display:block;height:100%;border-radius:2px;transition:width .4s ease;}
+  .tray-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:11.5px;color:var(--muted-dim);}
+  .tile.pinned::before{
+    content:"";position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;
+    background:currentColor;opacity:.9;
+  }
+  .pt.plot .tile.pinned::before{top:1px;right:1px;width:4px;height:4px;}
+  .pt.plot .tile.mini.pinned::before,.pt.plot .tile.in-set::after{display:none;}
+  .pt.plot .tile.mini.pinned{box-shadow:0 0 0 1.5px var(--text);}
+  .pin-row{margin-top:8px;}
+
+  @media (prefers-reduced-motion: reduce){
+    .tile,.el-badge,.lg-caret,.plot-svg,.cmp-bar span{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="controls">
+    <div class="ctl-row">
+      <div class="ctl-group">
+        <span class="ctl-label">Colour tiles by</span>
+        <div class="chips" id="lensChips" role="group" aria-label="Colour tiles by">
+          <button class="chip-toggle" data-lens="property">Property</button>
+          <button class="chip-toggle" data-lens="category">Category</button>
+          <button class="chip-toggle" data-lens="block">Block</button>
+          <button class="chip-toggle" data-lens="state">State</button>
+        </div>
+      </div>
+      <div class="select-block">
+        <label class="ctl-label" for="propSel">Property</label>
+        <select id="propSel"></select>
+      </div>
+      <div class="ctl-group">
+        <span class="ctl-label">Scale</span>
+        <div class="chips" id="scaleChips" role="group" aria-label="Scale">
+          <button class="chip-toggle" data-scale="lin">Linear</button>
+          <button class="chip-toggle" data-scale="log">Log</button>
+        </div>
+      </div>
+      <div class="ctl-group">
+        <span class="ctl-label">Temperature</span>
+        <div class="chips" id="unitChips" role="group" aria-label="Temperature units">
+          <button class="chip-toggle" data-unit="C">&deg;C</button>
+          <button class="chip-toggle" data-unit="K">K</button>
+        </div>
+      </div>
+      <div class="ctl-group">
+        <span class="ctl-label">Values</span>
+        <div class="chips"><button class="chip-toggle" id="valuesBtn" aria-pressed="false">Show on tiles</button></div>
+      </div>
+      <div class="ctl-group ctl-right">
+        <label class="ctl-label" for="search">Find an element</label>
+        <input class="search" id="search" type="search" placeholder="Fe, iron or 26" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="ctl-row temp-row" id="tempRow" hidden>
+      <div class="slider-row">
+        <div class="slider-head"><label class="ctl-label" for="tempSlider">Temperature, at 1 atm</label><span class="val" id="tempVal"></span></div>
+        <input type="range" id="tempSlider" min="0" max="1000" step="1">
+      </div>
+      <div class="presets" id="tempPresets">
+        <button class="btn btn-ghost btn-step" data-t="77">77 K, liquid N<sub>2</sub></button>
+        <button class="btn btn-ghost btn-step" data-t="298">Room temperature</button>
+        <button class="btn btn-ghost btn-step" data-t="1000">1000 K</button>
+        <button class="btn btn-ghost btn-step" data-t="3000">3000 K</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card table-card" id="tableCard">
+    <div class="tc-bar">
+      <div class="chips" id="viewChips" role="group" aria-label="View">
+        <button class="chip-toggle" data-view="table">Table</button>
+        <button class="chip-toggle" data-view="plot">Graph</button>
+      </div>
+      <div class="xsel" id="xWrap" hidden>
+        <label class="ctl-label" for="xSel">Plotted against</label>
+        <select id="xSel"></select>
+      </div>
+      <span class="grow"></span>
+      <button class="chip-toggle" id="notesBtn" aria-pressed="false">Key features</button>
+    </div>
+    <div class="pt" id="pt" role="group" aria-label="Periodic table"></div>
+    <div class="legend-out" id="legendOut"></div>
+    <div class="ann-list" id="annList"></div>
+  </div>
+
+  <div class="card tray" id="tray" hidden></div>
+
+  <div class="stage">
+    <div class="card" id="detail"></div>
+    <div class="card">
+      <div class="chart-head">
+        <span class="chart-title" id="chartTitle"></span>
+        <div class="chips" id="trendChips" role="group" aria-label="Plot">
+          <button class="chip-toggle" data-trend="period">Period</button>
+          <button class="chip-toggle" data-trend="group">Group</button>
+        </div>
+      </div>
+      <div class="chart-wrap" id="chartWrap"><svg id="chart" aria-label="Trend chart"></svg></div>
+      <div class="chart-note" id="chartNote"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const E = ELEMENTS;
+  const byZ = z => E[z - 1];
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  // ---------- formatting ----------
+  const MINUS = "−";
+  const sign = s => String(s).replace(/^-/, MINUS);
+  const fmtInt = v => sign(Math.round(v));
+  const fmtSig = (v, n) => {
+    if (v === 0) return "0";
+    const a = Math.abs(v);
+    if (a >= 1000) return sign(Math.round(v).toLocaleString("en-GB"));
+    if (a < 0.01) return sign(String(+v.toPrecision(n)));
+    return sign(+v.toPrecision(n));
+  };
+  const supCfg = cfg => cfg.replace(/(\d[spdf])(\d+)/g, "$1<sup>$2</sup>");
+  const ordinal = n => { const s = ["th","st","nd","rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+
+  let unit = "C";
+  const tDisp = k => unit === "C" ? k - 273.15 : k;
+  const tUnit = () => unit === "C" ? "&deg;C" : "K";
+  const tFmt = k => fmtInt(tDisp(k));
+
+  // ---------- properties ----------
+  // get() returns the value in display units, or null.
+  const PROPS = {
+    ie1: {
+      label: "First ionisation energy", unit: () => "kJ mol<sup>&minus;1</sup>",
+      get: e => e.ie1, fmt: fmtInt, logOk: true,
+      about: "Energy needed to remove one electron from each atom in a mole of gaseous atoms. NIST Atomic Spectra Database."
+    },
+    en: {
+      label: "Electronegativity", unit: () => "Pauling scale",
+      get: e => e.en, fmt: v => v.toFixed(2), logOk: true,
+      about: "Pauling scale. Most noble gases have no value: they form too few compounds to measure one from. PubChem."
+    },
+    radius: {
+      label: "Covalent radius", unit: () => "pm",
+      get: e => e.radius, fmt: fmtInt, logOk: true,
+      about: "From measured single-bond lengths (Cordero et al., 2008). Metallic and van der Waals radii are larger, so only compare values from the same table."
+    },
+    ea: {
+      label: "First electron affinity", unit: () => "kJ mol<sup>&minus;1</sup>",
+      get: e => e.ea, fmt: fmtInt, logOk: false, invert: true,
+      about: "Enthalpy change when each atom in a mole of gaseous atoms gains one electron, so more exothermic is brighter. Hatched where the anion is not stable, as for N, Mg and the noble gases, or no value is listed. PubChem, with Ca, Sr, Ba and At from more recent measurements."
+    },
+    mp: {
+      label: "Melting point", unit: tUnit, temp: true,
+      get: e => (e.subl ?? e.mp) == null ? null : tDisp(e.subl ?? e.mp), fmt: fmtInt, logOk: false,
+      about: "At 1 atm. Carbon and arsenic sublime instead, so their sublimation points are used. Helium never freezes at 1 atm. PubChem."
+    },
+    bp: {
+      label: "Boiling point", unit: tUnit, temp: true,
+      get: e => (e.subl ?? e.bp) == null ? null : tDisp(e.subl ?? e.bp), fmt: fmtInt, logOk: false,
+      about: "At 1 atm. Carbon and arsenic sublime, so their sublimation points are used. PubChem."
+    },
+    density: {
+      label: "Density", unit: () => "g cm<sup>&minus;3</sup>",
+      get: e => e.density, fmt: v => fmtSig(v, 3), logOk: true, logDefault: true,
+      about: "Solids and liquids near room temperature; gases at 0 &deg;C and 1 atm, which is why they sit a thousand times lower. Shown on a log scale by default. PubChem."
+    },
+    mass: {
+      label: "Relative atomic mass", unit: () => "",
+      get: e => e.mass[0] === "[" ? +e.mass.slice(1, -1) : +e.mass,
+      fmt: v => fmtSig(v, 5), logOk: true,
+      about: "Standard atomic weight. Values in square brackets are the mass number of a long-lived isotope, for elements with no stable one. CIAAW abridged values."
+    }
+  };
+  const PROP_ORDER = ["ie1", "en", "radius", "ea", "mp", "bp", "density", "mass"];
+
+  // ---------- key features ----------
+  // The points on each property that exams ask about. at: the tile that
+  // carries the numbered marker; zs: the tiles lit when the note is hovered.
+  // Values are read from the dataset so the text can't drift from the tiles.
+  const Z = Object.fromEntries(ELEMENTS.map(e => [e.sym, e.z]));
+  const val = (sym, k) => PROPS[k].fmt(PROPS[k].get(ELEMENTS[Z[sym] - 1]));
+  const temp = (sym, k) => `${tFmt(ELEMENTS[Z[sym] - 1][k])} ${tUnit()}`;
+  const LINK = {
+    struct: ["/sims/electronic-structure-sim", "Electronic structure"],
+    config: ["/sims/electron-config-sim", "Electron configuration"],
+    giant: ["/sims/giant-structures-sim", "Giant structures"],
+    g17: ["/sims/group-1-7-sim", "Group 1 and Group 7"]
+  };
+  const ANN = {
+    ie1: [
+      { at: "Na", zs: ["He", "Li", "Ne", "Na", "Ar", "K", "Kr", "Rb", "Xe", "Cs"], link: LINK.struct,
+        text: () => "Each period starts with a sharp drop, from a noble gas to an alkali metal. The alkali metal's outer electron is in a new shell, further from the nucleus and shielded by every electron inside it." },
+      { at: "B", zs: ["Be", "B", "Mg", "Al"], link: LINK.config,
+        text: () => `Boron (${val("B", "ie1")}) is lower than beryllium (${val("Be", "ie1")}), and aluminium lower than magnesium. The electron removed is now in a p orbital, which is higher in energy than the s orbital and partly shielded by the s electrons.` },
+      { at: "O", zs: ["N", "O", "P", "S"], link: LINK.config,
+        text: () => `Oxygen (${val("O", "ie1")}) is lower than nitrogen (${val("N", "ie1")}), and sulfur lower than phosphorus. Oxygen's fourth 2p electron has to share an orbital with another electron, and the repulsion between the pair makes one of them easier to remove.` },
+      { at: "Ga", zs: ["Al", "Ga"],
+        text: () => `We might expect gallium to be lower than aluminium, since its outer electron is a shell further out. It is not: ${val("Ga", "ie1")} against ${val("Al", "ie1")}. The ten 3d electrons added between them shield the outer electron poorly, so it feels more of the extra nuclear charge.` }
+    ],
+    en: [
+      { at: "F", zs: ["F"],
+        text: () => "Fluorine is the most electronegative element. Electronegativity rises across a period and falls down a group, so the highest values are at the top right of the table." },
+      { at: "Ga", zs: ["Al", "Ga"],
+        text: () => `Gallium (${val("Ga", "en")}) is more electronegative than aluminium (${val("Al", "en")}), against the trend down the group. As with its ionisation energy, the 3d electrons in between shield poorly.` },
+      { at: "Kr", zs: ["He", "Ne", "Ar", "Kr", "Xe"],
+        text: () => "Helium, neon and argon have no value, because they form no stable compounds to measure one from. Krypton and xenon do form compounds, with fluorine and oxygen, so they have values." }
+    ],
+    radius: [
+      { at: "Cs", zs: ["Li", "Na", "K", "Rb", "Cs"], link: LINK.g17,
+        text: () => "Radius increases down a group, because each element has one more shell of electrons. Across a period it decreases: the nuclear charge rises, but the electrons go into the same shell." },
+      { at: "Ga", zs: ["Al", "Ga"],
+        text: () => `Gallium (${val("Ga", "radius")} pm) is barely larger than aluminium (${val("Al", "radius")} pm), although it has an extra shell. This is the same poor shielding by the 3d electrons that raises gallium's ionisation energy.` },
+      { at: "Hf", zs: ["Zr", "Hf"],
+        text: () => "Hafnium is the same size as zirconium above it. Between them come the fourteen lanthanides, whose 4f electrons shield poorly, so the size gained from the extra shell is cancelled. This is the lanthanide contraction." }
+    ],
+    ea: [
+      { at: "Cl", zs: ["O", "F", "S", "Cl"],
+        text: () => `Chlorine's electron affinity (${val("Cl", "ea")}) is more exothermic than fluorine's (${val("F", "ea")}), and sulfur's more than oxygen's. Fluorine and oxygen are so small that the incoming electron is crowded close to the electrons already in the second shell, and the repulsion cancels part of the extra attraction.` },
+      { at: "N", zs: ["Be", "N", "Mg"], link: LINK.config,
+        text: () => "Some atoms form no stable anion in the gas phase at all. In beryllium and magnesium the extra electron would have to go into a higher-energy p orbital; in nitrogen it would have to pair up in the half-filled 2p subshell." },
+      { at: "Ne", zs: ["He", "Ne", "Ar", "Kr", "Xe", "Rn"],
+        text: () => "The noble gases have no stable anion either. An extra electron would have to start a new shell." }
+    ],
+    mp: [
+      { at: "Si", zs: ["Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar"], link: LINK.giant,
+        text: () => "Across period 3 the melting point rises to a peak at silicon, then falls sharply at phosphorus. Sodium, magnesium and aluminium are metals and silicon is a giant covalent structure; phosphorus, sulfur, chlorine and argon are small molecules or single atoms, held together only by weak forces." },
+      { at: "Ga", zs: ["Al", "Ga", "In"],
+        text: () => `Gallium melts at ${temp("Ga", "mp")}, far below aluminium (${temp("Al", "mp")}). Solid gallium has an unusual structure in which the atoms are paired, and it takes much less energy to break down than a typical metal.` },
+      { at: "C", zs: ["C", "W"],
+        text: () => `Carbon has the highest value here, but it does not melt at 1 atm: graphite sublimes, at about ${temp("C", "subl")}. Of the elements that do melt, tungsten has the highest melting point, ${temp("W", "mp")}.` }
+    ],
+    bp: [
+      { at: "Rn", zs: ["He", "Ne", "Ar", "Kr", "Xe", "Rn"],
+        text: () => "Boiling points rise down group 18. Bigger atoms have more electrons, so the induced dipole-dipole (London) forces between them are stronger." },
+      { at: "Br", zs: ["F", "Cl", "Br", "I"], link: LINK.g17,
+        text: () => "The halogens follow the same pattern for the same reason. At room temperature fluorine and chlorine are gases, bromine is a liquid and iodine a solid." }
+    ],
+    density: [
+      { at: "Os", zs: ["Os", "Ir"],
+        text: () => `Osmium (${val("Os", "density")} g cm⁻³) is the densest element, just ahead of iridium. Their atoms are heavy, and the lanthanide contraction makes them small, so a lot of mass is packed into a small volume.` },
+      { at: "K", zs: ["Li", "Na", "K"], link: LINK.g17,
+        text: () => "Potassium is less dense than sodium, an exception to the rise down group 1. Lithium, sodium and potassium all float on water." },
+      { at: "Ne", zs: () => E.filter(e => stateAt(e, 298) === "gas").map(e => e.sym),
+        text: () => "The gases are about a thousand times less dense than the solids and liquids. That is why this property is shown on a log scale." }
+    ],
+    mass: [
+      { at: "K", zs: ["Ar", "K", "Co", "Ni", "Te", "I"],
+        text: () => `Argon (${val("Ar", "mass")}) has a higher relative atomic mass than potassium (${val("K", "mass")}), but comes before it. Cobalt and nickel, and tellurium and iodine, are the same. Mendeleev ordered the elements by mass, but put tellurium before iodine so that iodine sat with the other halogens. Ordering by atomic number, as the modern table does, gives the right order with no swaps.` }
+    ]
+  };
+  const annZs = a => (typeof a.zs === "function" ? a.zs() : a.zs).map(s => Z[s]);
+
+  const CATS = [
+    ["alkali", "Alkali metal", "#e07a5f"],
+    ["alkaline-earth", "Alkaline earth metal", "#e9b872"],
+    ["transition", "Transition metal", "#6f8fc8"],
+    ["post-transition", "Post-transition metal", "#79a9a3"],
+    ["metalloid", "Metalloid", "#a993d6"],
+    ["nonmetal", "Non-metal", "#6fb377"],
+    ["halogen", "Halogen", "#d4c255"],
+    ["noble", "Noble gas", "#63b7dd"],
+    ["lanthanide", "Lanthanide", "#d48ab3"],
+    ["actinide", "Actinide", "#b4776f"]
+  ];
+  const CAT = Object.fromEntries(CATS.map(([k, l, c]) => [k, { label: l, color: c }]));
+  const BLOCKS = [["s", "s-block", "#e07a5f"], ["p", "p-block", "#e9b872"], ["d", "d-block", "#6f8fc8"], ["f", "f-block", "#a993d6"]];
+  const BLOCK = Object.fromEntries(BLOCKS.map(([k, l, c]) => [k, { label: l, color: c }]));
+  const STATES = [["solid", "Solid", "#7d8ea8"], ["liquid", "Liquid", "#4f9be0"], ["gas", "Gas", "#e9b872"]];
+  const STATE = Object.fromEntries(STATES.map(([k, l, c]) => [k, { label: l, color: c }]));
+  const SHELL_COLORS = ["#e07a5f", "#e9b872", "#6f8fc8", "#6fb377"];
+
+  // ---------- colour scale ----------
+  // Inferno, trimmed at both ends so the darkest tiles still separate
+  // from the page background and the lightest stay off pure white.
+  const INFERNO = ["#000004","#160b39","#420a68","#6a176e","#932667","#bc3754","#dd513a","#f37819","#fca50a","#f6d746","#fcffa4"]
+    .map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  function inferno(t){
+    const x = (0.14 + 0.82 * Math.min(1, Math.max(0, t))) * (INFERNO.length - 1);
+    const i = Math.min(INFERNO.length - 2, Math.floor(x)), f = x - i;
+    const a = INFERNO[i], b = INFERNO[i + 1];
+    return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`;
+  }
+  function textOn(rgb){
+    const m = rgb.match(/\d+/g).map(Number);
+    const lin = m.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+    const L = .2126 * lin[0] + .7152 * lin[1] + .0722 * lin[2];
+    return L > .32 ? "#14171c" : "#ffffff";
+  }
+  const hexRgb = h => `rgb(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(",")})`;
+
+  function makeScale(key, log){
+    const p = PROPS[key];
+    const vals = E.map(p.get).filter(v => v != null);
+    const min = Math.min(...vals), max = Math.max(...vals);
+    const f = log ? Math.log10 : (v => v);
+    const a = f(min), b = f(max);
+    const t = v => { const r = (f(v) - a) / (b - a || 1); return p.invert ? 1 - r : r; };
+    return { min, max, log, t, color: v => inferno(t(v)) };
+  }
+
+  function niceTicks(min, max, n){
+    const span = max - min || 1;
+    const step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
+    const out = [];
+    for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(+v.toPrecision(10));
+    return out;
+  }
+  function logTicks(min, max){
+    const out = [];
+    for (let e = Math.floor(Math.log10(min)); e <= Math.ceil(Math.log10(max)); e++){
+      for (const m of [1, 2, 5]){
+        const v = m * Math.pow(10, e);
+        if (v >= min * 0.999 && v <= max * 1.001) out.push(v);
+      }
+    }
+    if (out.length > 7) return out.filter(v => Math.abs(Math.log10(v) % 1) < 1e-9);
+    return out;
+  }
+
+  // ---------- state of matter ----------
+  function stateAt(e, T){
+    if (e.subl != null) return T < e.subl ? "solid" : "gas";
+    if (e.z === 2) return e.bp != null && T >= e.bp ? "gas" : "liquid";
+    if (e.mp == null) return null;
+    if (T < e.mp) return "solid";
+    if (e.bp == null) return null;
+    return T < e.bp ? "liquid" : "gas";
+  }
+  // Squared mapping, so the low-temperature end (where the gases live)
+  // gets most of the slider's travel.
+  const T_MAX = 6000;
+  const sliderToT = s => Math.round(T_MAX * Math.pow(s / 1000, 2));
+  const tToSlider = T => Math.round(1000 * Math.sqrt(T / T_MAX));
+
+  // ---------- state ----------
+  const S = {
+    lens: "property", prop: "ie1", log: false, values: false,
+    sel: 26, trend: "period", T: 298, query: "",
+    view: "table", x: "z", notes: false, cmp: []
+  };
+  const CMP_MAX = 4;
+  let hoverZ = null, hoverSet = null, scale = null, rippleTimer = 0;
+
+  // ---------- grid position ----------
+  function cell(e){
+    if (e.group != null) return { r: e.period - 1, c: e.group - 1 };
+    return { r: e.period + 1, c: e.fcol + 2 };
+  }
+  const CELL = new Map(E.map(e => { const p = cell(e); return [p.r + "," + p.c, e.z]; }));
+
+  // ---------- build the table once ----------
+  const pt = document.getElementById("pt");
+  const tiles = [], slots = [];
+  const ghs = [], phs = [];
+  let insetEl, legendOut = document.getElementById("legendOut");
+  const plotSvg = document.createElementNS(SVGNS, "svg");
+  plotSvg.setAttribute("class", "plot-svg");
+  plotSvg.setAttribute("aria-hidden", "true");
+  const plotTip = document.createElement("div");
+  plotTip.className = "plot-tip"; plotTip.hidden = true;
+
+  (function build(){
+    pt.appendChild(plotSvg);
+    for (let g = 1; g <= 18; g++){
+      const b = document.createElement("button");
+      b.className = "gh"; b.textContent = g;
+      b.style.gridColumn = g + 1; b.style.gridRow = 1;
+      b.setAttribute("aria-label", "Plot group " + g);
+      b.addEventListener("click", () => setTrendGroup(g));
+      pt.appendChild(b); ghs[g] = b;
+    }
+    for (let p = 1; p <= 7; p++){
+      const b = document.createElement("button");
+      b.className = "ph"; b.textContent = p;
+      b.style.gridColumn = 1; b.style.gridRow = p + 1;
+      b.setAttribute("aria-label", "Plot period " + p);
+      b.addEventListener("click", () => setTrendPeriod(p));
+      pt.appendChild(b); phs[p] = b;
+    }
+    [["57&ndash;70", 10], ["89&ndash;102", 11]].forEach(([t, row]) => {
+      const d = document.createElement("div");
+      d.className = "flabel"; d.innerHTML = t; d.style.gridRow = row;
+      pt.appendChild(d);
+    });
+    insetEl = document.createElement("div");
+    insetEl.className = "inset";
+    pt.appendChild(insetEl);
+
+    for (const e of E){
+      const col = e.group != null ? e.group + 1 : e.fcol + 4;
+      const row = e.group != null ? e.period + 1 : e.period + 4;
+      const s = document.createElement("span");
+      s.className = "slot"; s.setAttribute("aria-hidden", "true");
+      s.style.gridColumn = col; s.style.gridRow = row;
+      pt.appendChild(s);
+      slots[e.z] = s;
+
+      const b = document.createElement("button");
+      b.className = "tile";
+      b.dataset.z = e.z;
+      b.tabIndex = -1;
+      b.innerHTML = `<span class="z">${e.z}</span><span class="sym">${e.sym}</span><span class="val"></span><span class="ann" aria-hidden="true"></span>`;
+      b.style.gridColumn = col; b.style.gridRow = row;
+      if (e.predicted) b.classList.add("predicted");
+      // Diagonal ripple when the colouring changes; a left-to-right sweep
+      // by atomic number when the tiles move between table and graph.
+      b.style.setProperty("--d", (((e.group ?? e.fcol + 3) + e.period) * 13) + "ms");
+      b.style.setProperty("--md", Math.round(e.z * 3.2) + "ms");
+      b.addEventListener("click", ev => { if (ev.shiftKey) togglePin(e.z); else select(e.z); });
+      b.addEventListener("pointerenter", () => { hoverZ = e.z; onHover(); });
+      b.addEventListener("pointerleave", () => { if (hoverZ === e.z){ hoverZ = null; onHover(); } });
+      b.addEventListener("focus", () => { if (S.sel !== e.z) select(e.z); });
+      b.addEventListener("keydown", ev => onTileKey(ev, e));
+      pt.appendChild(b);
+      tiles[e.z] = b;
+    }
+    pt.appendChild(plotTip);
+  })();
+
+  function onTileKey(ev, e){
+    const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[ev.key];
+    if (!d) return;
+    ev.preventDefault();
+    // On the graph, left/right and up/down both step by atomic number.
+    if (S.view === "plot"){
+      const z = Math.min(E.length, Math.max(1, e.z + (d[1] || d[0])));
+      select(z); tiles[z].focus(); return;
+    }
+    let { r, c } = cell(e);
+    if (d[1]){
+      for (c += d[1]; c >= 0 && c < 18; c += d[1]){
+        const z = CELL.get(r + "," + c);
+        if (z){ select(z); tiles[z].focus(); return; }
+      }
+    } else {
+      for (r += d[0]; r >= 0 && r <= 8; r += d[0]){
+        const z = CELL.get(r + "," + c);
+        if (z){ select(z); tiles[z].focus(); return; }
+      }
+    }
+  }
+
+  // ---------- colouring ----------
+  function tileFill(e){
+    if (S.lens === "category") return hexRgb(CAT[e.cat].color);
+    if (S.lens === "block") return hexRgb(BLOCK[e.block].color);
+    if (S.lens === "state"){ const s = stateAt(e, S.T); return s ? hexRgb(STATE[s].color) : null; }
+    const v = PROPS[S.prop].get(e);
+    return v == null ? null : scale.color(v);
+  }
+
+  function valueText(e, key){
+    const p = PROPS[key || S.prop], v = p.get(e);
+    return v == null ? "" : p.fmt(v);
+  }
+
+  // What to say when an element has no value for a property.
+  function noValue(e, key){
+    return (key || S.prop) === "ea" && e.eaUnbound ? "anion not stable" : "no value";
+  }
+
+  // A value with its unit, as the detail card and the compare tray show it.
+  function rowValue(e, k){
+    const p = PROPS[k];
+    if (p.temp && e.subl != null) return `${tFmt(e.subl)} ${tUnit()}, sublimes`;
+    const u = p.unit(), vt = valueText(e, k);
+    if (vt) return vt + (u && u !== "Pauling scale" ? " " + u : "");
+    return k === "ea" && e.eaUnbound ? noValue(e, k) : "&ndash;";
+  }
+
+  function renderTiles(){
+    const p = PROPS[S.prop];
+    pt.classList.toggle("show-values", S.values);
+    for (const e of E){
+      const b = tiles[e.z];
+      const fill = tileFill(e);
+      b.classList.toggle("nodata", fill == null);
+      b.style.backgroundColor = fill || "";
+      b.style.color = fill ? textOn(fill) : "";
+      const vt = valueText(e);
+      b.querySelector(".val").textContent = vt;
+      const extra = S.lens === "state" ? (stateAt(e, S.T) || "state not known")
+        : S.lens === "category" ? CAT[e.cat].label
+        : S.lens === "block" ? BLOCK[e.block].label : "";
+      b.setAttribute("aria-label", `${e.name}, ${e.z}. ${p.label}: ${vt || noValue(e)}${extra ? ". " + extra : ""}`);
+      b.classList.toggle("sel", e.z === S.sel);
+      b.classList.toggle("pinned", S.cmp.includes(e.z));
+      b.tabIndex = e.z === S.sel ? 0 : -1;
+    }
+    markSearch();
+    markTrendSet();
+    markNotes();
+  }
+
+  // ---------- key features ----------
+  const annList = document.getElementById("annList");
+  let annHot = null;
+  function markNotes(){
+    const list = ANN[S.prop] || [];
+    const at = new Map(list.map((a, i) => [Z[a.at], i + 1]));
+    pt.classList.toggle("notes", S.notes);
+    for (const e of E){
+      const b = tiles[e.z], n = at.get(e.z);
+      if (n){ b.dataset.ann = n; b.querySelector(".ann").textContent = n; }
+      else delete b.dataset.ann;
+    }
+  }
+  function renderNotes(){
+    annList.classList.toggle("on", S.notes);
+    if (!S.notes){ annList.innerHTML = ""; return; }
+    const list = ANN[S.prop] || [];
+    annList.innerHTML = `<div class="card-label"><span>Key features: ${PROPS[S.prop].label.toLowerCase()}</span></div>` +
+      (list.length ? list.map((a, i) => `<div class="ann-item" data-i="${i}"><span class="n">${i + 1}</span><span>${a.text()}${a.link ? ` <a href="${a.link[0]}" target="_top">${a.link[1]}</a>` : ""}</span></div>`).join("")
+        : `<div class="ann-empty">No notes for this property.</div>`);
+    annList.querySelectorAll(".ann-item").forEach(it => {
+      it.addEventListener("pointerenter", () => { annHot = new Set(annZs(list[+it.dataset.i])); markHot(); });
+      it.addEventListener("pointerleave", () => { annHot = null; markHot(); });
+    });
+  }
+
+  // ---------- compare tray ----------
+  function togglePin(z){
+    const i = S.cmp.indexOf(z);
+    if (i >= 0) S.cmp.splice(i, 1);
+    else if (S.cmp.length < CMP_MAX) S.cmp.push(z);
+    else return;
+    renderTiles(); renderDetail(); renderTray(); saveUrl();
+  }
+
+  // Bars compare magnitudes, so temperatures use kelvin whatever the
+  // display unit: a bar for -100 °C next to one for 100 °C would mislead.
+  function barValue(e, k){
+    if (k === "mp" || k === "bp"){ const v = e.subl ?? e[k]; return v == null ? null : v; }
+    const v = PROPS[k].get(e);
+    return v == null ? null : Math.abs(v);
+  }
+
+  const tray = document.getElementById("tray");
+  function renderTray(){
+    tray.hidden = !S.cmp.length;
+    if (!S.cmp.length){ tray.innerHTML = ""; return; }
+    const els = S.cmp.map(byZ);
+    const cols = `minmax(96px,190px) repeat(${els.length}, minmax(0,1fr))`;
+    let h = `<div class="card-label"><span>Compare</span><span class="right">${els.length} of ${CMP_MAX}</span></div>
+      <div class="tray-scroll"><div class="cmp" style="grid-template-columns:${cols};min-width:${96 + els.length * 118}px"><div class="cmp-h"></div>`;
+    for (const e of els){
+      const fill = tileFill(e);
+      h += `<div class="cmp-h"><button class="cmp-badge" data-z="${e.z}" style="background:${fill || "var(--surface)"};color:${fill ? textOn(fill) : "var(--muted)"}" aria-label="Select ${e.name}">${e.sym}</button>
+        <div style="min-width:0"><div class="cmp-nm">${e.name}</div><button class="cmp-x" data-z="${e.z}" aria-label="Remove ${e.name} from the comparison">Remove</button></div></div>`;
+    }
+    h += `<div class="cmp-l static">Configuration</div>` + els.map(e => `<div class="cmp-c"><div class="cmp-v">${supCfg(e.config)}</div></div>`).join("");
+    for (const k of PROP_ORDER){
+      const p = PROPS[k];
+      const bars = els.map(e => barValue(e, k));
+      const max = Math.max(0, ...bars.filter(v => v != null));
+      const sc = makeScale(k, !!p.logDefault);
+      h += `<button class="cmp-l${k === S.prop ? " cur" : ""}" data-prop="${k}">${p.label}</button>`;
+      els.forEach((e, i) => {
+        const v = rowValue(e, k), raw = p.get(e);
+        const w = bars[i] == null || !max ? 0 : Math.max(2, bars[i] / max * 100);
+        h += `<div class="cmp-c"><div class="cmp-v${raw == null && e.subl == null ? " none" : ""}">${v}</div>
+          <div class="cmp-bar"><span style="width:${w.toFixed(1)}%;background:${raw == null ? "transparent" : sc.color(raw)}"></span></div></div>`;
+      });
+    }
+    h += `</div></div><div class="tray-foot"><span>Each bar is scaled to the largest value in the tray. Temperature bars use kelvin. Shift-click a tile to add or remove it.</span>
+      <button class="btn btn-ghost btn-step" id="cmpClear">Clear</button></div>`;
+    tray.innerHTML = h;
+    tray.querySelectorAll(".cmp-badge").forEach(b => b.addEventListener("click", () => select(+b.dataset.z)));
+    tray.querySelectorAll(".cmp-x").forEach(b => b.addEventListener("click", () => togglePin(+b.dataset.z)));
+    tray.querySelectorAll(".cmp-l[data-prop]").forEach(b => b.addEventListener("click", () => { S.lens = "property"; setProp(b.dataset.prop); }));
+    tray.querySelector("#cmpClear").addEventListener("click", () => { S.cmp = []; renderTiles(); renderDetail(); renderTray(); saveUrl(); });
+  }
+
+  function markSearch(){
+    const q = S.query.trim().toLowerCase();
+    const hits = q ? new Set(searchMatches(q)) : null;
+    for (const e of E) tiles[e.z].classList.toggle("faded", !!hits && !hits.has(e.z));
+  }
+  function searchMatches(q){
+    if (/^\d+$/.test(q)){ const z = +q; return z >= 1 && z <= E.length ? [z] : []; }
+    const exact = E.filter(e => e.sym.toLowerCase() === q).map(e => e.z);
+    const starts = E.filter(e => e.name.toLowerCase().startsWith(q) && !exact.includes(e.z)).map(e => e.z);
+    const symStarts = q.length <= 2 ? E.filter(e => e.sym.toLowerCase().startsWith(q) && !exact.includes(e.z) && !starts.includes(e.z)).map(e => e.z) : [];
+    return [...exact, ...starts, ...symStarts];
+  }
+
+  // ---------- legend ----------
+  function legendHtml(){
+    const p = PROPS[S.prop];
+    const focus = byZ(hoverZ || S.sel);
+    let head, body = "";
+    if (S.lens === "property"){
+      const vt = valueText(focus);
+      head = `<span class="lg-title">${p.label}<span class="unit">${p.unit()}</span></span>
+        <span class="lg-read"><span class="nm">${focus.name}</span>${vt || noValue(focus)}</span>`;
+      const stops = [];
+      for (let i = 0; i <= 10; i++) stops.push(inferno(i / 10));
+      // Ticks laid out by their position on the bar (t), whichever way it runs.
+      const raw = scale.log ? logTicks(scale.min, scale.max) : niceTicks(scale.min, scale.max, 5);
+      const ticks = raw.map(v => ({ v, t: scale.t(v) })).filter(o => o.t >= -0.001 && o.t <= 1.001).sort((a, b) => a.t - b.t);
+      const fv = focus && p.get(focus);
+      const caret = fv != null ? `<span class="lg-caret" style="left:${(scale.t(fv) * 100).toFixed(2)}%"></span>` : "";
+      body = `<div class="lg-bar" style="background:linear-gradient(90deg,${stops.join(",")})">${caret}</div>
+        <div class="lg-ticks">${ticks.map((o, i) => {
+          const cls = o.t < 0.04 ? "first" : o.t > 0.96 ? "last" : "";
+          return `<span class="${cls}" style="left:${(o.t * 100).toFixed(2)}%">${p.fmt(o.v)}</span>`;
+        }).join("")}</div>
+        <div class="lg-foot"><span><span class="sw hatch"></span>no value</span><span>${p.about}</span></div>`;
+    } else {
+      const sets = S.lens === "category" ? CATS : S.lens === "block" ? BLOCKS : STATES;
+      const keyOf = e => S.lens === "category" ? e.cat : S.lens === "block" ? e.block : stateAt(e, S.T);
+      const counts = {};
+      let unknown = 0;
+      for (const e of E){ const k = keyOf(e); if (k) counts[k] = (counts[k] || 0) + 1; else unknown++; }
+      const title = S.lens === "category" ? "Category" : S.lens === "block" ? "Block" : `State at ${tFmt(S.T)} ${tUnit()}`;
+      const fr = focus ? keyOf(focus) : null;
+      const frLabel = fr ? (S.lens === "category" ? CAT[fr].label : S.lens === "block" ? BLOCK[fr].label : STATE[fr].label) : "not known";
+      head = `<span class="lg-title">${title}</span><span class="lg-read"><span class="nm">${focus.name}</span>${frLabel}</span>`;
+      body = `<div class="swatches">${sets.map(([k, l, c]) =>
+          `<button class="swatch" data-key="${k}"><span class="sw" style="background:${c}"></span>${l}<span class="n">${counts[k] || 0}</span></button>`).join("")}
+          ${S.lens === "state" ? `<span class="swatch"><span class="sw hatch"></span>Not known<span class="n">${unknown}</span></span>` : ""}
+        </div>`;
+      if (S.lens === "category") body += `<div class="lg-foot"><span>Groups 3 to 12 are shown as transition metals. By the A-level definition, scandium and zinc are not.</span></div>`;
+      if (S.lens === "block") body += `<div class="lg-foot"><span>Helium is an s-block element: its configuration is 1s<sup>2</sup>.</span></div>`;
+      if (S.lens === "state") body += `<div class="lg-foot"><span>From melting and boiling points at 1 atm. Hatched elements are missing a measured melting or boiling point, so their state is not known at this temperature.</span></div>`;
+    }
+    return `<div class="lg-head">${head}</div>${body}`;
+  }
+
+  function renderLegend(){
+    const html = legendHtml();
+    insetEl.innerHTML = html;
+    legendOut.innerHTML = html;
+    for (const root of [insetEl, legendOut]){
+      root.querySelectorAll(".swatch[data-key]").forEach(sw => {
+        sw.addEventListener("pointerenter", () => { hoverSet = sw.dataset.key; markHoverSet(); });
+        sw.addEventListener("pointerleave", () => { hoverSet = null; markHoverSet(); });
+      });
+    }
+  }
+  // Lights one set of tiles and dims the rest: a legend swatch, or the
+  // elements a key-features note refers to.
+  function markHot(){
+    const keyOf = e => S.lens === "category" ? e.cat : S.lens === "block" ? e.block : stateAt(e, S.T);
+    const hot = annHot || (hoverSet ? new Set(E.filter(e => keyOf(e) === hoverSet).map(e => e.z)) : null);
+    pt.classList.toggle("dimming", !!hot);
+    for (const e of E) tiles[e.z].classList.toggle("hot", !!hot && hot.has(e.z));
+  }
+  const markHoverSet = markHot;
+
+  // ---------- detail panel ----------
+  const detail = document.getElementById("detail");
+
+  function successiveShells(e){
+    // Expand the configuration, then remove electrons outermost first:
+    // highest n, and within a shell the highest l. That is the order in
+    // which an atom actually loses them (4s before 3d).
+    const CORE = { He: 2, Ne: 10, Ar: 18, Kr: 36 };
+    const subs = [];
+    let cfg = e.config;
+    const m = cfg.match(/^\[(\w+)\]\s*/);
+    if (m){ subs.push(...fullSubs(byZ(CORE[m[1]]))); cfg = cfg.slice(m[0].length); }
+    for (const t of cfg.split(/\s+/).filter(Boolean)) subs.push({ n: +t[0], l: "spdf".indexOf(t[1]), id: t.slice(0, 2), k: +t.slice(2) });
+    subs.sort((a, b) => (b.n - a.n) || (b.l - a.l));
+    const out = [];
+    for (const s of subs) for (let i = 0; i < s.k; i++) out.push(s);
+    return out;
+  }
+  function fullSubs(core){ return successiveShells(core).reduce((acc, s) => { if (!acc.includes(s)) acc.push(s); return acc; }, []); }
+
+  function ieChart(e){
+    const ies = e.ies;
+    const shells = successiveShells(e);
+    const W = 340, H = 150, l = 34, r = 6, t = 8, b = 20;
+    const pw = W - l - r, ph = H - t - b;
+    const lo = 2, hi = Math.ceil(Math.log10(Math.max(...ies)) + 0.05);
+    const y = v => t + ph - (Math.log10(v) - lo) / (hi - lo) * ph;
+    const bw = pw / ies.length;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Successive ionisation energies of ${e.name}, log scale">`;
+    for (let p = lo; p <= hi; p++){
+      s += `<line class="grid-line" x1="${l}" x2="${W - r}" y1="${y(Math.pow(10, p))}" y2="${y(Math.pow(10, p))}"/>`;
+      s += `<text class="axis-text" x="${l - 5}" y="${y(Math.pow(10, p)) + 3}" text-anchor="end">10<tspan dy="-4" font-size="7">${p}</tspan></text>`;
+    }
+    ies.forEach((v, i) => {
+      const n = shells[i].n;
+      const x = l + i * bw;
+      s += `<rect data-i="${i}" x="${(x + bw * 0.12).toFixed(2)}" y="${y(v).toFixed(2)}" width="${(bw * 0.76).toFixed(2)}" height="${(t + ph - y(v)).toFixed(2)}" rx="1.5" fill="${SHELL_COLORS[n - 1]}"/>`;
+      if (i > 0 && shells[i - 1].n !== n){
+        s += `<line x1="${x}" x2="${x}" y1="${t}" y2="${t + ph}" stroke="var(--muted-dim)" stroke-dasharray="2 3"/>`;
+      }
+      if (ies.length <= 12 || (i + 1) % 5 === 0 || i === 0)
+        s += `<text class="axis-text" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${i + 1}</text>`;
+    });
+    // Invisible full-height hit areas, so thin bars are easy to hover.
+    ies.forEach((v, i) => { s += `<rect class="hit" data-i="${i}" x="${l + i * bw}" y="${t}" width="${bw}" height="${ph}" fill="transparent"/>`; });
+    return s + "</svg>";
+  }
+
+  function renderDetail(){
+    const e = byZ(S.sel);
+    const fill = tileFill(e);
+    const cat = CAT[e.cat];
+    const pos = e.group != null ? `Group ${e.group}, period ${e.period}` : `Period ${e.period}, f-block`;
+    const rows = PROP_ORDER.map(k =>
+      `<button class="prow${k === S.prop ? " cur" : ""}" data-prop="${k}"><span>${PROPS[k].label}</span><span class="v">${rowValue(e, k)}</span></button>`
+    ).join("");
+    const pinned = S.cmp.includes(e.z), full = !pinned && S.cmp.length >= CMP_MAX;
+    const st = stateAt(e, 298);
+    const shellLegend = e.ies ? [...new Set(successiveShells(e).map(s => s.n))].sort().map(n =>
+      `<span><span class="sw" style="background:${SHELL_COLORS[n - 1]}"></span>shell ${n}</span>`).join("") : "";
+    const links = [];
+    if ((e.group === 1 && e.z > 1 && e.z <= 55) || (e.group === 17 && e.z <= 85))
+      links.push(`<a href="/sims/group-1-7-sim" target="_top">Group 1 and Group 7 (GCSE)</a>`);
+    if ((e.group === 2 && e.z >= 12 && e.z <= 56) || (e.group === 17 && e.z <= 53))
+      links.push(`<a href="/sims/group-2-7-sim" target="_top">Group 2 and Group 7 (A-level)</a>`);
+    if (e.z <= 20) links.push(`<a href="/sims/electronic-structure-sim" target="_top">Electronic structure (GCSE)</a>`);
+    if (e.z <= 36) links.push(`<a href="/sims/electron-config-sim" target="_top">Electron configuration (A-level)</a>`);
+    if ([22, 24, 25, 26, 27, 28, 29, 30, 47, 78].includes(e.z)) { links.push(`<a href="/sims/tm-complexes-sim" target="_top">Transition metal complexes (A-level)</a>`); links.push(`<a href="/sims/crystal-field-sim" target="_top">Crystal field theory (pre-university)</a>`); }
+    // Elements whose ions the Tests for Ions page covers.
+    if ([3, 11, 19, 12, 20, 56, 13, 30, 24, 26, 29, 17, 35, 53].includes(e.z)) links.push(`<a href="/sims/ion-tests-sim" target="_top">Tests for ions</a>`);
+
+    detail.innerHTML = `
+      <div class="card-label"><span>Element</span><span class="right">${e.z} of ${E.length}</span></div>
+      <div class="el-head">
+        <div class="el-badge" style="background:${fill || "var(--surface)"};color:${fill ? textOn(fill) : "var(--muted)"}"><span class="z">${e.z}</span>${e.sym}</div>
+        <div>
+          <div class="el-name">${e.name}</div>
+          <div class="el-sub">${pos} &middot; ${e.block}-block<br>A<sub>r</sub> ${e.mass}${st ? " &middot; " + st + " at room temperature" : ""}</div>
+          <span class="pill" style="background:${cat.color}26;color:${cat.color}">${cat.label}</span>
+          <div class="pin-row"><button class="chip-toggle${pinned ? " active" : ""}" id="pinBtn" aria-pressed="${pinned}"${full ? " disabled" : ""}>${pinned ? "In the comparison" : full ? `Comparison full (${CMP_MAX})` : "Add to comparison"}</button></div>
+        </div>
+      </div>
+      <div class="cfg">${supCfg(e.config)}${e.predicted ? `<span class="pred">predicted</span>` : ""}</div>
+      <div class="props">${rows}
+        <div class="prow static"><span>Common oxidation states</span><span class="v">${e.ox ? sign(e.ox).replace(/, -/g, ", " + MINUS) : "&ndash;"}</span></div>
+      </div>
+      ${e.note ? `<div class="caveat">${e.note}</div>` : ""}
+      ${e.predicted ? `<div class="caveat">Only a few atoms of ${e.name.toLowerCase()} have ever been made, and they decay within seconds or less, so almost none of its properties have been measured.</div>` : ""}
+      ${e.ies ? `<div class="ie-wrap">
+          <div class="card-label"><span>Successive ionisation energies</span><span>log scale</span></div>
+          ${ieChart(e)}
+          <div class="lg-foot">${shellLegend}</div>
+          <div class="ie-read" id="ieRead">Hover a bar to read its value.</div>
+        </div>` : `<div class="ie-none">Successive ionisation energies are shown for hydrogen to krypton.</div>`}
+      ${links.length ? `<div class="links">${links.join("")}</div>` : ""}`;
+
+    detail.querySelector("#pinBtn").addEventListener("click", () => togglePin(e.z));
+    detail.querySelectorAll(".prow[data-prop]").forEach(b => b.addEventListener("click", () => {
+      S.lens = "property"; setProp(b.dataset.prop);
+    }));
+    if (e.ies){
+      const shells = successiveShells(e);
+      const read = detail.querySelector("#ieRead");
+      detail.querySelectorAll(".ie-wrap .hit").forEach(h => {
+        h.addEventListener("pointerenter", () => {
+          const i = +h.dataset.i, s = shells[i];
+          read.innerHTML = `${ordinal(i + 1)} IE: <b>${e.ies[i].toLocaleString("en-GB")}</b> kJ mol<sup>&minus;1</sup>, removes a ${s.id} electron`;
+        });
+      });
+      detail.querySelector(".ie-wrap svg").addEventListener("pointerleave", () => { read.textContent = "Hover a bar to read its value."; });
+    }
+  }
+
+  // ---------- trend chart ----------
+  const chart = document.getElementById("chart");
+  const chartWrap = document.getElementById("chartWrap");
+  let chartPts = [];
+
+  function trendMembers(){
+    const e = byZ(S.sel);
+    if (S.trend === "group" && e.group != null) return E.filter(x => x.group === e.group);
+    return E.filter(x => x.period === e.period);
+  }
+  function trendKind(){
+    const e = byZ(S.sel);
+    return S.trend === "group" && e.group == null ? "period" : S.trend;
+  }
+
+  function markTrendSet(){
+    const set = new Set(trendMembers().map(e => e.z));
+    for (const e of E) tiles[e.z].classList.toggle("in-set", set.has(e.z));
+    const e = byZ(S.sel), k = trendKind();
+    ghs.forEach((b, g) => b && b.classList.toggle("on", k === "group" && e.group === g));
+    phs.forEach((b, p) => b && b.classList.toggle("on", k === "period" && e.period === p));
+  }
+
+  function el(tag, attrs, text){
+    const n = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  // Range and ticks for a set of values; map(v, a, b) places v between
+  // screen coordinates a (at lo) and b (at hi).
+  function axisFor(present, log){
+    let lo = Math.min(...present), hi = Math.max(...present), ticks;
+    if (log){
+      lo = Math.pow(10, Math.floor(Math.log10(lo) * 2) / 2); hi = Math.pow(10, Math.ceil(Math.log10(hi) * 2) / 2);
+      ticks = logTicks(lo, hi);
+    } else {
+      const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.1 || 1;
+      ticks = niceTicks(lo - pad, hi + pad, 5);
+      lo = Math.min(lo - pad, ticks[0]); hi = Math.max(hi + pad, ticks[ticks.length - 1]);
+      if (lo < 0 && Math.min(...present) >= 0) lo = 0;
+    }
+    const f = log ? Math.log10 : (v => v);
+    return { lo, hi, ticks, map: (v, a, b) => a + (f(v) - f(lo)) / (f(hi) - f(lo)) * (b - a) };
+  }
+
+  function renderChart(){
+    const p = PROPS[S.prop];
+    const kind = trendKind();
+    const members = trendMembers();
+    const sel = byZ(S.sel);
+    const W = Math.max(280, chartWrap.clientWidth || 600), H = 270;
+    const m = { l: 50, r: 14, t: 16, b: 28 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    chart.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    chart.setAttribute("height", H);
+    chart.replaceChildren();
+
+    const label = kind === "group" ? `Group ${sel.group}` : `Period ${sel.period}`;
+    document.getElementById("chartTitle").innerHTML = `${label}: ${p.label.toLowerCase()}<span class="unit">${p.unit()}</span>`;
+    document.querySelectorAll("#trendChips .chip-toggle").forEach(b => {
+      b.classList.toggle("active", b.dataset.trend === kind);
+      if (b.dataset.trend === "group") b.disabled = sel.group == null;
+    });
+
+    const vals = members.map(e => p.get(e));
+    const present = vals.filter(v => v != null);
+    if (!present.length){
+      chart.appendChild(el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "axis-text" }, "No values to plot for these elements."));
+      chartPts = [];
+      return;
+    }
+    const ax = axisFor(present, S.log && p.logOk);
+    const { lo, hi, ticks } = ax;
+    const y = v => ax.map(v, m.t + ph, m.t);
+    const step = pw / members.length;
+    const x = i => m.l + (i + 0.5) * step;
+
+    for (const tv of ticks){
+      if (tv < lo - 1e-9 || tv > hi + 1e-9) continue;
+      chart.appendChild(el("line", { class: "grid-line", x1: m.l, x2: W - m.r, y1: y(tv), y2: y(tv) }));
+      chart.appendChild(el("text", { class: "axis-text", x: m.l - 7, y: y(tv) + 3.5, "text-anchor": "end" }, p.fmt(tv)));
+    }
+
+    // Line, broken wherever a value is missing.
+    let d = "", pen = false;
+    members.forEach((e, i) => {
+      const v = vals[i];
+      if (v == null){ pen = false; return; }
+      d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1);
+      pen = true;
+    });
+    chart.appendChild(el("path", { class: "trend-line", d }));
+
+    const r = 5;
+    chartPts = members.map((e, i) => ({ e, v: vals[i], x: x(i), y: vals[i] == null ? null : y(vals[i]) }));
+    for (const q of chartPts){
+      const isSel = q.e.z === S.sel;
+      if (q.v != null){
+        chart.appendChild(el("circle", {
+          cx: q.x, cy: q.y, r: isSel ? r + 2.5 : r, fill: scale.color(q.v),
+          stroke: isSel ? "var(--text)" : "var(--bg)", "stroke-width": isSel ? 2 : 1
+        }));
+      }
+      chart.appendChild(el("text", {
+        class: "x-text" + (q.v == null ? " none" : "") + (isSel ? " sel" : ""),
+        x: q.x, y: H - m.b + 16, "text-anchor": "middle",
+        "font-size": members.length > 20 ? 8.5 : 10.5
+      }, q.e.sym));
+    }
+
+    // Hover marker and tooltip.
+    const hz = hoverZ;
+    const hq = chartPts.find(q => q.e.z === hz);
+    if (hq){
+      chart.appendChild(el("line", { x1: hq.x, x2: hq.x, y1: m.t, y2: m.t + ph, stroke: "var(--gold-dim)", "stroke-dasharray": "3 3" }));
+      const txt = `${hq.e.sym}  ${hq.v == null ? noValue(hq.e) : p.fmt(hq.v)}`;
+      const tw = txt.length * 6.7 + 14, ty = hq.y == null ? m.t + ph / 2 : Math.max(m.t + 2, hq.y - 30);
+      const tx = Math.min(W - m.r - tw, Math.max(m.l, hq.x - tw / 2));
+      if (hq.y != null) chart.appendChild(el("circle", { cx: hq.x, cy: hq.y, r: r + 3, fill: "none", stroke: "var(--gold)", "stroke-width": 2 }));
+      chart.appendChild(el("rect", { class: "tip-bg", x: tx, y: ty, width: tw, height: 20, rx: 4 }));
+      chart.appendChild(el("text", { class: "tip-text", x: tx + tw / 2, y: ty + 14, "text-anchor": "middle" }, txt));
+    }
+
+    const missing = chartPts.filter(q => q.v == null).length;
+    document.getElementById("chartNote").innerHTML =
+      (missing ? `${missing} element${missing > 1 ? "s" : ""} with no value ${missing > 1 ? "are" : "is"} left as a gap. ` : "") +
+      "Click a point, a tile, or a group or period number to change what is plotted.";
+  }
+
+  function chartIndexAt(clientX){
+    if (!chartPts.length) return null;
+    const box = chart.getBoundingClientRect();
+    const vb = chart.viewBox.baseVal;
+    const px = (clientX - box.left) * (vb.width / box.width);
+    let best = null, bd = Infinity;
+    for (const q of chartPts){ const dd = Math.abs(q.x - px); if (dd < bd){ bd = dd; best = q; } }
+    return best;
+  }
+  chart.addEventListener("pointermove", ev => {
+    const q = chartIndexAt(ev.clientX);
+    const z = q ? q.e.z : null;
+    if (z !== hoverZ){ hoverZ = z; onHover(); }
+  });
+  chart.addEventListener("pointerleave", () => { hoverZ = null; onHover(); });
+  chart.addEventListener("click", ev => { const q = chartIndexAt(ev.clientX); if (q) select(q.e.z); });
+
+  // ---------- graph view ----------
+  // The tiles themselves become the points. Going to the graph, each tile
+  // is pinned at its grid position, then moved to its point; going back,
+  // it moves to its slot and drops into the grid again.
+  const tableCard = document.getElementById("tableCard");
+  let plotKey = "", morphTimer = 0;
+  const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const viewKey = () => [S.prop, S.x, S.log, unit, pt.clientWidth, pt.clientHeight].join("|");
+  const SUP = { "1": "¹", "2": "²", "3": "³" };
+  const unitText = p => p.unit().replace(/<sup>&minus;(\d)<\/sup>/g, (m, d) => "⁻" + SUP[d]).replace("&deg;", "°");
+
+  function relRect(node){
+    const r = node.getBoundingClientRect(), o = pt.getBoundingClientRect();
+    return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
+  }
+  function place(b, r){
+    b.style.left = r.x + "px"; b.style.top = r.y + "px";
+    b.style.width = r.w + "px"; b.style.height = r.h + "px";
+  }
+
+  function plotGeom(){
+    const W = pt.clientWidth, H = pt.clientHeight;
+    const yp = PROPS[S.prop], xp = S.x === "z" ? null : PROPS[S.x];
+    const yv = e => yp.get(e), xv = e => xp ? xp.get(e) : e.z;
+    const has = [], miss = [];
+    for (const e of E) (yv(e) != null && xv(e) != null ? has : miss).push(e);
+    // Point size: against Z there are up to 118 points across the width;
+    // a scatter has room for tiles big enough to carry their symbols.
+    const s = xp ? Math.max(11, Math.min(22, W / 48)) : Math.max(5, Math.min(14, (W - 80) / 118 * 0.85));
+    const ms = Math.max(6, Math.min(s, 11));
+    const per = Math.max(1, Math.floor((W - 80) / (ms + 2)));
+    const strip = miss.length ? Math.ceil(miss.length / per) * (ms + 2) + 14 : 0;
+    const m = { l: 62, r: 16, t: 32, b: 40 + strip };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const lastZ = has.length ? Math.max(...has.map(e => e.z)) : E.length;
+    const ya = has.length ? axisFor(has.map(yv), S.log && yp.logOk) : null;
+    const xa = xp ? (has.length ? axisFor(has.map(xv), !!xp.logDefault) : null)
+      : { ticks: [], map: (v, a, b) => a + (v - 0.5) / lastZ * (b - a) };
+    const pos = new Map();
+    has.forEach(e => pos.set(e.z, [xa.map(xv(e), m.l, m.l + pw), ya.map(yv(e), m.t + ph, m.t), s]));
+    const stripTop = m.t + ph + 40;
+    miss.forEach((e, i) => pos.set(e.z, [m.l + (i % per) * (ms + 2) + ms / 2, stripTop + Math.floor(i / per) * (ms + 2) + ms / 2, ms]));
+    return { W, H, m, pw, ph, s, ms, has, miss, xp, yp, xa, ya, lastZ, pos, stripTop };
+  }
+
+  function drawPlot(g){
+    const { W, H, m, pw, ph, xp, yp, xa, ya } = g;
+    plotSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    plotSvg.replaceChildren();
+    const add = (tag, a, t) => plotSvg.appendChild(el(tag, a, t));
+    if (!xp){
+      // Alternate periods shaded, as in the trend chart.
+      const step = pw / g.lastZ;
+      let start = 1;
+      for (let z = 2; z <= g.lastZ + 1; z++){
+        if (z > g.lastZ || byZ(z).period !== byZ(start).period){
+          const per = byZ(start).period;
+          if (per % 2 === 0) add("rect", { class: "band", x: m.l + (start - 1) * step, y: m.t, width: (z - start) * step, height: ph });
+          if ((z - start) * step >= 16)
+            add("text", { class: "band-text", x: m.l + ((start - 1) + (z - start) / 2) * step, y: m.t - 6, "text-anchor": "middle" }, "P" + per);
+          start = z;
+        }
+      }
+      // The noble gases mark the end of each period along the axis.
+      for (const z of [2, 10, 18, 36, 54, 86, 118]){
+        if (z > g.lastZ || (z === 2 && step < 6)) continue;
+        add("text", { class: "axis-text", x: m.l + (z - 0.5) * step, y: m.t + ph + 13, "text-anchor": "middle" }, byZ(z).sym);
+      }
+      add("text", { class: "axis-title", x: m.l + pw / 2, y: m.t + ph + 30, "text-anchor": "middle" }, "Atomic number");
+    }
+    if (ya){
+      for (const tv of ya.ticks){
+        const yy = ya.map(tv, m.t + ph, m.t);
+        if (yy < m.t - 0.5 || yy > m.t + ph + 0.5) continue;
+        add("line", { class: "grid-line", x1: m.l, x2: m.l + pw, y1: yy, y2: yy });
+        add("text", { class: "axis-text", x: m.l - 7, y: yy + 3.5, "text-anchor": "end" }, yp.fmt(tv));
+      }
+    }
+    if (xp && xa){
+      for (const tv of xa.ticks){
+        const xx = xa.map(tv, m.l, m.l + pw);
+        if (xx < m.l - 0.5 || xx > m.l + pw + 0.5) continue;
+        add("line", { class: "grid-line", x1: xx, x2: xx, y1: m.t, y2: m.t + ph });
+        add("text", { class: "axis-text", x: xx, y: m.t + ph + 14, "text-anchor": "middle" }, xp.fmt(tv));
+      }
+      add("text", { class: "axis-title", x: m.l + pw / 2, y: m.t + ph + 30, "text-anchor": "middle" }, `${xp.label}${unitText(xp) ? " / " + unitText(xp) : ""}`);
+    }
+    add("text", { class: "axis-title", x: 4, y: 13 }, `${yp.label}${unitText(yp) ? " / " + unitText(yp) : ""}${S.log && yp.logOk ? ", log scale" : ""}`);
+    if (!xp){
+      // Joined in order of atomic number, broken wherever a value is missing.
+      let d = "", prev = 0;
+      for (const e of g.has){
+        const [x, y] = g.pos.get(e.z);
+        d += (prev && e.z === prev + 1 ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+        prev = e.z;
+      }
+      add("path", { class: "plot-line", d });
+    }
+    if (g.miss.length) add("text", { class: "axis-title", x: m.l - 8, y: g.stripTop + g.ms / 2 + 4, "text-anchor": "end" }, "No value");
+  }
+
+  function layoutPlot(animate){
+    const g = plotGeom();
+    drawPlot(g);
+    pt.classList.toggle("morph", animate);
+    for (const e of E){
+      const [x, y, s] = g.pos.get(e.z), b = tiles[e.z];
+      place(b, { x: x - s / 2, y: y - s / 2, w: s, h: s });
+      b.style.setProperty("--s", s + "px");
+      b.classList.toggle("mini", s < 15);
+    }
+    plotKey = viewKey();
+  }
+
+  function finishTable(){
+    pt.classList.remove("plot", "morph", "leaving");
+    for (const e of E){
+      const st = tiles[e.z].style;
+      st.left = st.top = st.width = st.height = "";
+      tiles[e.z].classList.remove("mini");
+    }
+    plotSvg.replaceChildren();
+    plotKey = "";
+  }
+
+  function applyView(animate){
+    animate = animate && !reduceMotion();
+    clearTimeout(morphTimer);
+    tableCard.classList.toggle("plotting", S.view === "plot");
+    if (S.view === "plot"){
+      if (!pt.classList.contains("plot") || pt.classList.contains("leaving")){
+        // Measure where each tile is now (its slot, or mid-flight on its
+        // way back), then take it out of the grid at that same spot.
+        const rs = E.map(e => relRect(pt.classList.contains("plot") ? tiles[e.z] : slots[e.z]));
+        pt.classList.remove("leaving", "morph");
+        pt.classList.add("plot");
+        E.forEach((e, i) => place(tiles[e.z], rs[i]));
+        void pt.offsetWidth;
+      }
+      layoutPlot(animate);
+      if (animate) morphTimer = setTimeout(() => pt.classList.remove("morph"), 1200);
+    } else {
+      plotTip.hidden = true;
+      if (!pt.classList.contains("plot")) return;
+      if (!animate) return finishTable();
+      const rs = E.map(e => relRect(slots[e.z]));
+      pt.classList.add("morph", "leaving");
+      E.forEach((e, i) => { tiles[e.z].classList.remove("mini"); place(tiles[e.z], rs[i]); });
+      morphTimer = setTimeout(finishTable, 1200);
+    }
+  }
+
+  function renderTip(){
+    if (S.view !== "plot" || !hoverZ || pt.classList.contains("leaving")){ plotTip.hidden = true; return; }
+    const e = byZ(hoverZ), b = tiles[hoverZ];
+    plotTip.innerHTML = `<b>${e.sym}</b>${rowValue(e, S.prop)}${S.x !== "z" ? ", " + rowValue(e, S.x) : ""}`;
+    const x = parseFloat(b.style.left) + parseFloat(b.style.width) / 2, y = parseFloat(b.style.top);
+    plotTip.style.left = Math.min(pt.clientWidth - 60, Math.max(60, x)) + "px";
+    plotTip.style.top = (y - 7) + "px";
+    plotTip.hidden = false;
+  }
+
+  // ---------- updates ----------
+  function onHover(){
+    renderTip();
+    for (const e of E) tiles[e.z].classList.toggle("peek", e.z === hoverZ && e.z !== S.sel);
+    renderLegend();
+    renderChart();
+  }
+
+  function renderControls(){
+    const p = PROPS[S.prop];
+    document.querySelectorAll("#lensChips .chip-toggle").forEach(b => b.classList.toggle("active", b.dataset.lens === S.lens));
+    document.querySelectorAll("#scaleChips .chip-toggle").forEach(b => {
+      b.disabled = !p.logOk;
+      b.classList.toggle("active", (b.dataset.scale === "log") === (S.log && p.logOk));
+    });
+    const tempOn = !!p.temp || S.lens === "state";
+    document.querySelectorAll("#unitChips .chip-toggle").forEach(b => {
+      b.disabled = !tempOn;
+      b.classList.toggle("active", tempOn && b.dataset.unit === unit);
+    });
+    const vb = document.getElementById("valuesBtn");
+    vb.classList.toggle("active", S.values); vb.setAttribute("aria-pressed", S.values);
+    document.getElementById("propSel").value = S.prop;
+    document.querySelectorAll("#viewChips .chip-toggle").forEach(b => b.classList.toggle("active", b.dataset.view === S.view));
+    if (S.x === S.prop) S.x = "z";
+    document.getElementById("xWrap").hidden = S.view !== "plot";
+    xSel.innerHTML = `<option value="z">Atomic number</option>` +
+      PROP_ORDER.filter(k => k !== S.prop).map(k => `<option value="${k}">${PROPS[k].label}</option>`).join("");
+    xSel.value = S.x;
+    const nb = document.getElementById("notesBtn");
+    nb.classList.toggle("active", S.notes); nb.setAttribute("aria-pressed", S.notes);
+    document.getElementById("tempRow").hidden = S.lens !== "state";
+    document.getElementById("tempVal").innerHTML = `${tFmt(S.T)} ${tUnit()}` + (unit === "C" ? ` &middot; ${S.T} K` : "");
+    document.getElementById("tempSlider").value = tToSlider(S.T);
+  }
+
+  function renderAll(ripple){
+    scale = makeScale(S.prop, S.log && PROPS[S.prop].logOk);
+    if (ripple && !matchMedia("(prefers-reduced-motion: reduce)").matches){
+      pt.classList.add("ripple");
+      clearTimeout(rippleTimer);
+      rippleTimer = setTimeout(() => pt.classList.remove("ripple"), 900);
+    }
+    renderControls();
+    renderTiles();
+    if (S.view === "plot" && viewKey() !== plotKey) applyView(ripple);
+    renderLegend();
+    renderNotes();
+    renderDetail();
+    renderTray();
+    renderChart();
+    renderTip();
+    saveUrl();
+  }
+
+  function select(z){
+    if (z === S.sel) return;
+    S.sel = z;
+    renderAll(false);
+    if (document.activeElement && document.activeElement.classList.contains("tile")) tiles[z].focus();
+  }
+  function setProp(k){
+    S.prop = k;
+    S.log = !!PROPS[k].logDefault;
+    renderAll(true);
+  }
+  function setTrendGroup(g){
+    const cur = byZ(S.sel);
+    if (cur.group !== g) S.sel = E.find(e => e.group === g && e.period === cur.period)?.z || E.find(e => e.group === g).z;
+    S.trend = "group"; renderAll(false);
+  }
+  function setTrendPeriod(p){
+    const cur = byZ(S.sel);
+    if (cur.period !== p) S.sel = E.find(e => e.period === p && e.group === cur.group)?.z || E.find(e => e.period === p).z;
+    S.trend = "period"; renderAll(false);
+  }
+
+  // ---------- controls ----------
+  const xSel = document.getElementById("xSel");
+  xSel.addEventListener("change", () => { S.x = xSel.value; renderAll(true); });
+  document.getElementById("viewChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-view]"); if (!b || b.dataset.view === S.view) return;
+    S.view = b.dataset.view;
+    renderControls();
+    applyView(true);
+    renderLegend(); renderTip(); saveUrl();
+  });
+  document.getElementById("notesBtn").addEventListener("click", () => {
+    S.notes = !S.notes; renderControls(); markNotes(); renderNotes(); saveUrl();
+  });
+  const propSel = document.getElementById("propSel");
+  propSel.innerHTML = PROP_ORDER.map(k => `<option value="${k}">${PROPS[k].label}</option>`).join("");
+  propSel.addEventListener("change", () => { if (S.lens !== "property") S.lens = "property"; setProp(propSel.value); });
+
+  document.getElementById("lensChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-lens]"); if (!b || b.dataset.lens === S.lens) return;
+    S.lens = b.dataset.lens; renderAll(true);
+  });
+  document.getElementById("scaleChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-scale]"); if (!b || b.disabled) return;
+    const log = b.dataset.scale === "log"; if (log === S.log) return;
+    S.log = log; renderAll(true);
+  });
+  document.getElementById("unitChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-unit]"); if (!b || b.disabled || b.dataset.unit === unit) return;
+    unit = b.dataset.unit; renderAll(false);
+  });
+  document.getElementById("valuesBtn").addEventListener("click", () => { S.values = !S.values; renderAll(false); });
+  document.getElementById("trendChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-trend]"); if (!b || b.disabled) return;
+    S.trend = b.dataset.trend; renderAll(false);
+  });
+
+  const slider = document.getElementById("tempSlider");
+  slider.addEventListener("input", () => { S.T = sliderToT(+slider.value); renderAll(false); });
+  document.getElementById("tempPresets").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-t]"); if (!b) return;
+    S.T = +b.dataset.t; renderAll(false);
+  });
+
+  const search = document.getElementById("search");
+  search.addEventListener("input", () => {
+    S.query = search.value;
+    const q = S.query.trim().toLowerCase();
+    const hits = q ? searchMatches(q) : [];
+    if (hits.length === 1 || (hits.length && (/^\d+$/.test(q) || byZ(hits[0]).sym.toLowerCase() === q))) select(hits[0]);
+    markSearch();
+  });
+  search.addEventListener("keydown", ev => {
+    if (ev.key === "Enter"){
+      const hits = searchMatches(S.query.trim().toLowerCase());
+      if (hits.length){ select(hits[0]); tiles[hits[0]].focus(); }
+    } else if (ev.key === "Escape"){
+      search.value = ""; S.query = ""; markSearch();
+    }
+  });
+  // Typing a letter anywhere jumps to the search box.
+  document.addEventListener("keydown", ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const tag = (ev.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "select" || tag === "textarea") return;
+    if (/^[a-z0-9]$/i.test(ev.key)){ search.focus(); }
+  });
+
+  // ---------- URL state ----------
+  // Lets a teacher link straight to a view, e.g. ?p=ie1&sel=26&trend=group
+  function loadUrl(){
+    const q = new URLSearchParams(location.search);
+    if (PROPS[q.get("p")]) S.prop = q.get("p");
+    S.log = !!PROPS[S.prop].logDefault;
+    if (q.has("scale")) S.log = q.get("scale") === "log";
+    if (["property", "category", "block", "state"].includes(q.get("lens"))) S.lens = q.get("lens");
+    const z = +q.get("sel"); if (z >= 1 && z <= E.length) S.sel = z;
+    if (["period", "group"].includes(q.get("trend"))) S.trend = q.get("trend");
+    const T = +q.get("t"); if (q.has("t") && T >= 0 && T <= T_MAX) S.T = Math.round(T);
+    if (q.get("unit") === "K") unit = "K";
+    S.values = q.get("values") === "1";
+    if (q.get("view") === "graph") S.view = "plot";
+    if (PROPS[q.get("x")]) S.x = q.get("x");
+    S.notes = q.get("notes") === "1";
+    S.cmp = [...new Set((q.get("cmp") || "").split(",").map(Number).filter(z => z >= 1 && z <= E.length))].slice(0, CMP_MAX);
+  }
+  let urlTimer = 0;
+  function saveUrl(){
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(() => {
+      const q = new URLSearchParams();
+      q.set("p", S.prop);
+      if (S.log !== !!PROPS[S.prop].logDefault) q.set("scale", S.log ? "log" : "lin");
+      if (S.lens !== "property") q.set("lens", S.lens);
+      q.set("sel", S.sel);
+      if (S.trend !== "period") q.set("trend", S.trend);
+      if (S.lens === "state") q.set("t", S.T);
+      if (unit === "K") q.set("unit", "K");
+      if (S.values) q.set("values", "1");
+      if (S.view === "plot"){ q.set("view", "graph"); if (S.x !== "z") q.set("x", S.x); }
+      if (S.notes) q.set("notes", "1");
+      if (S.cmp.length) q.set("cmp", S.cmp.join(","));
+      try { history.replaceState(null, "", "?" + q.toString()); } catch (e) {}
+    }, 250);
+  }
+
+  // ---------- height reporting to the site viewer ----------
+  function reportHeight(){
+    window.parent.postMessage({ type:'simHeight', height: document.body.scrollHeight }, '*');
+  }
+  let rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(reportHeight, 120); });
+  new ResizeObserver(reportHeight).observe(document.body);
+  setInterval(reportHeight, 800);
+
+  let lastW = 0;
+  new ResizeObserver(() => {
+    const w = chartWrap.clientWidth;
+    if (Math.abs(w - lastW) > 2){ lastW = w; renderChart(); }
+  }).observe(chartWrap);
+  new ResizeObserver(() => {
+    if (S.view === "plot" && !pt.classList.contains("morph") && viewKey() !== plotKey){ layoutPlot(false); renderTip(); }
+  }).observe(pt);
+
+  // ---------- boot ----------
+  loadUrl();
+  renderAll(false);
+  requestAnimationFrame(() => requestAnimationFrame(reportHeight));
+})();
+</script>
+</body>
+</html>

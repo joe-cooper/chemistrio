@@ -1,0 +1,129 @@
+/* Shared styles for the quizzes in simulations/quizzes/. Link after
+   theme.css and sim.css; each quiz keeps its own <style> block for
+   anything only it uses. Right and wrong take their colours from
+   --right and --wrong in theme.css. */
+.wrap{max-width:760px;}
+.stack{display:flex;flex-direction:column;gap:14px;}
+[hidden]{display:none !important;}
+.standalone body{padding-bottom:72px;}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.chips:last-child{margin-bottom:0;}
+.chip-toggle{font-size:11px;padding:6px 10px;}
+.how{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.55;}
+.how:last-child{margin-bottom:0;}
+.how code{font-family:var(--mono);color:var(--text);}
+.text-btn{background:none;border:none;padding:2px 0;font-family:var(--font);font-size:11px;font-weight:600;color:var(--gold-dim);cursor:pointer;}
+.text-btn:hover{color:var(--gold);}
+
+.f sub,.f sup{font-size:.7em;line-height:0;}
+
+/* ---------- Setup ----------
+   The level chips and a one-line summary of the other settings, with
+   the options for fine-tuning folded away until asked for. */
+.setup{padding:8px 12px;}
+.setup-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:30px;}
+.setup-bar .chips{margin:0;flex-wrap:nowrap;}
+.setup-summary{flex:1 1 auto;min-width:0;font-size:12.5px;color:var(--muted);}
+.setup-actions{display:flex;gap:8px;margin-left:auto;}
+.setup-summary b{font-weight:600;color:var(--text);}
+.setup-summary .warn{color:var(--wrong);}
+.setup-toggle::after{content:"";display:inline-block;margin-left:7px;vertical-align:2px;
+  border:4px solid transparent;border-top-color:currentColor;border-bottom:0;transition:transform .15s;}
+.setup-toggle[aria-expanded="true"]::after{transform:rotate(180deg);}
+.setup-body{margin-top:10px;padding-top:12px;border-top:1px solid var(--border-soft);}
+.setup-note{margin:12px 0 0;font-size:12.5px;color:var(--gold);}
+
+/* ---------- Question ---------- */
+.progress{display:flex;gap:3px;margin:2px 0 18px;}
+.progress span{flex:1;height:4px;border-radius:99px;background:var(--border);transition:background .2s;}
+.progress span.current{background:var(--muted-dim);}
+.progress span.right{background:var(--right);}
+.progress span.part{background:var(--gold-dim);}
+.progress span.wrong{background:var(--wrong);}
+
+.q-text{margin:0 0 6px;font-size:1.15rem;font-weight:600;line-height:1.4;}
+.q-ar{margin:0 0 16px;font-size:12.5px;color:var(--muted);}
+.q-ar .f{color:var(--text);}
+
+.answer-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.answer-row input{
+  flex:0 1 220px;min-width:0;font-family:var(--mono);font-size:17px;color:var(--text);
+  background:var(--raised);border:1px solid var(--border);border-radius:4px;padding:8px 12px;
+}
+.answer-row input:focus{outline:none;border-color:var(--gold-dim);}
+.answer-row input:disabled{opacity:.75;}
+.answer-row input.right{border-color:var(--right);}
+.answer-row input.wrong{border-color:var(--wrong);}
+.answer-row .unit{font-size:13px;color:var(--muted);}
+.q-actions{display:flex;gap:10px;margin:4px 0 12px;}
+.q-actions .btn-ghost.active{color:var(--gold);border-color:var(--gold-dim);}
+
+/* ---------- Calculator ---------- */
+.calc{width:100%;max-width:280px;margin:0 0 12px;padding:10px;background:var(--raised);
+  border:1px solid var(--border);border-radius:6px;}
+.calc-screen{background:var(--bg);border:1px solid var(--border-soft);border-radius:4px;padding:6px 10px;margin-bottom:8px;}
+.calc-in{width:100%;background:none;border:none;outline:none;padding:0;text-align:right;
+  font-family:var(--mono);font-size:18px;color:var(--text);}
+.calc-out{min-height:1.4em;text-align:right;font-family:var(--mono);font-size:13px;color:var(--muted);}
+.calc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.calc-keys button,.calc-use{font-family:var(--mono);font-size:15px;color:var(--text);cursor:pointer;
+  background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:9px 0;}
+.calc-keys button:hover,.calc-use:hover:not(:disabled){border-color:var(--muted-dim);}
+.calc-keys button.op{color:var(--gold);}
+.calc-keys button.eq{background:var(--text);color:var(--bg);border-color:var(--text);}
+.calc-use{display:block;width:100%;margin-top:6px;font-family:var(--font);font-size:12.5px;font-weight:600;color:var(--gold);}
+.calc-use:disabled{opacity:.45;cursor:default;}
+.calc button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+
+/* ---------- Steps ----------
+   A checked step folds to one line once the next one has been checked
+   too, so only the step being answered and the feedback on the one
+   before it are open at a time. */
+.step{margin-bottom:12px;}
+.step-label{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:13px;color:var(--text);}
+.step .n{flex:0 0 auto;font-size:10.5px;font-weight:600;color:var(--muted-dim);
+  border:1px solid var(--border);border-radius:99px;min-width:20px;text-align:center;padding:1px 5px;}
+.step.right .n{color:var(--right);border-color:var(--right);}
+.step.wrong .n{color:var(--wrong);border-color:var(--wrong);}
+.step-sum{display:none;width:100%;align-items:baseline;gap:8px;text-align:left;cursor:pointer;
+  background:none;border:none;border-radius:4px;padding:3px 0;font-family:var(--font);font-size:13px;color:var(--muted);}
+.step-sum:hover{color:var(--text);}
+.step-sum .val{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--text);white-space:nowrap;}
+.step-sum .val s{color:var(--muted-dim);margin-right:8px;}
+.step-sum .val::after{content:"";display:inline-block;margin-left:10px;vertical-align:2px;
+  border:4px solid transparent;border-top-color:var(--muted-dim);border-bottom:0;transition:transform .15s;}
+.step.open .step-sum .val::after{transform:rotate(180deg);}
+.step.folded{margin-bottom:4px;}
+.step.folded .step-sum{display:flex;}
+.step.folded > .step-label,.step.folded > .answer-row,.step.folded > .feedback{display:none;}
+.step.folded.open > .feedback{display:block;margin-bottom:8px;}
+
+/* ---------- Feedback ---------- */
+.feedback{margin-top:10px;font-size:13.5px;line-height:1.6;background:var(--raised);
+  border:1px solid var(--border-soft);border-left:3px solid var(--muted-dim);border-radius:6px;padding:10px 14px;}
+.feedback.right{border-left-color:var(--right);}
+.feedback.wrong{border-left-color:var(--wrong);}
+.feedback p{margin:0 0 6px;}
+.feedback p:last-child{margin-bottom:0;}
+.feedback .verdict{font-weight:600;}
+.feedback.right .verdict{color:var(--right);}
+.feedback.wrong .verdict{color:var(--wrong);}
+.feedback .f{color:var(--text);}
+.feedback .carry{color:var(--muted);}
+.feedback ol{margin:6px 0 0;padding-left:20px;}
+.feedback li{margin-bottom:4px;}
+
+/* ---------- Results ---------- */
+.results h2{margin:0 0 4px;font-size:1.3rem;font-weight:600;}
+.results .sub{margin:0 0 14px;color:var(--muted);font-size:13px;}
+.review{width:100%;border-collapse:collapse;font-size:13px;}
+.review th{text-align:left;font-weight:600;font-size:10.5px;letter-spacing:.02em;color:var(--muted-dim);padding:0 8px 6px 0;}
+.review td{padding:8px 8px 8px 0;border-top:1px solid var(--border-soft);vertical-align:baseline;}
+.review td.num,.review td.f{font-family:var(--mono);font-size:13.5px;white-space:nowrap;}
+.review .mark{width:2.4em;font-weight:700;white-space:nowrap;}
+.review .mark.right{color:var(--right);}
+.review .mark.part{color:var(--gold);}
+.review .mark.wrong{color:var(--wrong);}
+.review .yours.wrong{color:var(--muted);text-decoration:line-through;}
+.results .step-buttons{margin-top:16px;}

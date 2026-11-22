@@ -102,6 +102,19 @@ h1 { font-size: 1.8rem; line-height: 1.2; letter-spacing: -0.01em; margin-bottom
 .plain-list a:hover, .plain-list a.linkish:hover { color: var(--gold); text-decoration: none; }
 .plain-list .meta { color: var(--muted); font-size: 0.86rem; margin-left: auto; }
 
+/* ---------- Level filter ---------- */
+.level-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 18px; }
+.level-chip {
+  font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer;
+  color: var(--muted); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px;
+}
+.level-chip:hover { color: var(--text); background: var(--raised); }
+.level-chip[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: var(--accent); }
+.level-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.filter-empty { color: var(--muted); padding: 8px 2px; }
+.category[hidden] { display: none; }
+
 /* ---------- Collapsible categories ---------- */
 .category {
   border: 1px solid var(--border);
@@ -155,7 +168,11 @@ h1 { font-size: 1.8rem; line-height: 1.2; letter-spacing: -0.01em; margin-bottom
 
 /* resource download link */
 .res-row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; }
-.res-row .item-main { flex: 1; }
+.res-row .item-main { flex: 1; min-width: 0; }
+.res-row .level-tag {
+  flex: none; font-size: 0.72rem; font-weight: 600; color: var(--muted);
+  background: var(--border); padding: 2px 8px; border-radius: 5px;
+}
 .res-row .item-title { font-weight: 500; }
 .res-row .item-desc { font-size: 0.85rem; color: var(--muted); }
 .res-row .dl {

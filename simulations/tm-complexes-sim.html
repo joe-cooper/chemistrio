@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transition Metal Complexes</title>
+<link rel="canonical" href="https://chemistr.io/sims/tm-complexes-sim/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/sim.css">
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/ball-stick.js"></script>
+<style>
+  /* Consolas first: the shared --mono stack starts with ui-monospace, which
+     some Windows browsers draw as blank text. */
+  :root{ --mono:Consolas, "Courier New", monospace; --glass-edge:rgba(190,210,230,.45); }
+  :root[data-theme="light"]{ --glass-edge:rgba(60,80,105,.45); }
+  /* Element colours as in the VSEPR simulation, darker in light mode. */
+  :root{
+    --E-H:#dbe3ec; --E-C:#6b7787; --E-N:#4d9fff; --E-O:#e0625a; --E-S:#e3c05a; --E-CL:#6fce7a;
+    --dative:#c98f74; --atom-edge:rgba(0,0,0,.40);
+  }
+  :root[data-theme="light"]{
+    --E-H:#98a5b4; --E-C:#4a5461; --E-N:#2f6fd6; --E-O:#cf4f46; --E-S:#bd961f; --E-CL:#3fa64f;
+    --dative:#b0705a; --atom-edge:rgba(0,0,0,.22);
+  }
+
+  [hidden]{display:none !important;}
+  .btn{font-family:var(--font);font-weight:600;letter-spacing:0;}
+  .btn:disabled{opacity:.6;cursor:default;}
+  .btn-ghost{color:var(--text);}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;}
+  .chips .chip-toggle{font-size:11.5px;padding:6px 11px;}
+  .chip-toggle:disabled{opacity:.35;cursor:default;}
+  .controls{margin-bottom:14px;}
+  .ctl-row{align-items:center;}
+  .ctl-group{display:flex;flex-direction:column;gap:7px;}
+  .body-text{font-size:13px;line-height:1.6;color:var(--muted);margin:0 0 10px;}
+  .body-text:last-child{margin-bottom:0;}
+  .body-text b{color:var(--text);font-weight:600;}
+  sub{font-size:.72em;}
+  sup{font-size:.7em;line-height:0;}
+  .eq{font-family:var(--mono);font-size:13px;color:var(--text);line-height:1.9;}
+  .eq .ss{color:var(--muted);font-size:.85em;}
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto;}
+  .tab{
+    font-family:var(--font);font-size:14px;font-weight:600;color:var(--muted);background:none;border:0;
+    padding:10px 16px 11px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;
+  }
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--text);border-bottom-color:var(--accent);}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  @media(max-width:560px){
+    .tabs{overflow:visible;}
+    .tab{flex:1 1 0;white-space:normal;padding:8px 6px 9px;font-size:13px;line-height:1.3;}
+  }
+
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:start;}
+  @media(max-width:860px){.row2{grid-template-columns:1fr;}}
+  .card + .card{margin-top:0;}
+  .mb{margin-bottom:14px;}
+
+  /* model */
+  .model-wrap{position:relative;border-radius:6px;overflow:hidden;}
+  .model-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:1 / .82;border-radius:6px;}
+  .model-hint{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted-dim);pointer-events:none;}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--muted);}
+  .legend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;}
+  .facts{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12.5px;margin-top:12px;}
+  .facts dt{color:var(--muted);}
+  .facts dd{margin:0;color:var(--text);}
+  .cx-name{font-size:17px;color:var(--text);font-family:var(--mono);}
+
+  /* splitting diagram */
+  svg.split{display:block;width:100%;height:auto;}
+  .lv{stroke:var(--text);stroke-width:2;}
+  .lv-free{stroke:var(--muted);stroke-width:2;}
+  .lv-link{stroke:var(--muted-dim);stroke-dasharray:3 3;stroke-width:1;}
+  .lv-label{fill:var(--muted);font-family:var(--font);font-size:11px;}
+  .lv-delta{stroke:var(--gold);stroke-width:1.2;}
+  .lv-dtext{fill:var(--gold);font-family:var(--font);font-size:11.5px;}
+  .el{stroke:var(--accent);stroke-width:1.6;fill:none;}
+
+  /* colour */
+  .colour-row{display:flex;gap:16px;align-items:flex-start;}
+  .colour-row > svg{flex:none;}
+  .spec{flex:1;min-width:0;}
+  .spec canvas{display:block;width:100%;height:56px;border-radius:4px;background:transparent;}
+  .spec-ticks{position:relative;height:16px;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px;}
+  .spec-ticks span{position:absolute;transform:translateX(-50%);}
+  .spec-cap{font-size:11.5px;color:var(--muted-dim);margin-top:4px;line-height:1.5;}
+  @media(max-width:520px){.colour-row{flex-direction:column;align-items:center;}.spec{width:100%;}}
+
+  /* comparison */
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;}
+  .cmp button{display:flex;gap:10px;align-items:center;text-align:left;background:var(--raised);border:1px solid var(--border-soft);border-radius:6px;padding:10px;cursor:pointer;color:var(--text);font-family:var(--font);}
+  .cmp button:hover{border-color:var(--gold-dim);}
+  .cmp .sw{flex:none;width:22px;height:40px;border-radius:0 0 11px 11px;border:1px solid var(--glass-edge);}
+  .cmp .f{font-family:var(--mono);font-size:12.5px;}
+  .cmp .v{font-size:11.5px;color:var(--muted);margin-top:3px;}
+  @media(max-width:520px){.cmp{grid-template-columns:1fr;}}
+
+  /* substitution */
+  .sub-stage{display:flex;gap:16px;align-items:flex-start;}
+  .sub-stage .model-wrap{flex:1;min-width:0;}
+  .frac{height:10px;border-radius:5px;overflow:hidden;display:flex;margin:8px 0 4px;}
+  .frac span{display:block;height:100%;transition:width .2s;}
+  .frac-lab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);}
+  @media(max-width:520px){.sub-stage{flex-direction:column;align-items:center;}.sub-stage .model-wrap{width:100%;}}
+
+  /* chelate */
+  .particles{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:10px 0;}
+  .pbox{border:1px solid var(--border-soft);border-radius:6px;padding:10px;min-height:70px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;}
+  .pdot{width:14px;height:14px;border-radius:50%;}
+  .pcount{font-size:12px;color:var(--muted);margin-top:4px;text-align:center;}
+  table.t{width:100%;border-collapse:collapse;font-size:12.5px;}
+  table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--border-soft);text-align:left;vertical-align:top;}
+  table.t th{color:var(--muted-dim);font-weight:600;font-size:11px;}
+  table.t td{color:var(--text);}
+  .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+  .links a{font-size:12px;color:var(--gold);text-decoration:none;border:1px solid var(--border);border-radius:4px;padding:6px 10px;}
+  .links a:hover{border-color:var(--gold-dim);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab active" role="tab" data-tab="cx" aria-selected="true">Complexes</button>
+    <button class="tab" role="tab" data-tab="sub" aria-selected="false">Ligand substitution</button>
+    <button class="tab" role="tab" data-tab="chel" aria-selected="false">Chelate effect</button>
+  </div>
+
+  <!-- =================== COMPLEXES =================== -->
+  <section class="panel" id="panel-cx">
+    <div class="controls">
+      <div class="ctl-row">
+        <div class="select-block">
+          <label class="ctl-label" for="ionSel">Metal ion</label>
+          <select id="ionSel"></select>
+        </div>
+        <div class="ctl-group">
+          <span class="ctl-label">Ligand</span>
+          <div class="chips" id="ligChips"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>Shape</span><span class="right" id="geomName"></span></div>
+        <div class="model-wrap" id="modelWrap"><canvas id="modelCv" aria-label="3D model of the complex"></canvas><span class="model-hint">drag to rotate</span></div>
+        <div class="legend" id="legend"></div>
+        <div class="cx-name" id="cxName" style="margin-top:12px"></div>
+        <dl class="facts" id="facts"></dl>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Energy of the d orbitals</span><span id="splitNote"></span></div>
+        <svg class="split" id="split" viewBox="0 0 320 250" aria-label="d-orbital energy diagram"></svg>
+        <p class="body-text" id="splitText" style="margin-top:8px"></p>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>Colour</span><span class="right" id="colName"></span></div>
+        <div class="colour-row">
+          <svg id="swatch" width="64" height="150" viewBox="0 0 64 150" aria-hidden="true"></svg>
+          <div class="spec">
+            <div class="card-label" style="margin-bottom:6px"><span>Light absorbed</span><span>wavelength / nm</span></div>
+            <canvas id="specCv" aria-label="Visible spectrum with the absorbed light removed"></canvas>
+            <div class="spec-ticks" id="specTicks"></div>
+            <div class="spec-cap" id="specCap"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Why are most transition metal complexes coloured?</span></div>
+        <p class="body-text">In a free ion, all five d orbitals have the same energy. When ligands bond to the ion, the d orbitals split: some end up at a higher energy than the others. The diagram shows the size of the gap, &Delta;E.</p>
+        <p class="body-text">An electron in a lower d orbital can move up into a higher one by absorbing light whose energy matches the gap, &Delta;E = hf. Light of that frequency is removed from white light, and we see the colours that are left. A large gap absorbs higher-energy light, towards the violet end; a small gap absorbs towards the red end.</p>
+        <p class="body-text">We might expect the absorbed light always to sit at a single wavelength. Most complexes in fact absorb a broad band, and some have two or more bands, so the link between the gap and the colour is not always simple. The trend still holds: a bigger gap moves the absorption towards the violet.</p>
+        <p class="body-text"><b>Colourless ions</b> have an empty d subshell (Sc<sup>3+</sup>, Ti<sup>4+</sup>) or a full one (Zn<sup>2+</sup>, Ag<sup>+</sup>, Cu<sup>+</sup>): there is either no electron to move up, or no space for it to go.</p>
+        <div class="links"><a href="/sims/crystal-field-sim" target="_top">Why the d orbitals split (pre-university)</a></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>What changes the size of &Delta;E?</span></div>
+      <p class="body-text">Three things change the gap, and so the colour: the ligand, the oxidation state of the metal, and the coordination number. Pick one to compare two complexes, then click either to look at it above.</p>
+      <div class="chips" id="cmpChips">
+        <button class="chip-toggle active" data-k="lig">The ligand</button>
+        <button class="chip-toggle" data-k="ox">The oxidation state</button>
+        <button class="chip-toggle" data-k="cn">The coordination number</button>
+      </div>
+      <div class="cmp" id="cmpOut"></div>
+      <p class="body-text" id="cmpText"></p>
+    </div>
+  </section>
+
+  <!-- =================== SUBSTITUTION =================== -->
+  <section class="panel" id="panel-sub" hidden>
+    <div class="controls">
+      <div class="ctl-row">
+        <div class="ctl-group">
+          <span class="ctl-label">Reaction</span>
+          <div class="chips" id="subSys">
+            <button class="chip-toggle active" data-s="CuCl">Cu<sup>2+</sup> and chloride ions</button>
+            <button class="chip-toggle" data-s="CoCl">Co<sup>2+</sup> and chloride ions</button>
+            <button class="chip-toggle" data-s="CuNH3">Cu<sup>2+</sup> and ammonia</button>
+          </div>
+        </div>
+        <div class="slider-row" style="flex:1 1 240px">
+          <div class="slider-head"><label class="ctl-label" for="subSlider" id="subSlideLab">Concentrated hydrochloric acid added</label><span class="val" id="subVal"></span></div>
+          <input type="range" id="subSlider" min="0" max="100" step="1" value="0">
+        </div>
+        <div class="ctl-group" id="tempWrap">
+          <span class="ctl-label">Temperature</span>
+          <div class="chips" id="subTemp">
+            <button class="chip-toggle" data-t="cold">Ice bath</button>
+            <button class="chip-toggle active" data-t="room">Room</button>
+            <button class="chip-toggle" data-t="hot">Hot water</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>In the tube</span><span class="right" id="subMain"></span></div>
+        <div class="sub-stage">
+          <svg id="subTube" width="80" height="230" viewBox="0 0 80 230" aria-hidden="true"></svg>
+          <div class="model-wrap" id="subModelWrap"><canvas id="subModelCv" aria-label="3D model of the main complex"></canvas><span class="model-hint">drag to rotate</span></div>
+        </div>
+        <div class="frac" id="subFrac"></div>
+        <div class="frac-lab" id="subFracLab"></div>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>What is happening?</span></div>
+        <div class="eq" id="subEq"></div>
+        <div id="subText" style="margin-top:10px"></div>
+        <div class="links"><a href="/sims/eqm-sim" target="_top">Equilibrium and Le Chatelier's principle</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== CHELATE EFFECT =================== -->
+  <section class="panel" id="panel-chel" hidden>
+    <div class="controls">
+      <div class="ctl-row">
+        <div class="ctl-group">
+          <span class="ctl-label">Reaction</span>
+          <div class="chips" id="chelSys">
+            <button class="chip-toggle active" data-c="en">Ni<sup>2+</sup> with en</button>
+            <button class="chip-toggle" data-c="edta">Cu<sup>2+</sup> with EDTA</button>
+            <button class="chip-toggle" data-c="nh3">Ni<sup>2+</sup> with NH<sub>3</sub></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>Counting the particles</span></div>
+        <div class="eq" id="chelEq"></div>
+        <div class="particles">
+          <div><div class="pbox" id="chelL"></div><div class="pcount" id="chelLc"></div></div>
+          <div class="eq">&rarr;</div>
+          <div><div class="pbox" id="chelR"></div><div class="pcount" id="chelRc"></div></div>
+        </div>
+        <p class="body-text" id="chelText"></p>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Why are chelates so stable?</span></div>
+        <p class="body-text">Ethane-1,2-diamine (en) holds on with two nitrogen atoms; EDTA<sup>4&minus;</sup> holds on with six donor atoms. Ligands like these, which bond through more than one atom, are called multidentate, and their complexes are called chelates.</p>
+        <p class="body-text">We might expect the chelate to be more stable because it forms more, or stronger, bonds. The data say otherwise. A nickel-nitrogen bond to en is much like a nickel-nitrogen bond to ammonia, and the enthalpy changes for the two reactions are similar: the reaction with en is only slightly more exothermic. Yet the stability constants differ enormously:</p>
+        <table class="t">
+          <tr><th>Complex</th><th>Donor atoms</th><th>log<sub>10</sub>(stability constant)</th></tr>
+          <tr><td>[Ni(NH<sub>3</sub>)<sub>6</sub>]<sup>2+</sup></td><td>6 N</td><td>8.6</td></tr>
+          <tr><td>[Ni(en)<sub>3</sub>]<sup>2+</sup></td><td>6 N</td><td>18.3</td></tr>
+        </table>
+        <p class="body-text" style="margin-top:10px">That is a factor of about five billion. The difference comes from entropy. When three en molecules replace six water molecules, four particles become seven, so the number of particles, and the disorder of the system, increases. With ammonia, seven particles become seven, and there is no such gain. A positive entropy change makes &Delta;G more negative, so the chelate forms far more completely.</p>
+        <p class="body-text">EDTA<sup>4&minus;</sup> takes this further: two particles become seven. This is why EDTA is used to bind metal ions in water softening, in food preservation, and to treat metal poisoning.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a ?? 1})`;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  // =====================================================================
+  // DATA
+  // Colours are observed colours of the complexes, not calculated.
+  // bands: visible-region absorption, [peak nm, relative height, width nm];
+  // str: how strongly the complex absorbs overall (0 to 1, for drawing).
+  // delta: splitting in cm-1, from measured spectra; approximate where marked.
+  // geom: oct, tet, sq (square planar), lin. sites: ligand at each position.
+  // =====================================================================
+  const ION = {
+    Ti3: { name: "titanium(III)", sym: "Ti", ion: "Ti<sup>3+</sup>", d: 1, col: [178, 120, 220] },
+    Cr3: { name: "chromium(III)", sym: "Cr", ion: "Cr<sup>3+</sup>", d: 3, col: [120, 150, 190] },
+    Mn2: { name: "manganese(II)", sym: "Mn", ion: "Mn<sup>2+</sup>", d: 5, col: [190, 140, 180] },
+    Fe2: { name: "iron(II)",      sym: "Fe", ion: "Fe<sup>2+</sup>", d: 6, col: [200, 120, 80] },
+    Fe3: { name: "iron(III)",     sym: "Fe", ion: "Fe<sup>3+</sup>", d: 5, col: [200, 120, 80] },
+    Co2: { name: "cobalt(II)",    sym: "Co", ion: "Co<sup>2+</sup>", d: 7, col: [220, 130, 170] },
+    Co3: { name: "cobalt(III)",   sym: "Co", ion: "Co<sup>3+</sup>", d: 6, col: [220, 130, 170] },
+    Ni2: { name: "nickel(II)",    sym: "Ni", ion: "Ni<sup>2+</sup>", d: 8, col: [120, 200, 140] },
+    Cu2: { name: "copper(II)",    sym: "Cu", ion: "Cu<sup>2+</sup>", d: 9, col: [220, 140, 90] },
+    Zn2: { name: "zinc",          sym: "Zn", ion: "Zn<sup>2+</sup>", d: 10, col: [150, 160, 190] },
+    Ag1: { name: "silver(I)",     sym: "Ag", ion: "Ag<sup>+</sup>", d: 10, col: [200, 205, 215] },
+    Pt2: { name: "platinum(II)",  sym: "Pt", ion: "Pt<sup>2+</sup>", d: 8, col: [200, 200, 205] }
+  };
+  const LIG = {
+    H2O: { label: "H<sub>2</sub>O", plain: "H₂O" },
+    NH3: { label: "NH<sub>3</sub>", plain: "NH₃" },
+    Cl:  { label: "Cl<sup>&minus;</sup>", plain: "Cl⁻" },
+    CN:  { label: "CN<sup>&minus;</sup>", plain: "CN⁻" },
+    SCN: { label: "SCN<sup>&minus;</sup>", plain: "SCN⁻" },
+    en:  { label: "en", plain: "en" },
+    EDTA:{ label: "EDTA<sup>4&minus;</sup>", plain: "EDTA⁴⁻" },
+    cis: { label: "Cl<sup>&minus;</sup> and NH<sub>3</sub>", plain: "Cl⁻ and NH₃" }
+  };
+  const OCT6 = l => Array(6).fill(l);
+  const CX = [
+    { id: "Ti-H2O", ion: "Ti3", lig: "H2O", f: "[Ti(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>", geom: "oct", sites: OCT6("H2O"),
+      col: [150, 82, 176], colW: "purple", bands: [[500, 1, 70]], str: .55, delta: 20300,
+      note: "With one d electron there is only one possible jump, so the single band at 500 nm sits at the size of the gap. It absorbs green light, and the solution looks purple." },
+    { id: "Cr-H2O", ion: "Cr3", lig: "H2O", f: "[Cr(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>", geom: "oct", sites: OCT6("H2O"),
+      col: [122, 104, 176], colW: "violet", bands: [[575, 1, 60], [410, .9, 45]], str: .6, delta: 17400,
+      note: "Solutions of chromium(III) salts often look green rather than violet, because chloride or sulfate ions replace some of the water ligands." },
+    { id: "Mn-H2O", ion: "Mn2", lig: "H2O", f: "[Mn(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", geom: "oct", sites: OCT6("H2O"),
+      col: [238, 208, 218], colW: "very pale pink", bands: [[400, 1, 12], [530, .6, 35]], str: .07, delta: 7800,
+      note: "The colour is so pale that the solution often looks colourless. Mn<sup>2+</sup> absorbs light very weakly; the reason is on the Intensity tab of the pre-university Crystal Field Theory page." },
+    { id: "Fe2-H2O", ion: "Fe2", lig: "H2O", f: "[Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", geom: "oct", sites: OCT6("H2O"),
+      col: [178, 216, 152], colW: "pale green", bands: [[1000, 1, 190]], str: .35, delta: 10400,
+      note: "The band lies in the near infrared, around 1000 nm. Only its edge reaches the red end of the visible spectrum, so little colour is removed and the solution is pale green." },
+    { id: "Fe2-CN", ion: "Fe2", lig: "CN", f: "[Fe(CN)<sub>6</sub>]<sup>4&minus;</sup>", geom: "oct", sites: OCT6("CN"),
+      col: [240, 226, 142], colW: "pale yellow", bands: [[360, 1, 50]], str: .45, delta: 33000,
+      note: "Cyanide causes a gap three times larger than water does. The band moves from the infrared, for [Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>, right across the visible to the ultraviolet. Only the violet end is absorbed, and the solution is pale yellow." },
+    { id: "Fe3-H2O", ion: "Fe3", lig: "H2O", f: "[Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>", geom: "oct", sites: OCT6("H2O"),
+      col: [212, 186, 220], colW: "pale violet", bands: [[540, 1, 40], [410, 1, 14]], str: .1, delta: 14000,
+      note: "The ion itself is pale violet, but iron(III) solutions usually look yellow-brown. Some water ligands lose H<sup>+</sup> to form [Fe(H<sub>2</sub>O)<sub>5</sub>(OH)]<sup>2+</sup>, which absorbs strongly in the violet." },
+    { id: "Fe3-SCN", ion: "Fe3", lig: "SCN", f: "[Fe(SCN)(H<sub>2</sub>O)<sub>5</sub>]<sup>2+</sup>", geom: "oct", sites: ["SCN", "H2O", "H2O", "H2O", "H2O", "H2O"],
+      col: [150, 18, 22], colW: "blood red", bands: [[450, 1, 80]], str: 1, delta: 13000, deltaApprox: true,
+      note: "The intense colour is not a d-to-d jump. Light moves an electron from the thiocyanate ligand onto the iron (charge transfer), which absorbs far more strongly. The test for Fe<sup>3+</sup> uses this colour." },
+    { id: "Co2-H2O", ion: "Co2", lig: "H2O", f: "[Co(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", geom: "oct", sites: OCT6("H2O"),
+      col: [236, 140, 172], colW: "pink", bands: [[515, 1, 60]], str: .35, delta: 9300, note: "" },
+    { id: "Co2-Cl", ion: "Co2", lig: "Cl", f: "[CoCl<sub>4</sub>]<sup>2&minus;</sup>", geom: "tet", sites: Array(4).fill("Cl"),
+      col: [36, 72, 206], colW: "blue", bands: [[690, 1, 45], [630, .75, 30]], str: 1, delta: 3300,
+      note: "Chloride ions are larger than water molecules, so only four fit around the cobalt, in a tetrahedron. It absorbs light much more strongly than the pink octahedral ion, so the blue is intense." },
+    { id: "Co2-NH3", ion: "Co2", lig: "NH3", f: "[Co(NH<sub>3</sub>)<sub>6</sub>]<sup>2+</sup>", geom: "oct", sites: OCT6("NH3"),
+      col: [214, 190, 132], colW: "pale straw", bands: [[490, 1, 60]], str: .25, delta: 10200,
+      note: "In air it is slowly oxidised to [Co(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>, and the solution darkens." },
+    { id: "Co3-NH3", ion: "Co3", lig: "NH3", f: "[Co(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>", geom: "oct", sites: OCT6("NH3"),
+      col: [226, 160, 62], colW: "yellow-orange", bands: [[475, 1, 50], [340, .8, 40]], str: .6, delta: 22900,
+      note: "The higher charge on Co<sup>3+</sup> pulls the ligands closer, and the gap is more than twice that in [Co(NH<sub>3</sub>)<sub>6</sub>]<sup>2+</sup>." },
+    { id: "Ni-H2O", ion: "Ni2", lig: "H2O", f: "[Ni(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", geom: "oct", sites: OCT6("H2O"),
+      col: [92, 186, 122], colW: "green", bands: [[395, 1, 40], [690, .6, 90]], str: .35, delta: 8500,
+      note: "Two bands, in the violet and the red, leave the green in the middle. Compare it with the ammonia and en complexes: as the gap grows, both bands move towards the violet." },
+    { id: "Ni-NH3", ion: "Ni2", lig: "NH3", f: "[Ni(NH<sub>3</sub>)<sub>6</sub>]<sup>2+</sup>", geom: "oct", sites: OCT6("NH3"),
+      col: [96, 114, 214], colW: "blue-violet", bands: [[360, 1, 40], [575, .75, 70]], str: .45, delta: 10800, note: "" },
+    { id: "Ni-en", ion: "Ni2", lig: "en", f: "[Ni(en)<sub>3</sub>]<sup>2+</sup>", geom: "oct", chel: "en",
+      col: [142, 80, 192], colW: "violet", bands: [[345, 1, 40], [545, .8, 65]], str: .5, delta: 11500,
+      note: "Each en molecule bonds through both of its nitrogen atoms, forming a five-membered ring with the nickel." },
+    { id: "Ni-CN", ion: "Ni2", lig: "CN", f: "[Ni(CN)<sub>4</sub>]<sup>2&minus;</sup>", geom: "sq", sites: Array(4).fill("CN"),
+      col: [236, 206, 62], colW: "yellow", bands: [[410, 1, 40]], str: .7, delta: null,
+      note: "With cyanide ligands, nickel(II) forms a four-coordinate square planar complex rather than an octahedral one." },
+    { id: "Cu-H2O", ion: "Cu2", lig: "H2O", f: "[Cu(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", geom: "oct", sites: OCT6("H2O"),
+      col: [82, 156, 232], colW: "blue", bands: [[800, 1, 170]], str: .5, delta: 12600,
+      note: "The band peaks in the near infrared and spreads across the red and orange, so the solution looks blue." },
+    { id: "Cu-NH3", ion: "Cu2", lig: "NH3", f: "[Cu(NH<sub>3</sub>)<sub>4</sub>(H<sub>2</sub>O)<sub>2</sub>]<sup>2+</sup>", geom: "oct", sites: ["NH3", "NH3", "NH3", "NH3", "H2O", "H2O"],
+      col: [30, 58, 198], colW: "deep blue", bands: [[600, 1, 110]], str: .85, delta: 15100,
+      note: "Ammonia gives a larger gap than water, so the band moves from 800 nm to about 600 nm. More orange and yellow light is absorbed, and the blue deepens." },
+    { id: "Cu-Cl", ion: "Cu2", lig: "Cl", f: "[CuCl<sub>4</sub>]<sup>2&minus;</sup>", geom: "tet", sites: Array(4).fill("Cl"),
+      col: [224, 210, 66], colW: "yellow", bands: [[400, 1, 50]], str: .8, delta: 8000, deltaApprox: true,
+      note: "The tetrahedral d-to-d band lies in the infrared. The yellow comes from charge transfer, chloride to copper, which absorbs in the violet. Mixed with blue [Cu(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> it looks green." },
+    { id: "Cu-EDTA", ion: "Cu2", lig: "EDTA", f: "[Cu(EDTA)]<sup>2&minus;</sup>", geom: "oct", chel: "edta",
+      col: [62, 122, 216], colW: "blue", bands: [[735, 1, 150]], str: .6, delta: 13600,
+      note: "One EDTA<sup>4&minus;</sup> ion wraps around the copper and bonds through six atoms: two nitrogens and four oxygens." },
+    { id: "Zn-H2O", ion: "Zn2", lig: "H2O", f: "[Zn(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", geom: "oct", sites: OCT6("H2O"),
+      col: null, colW: "colourless", bands: [], str: 0, delta: null,
+      note: "The d subshell is full, so there is no space for an electron to be promoted into. No visible light is absorbed." },
+    { id: "Ag-NH3", ion: "Ag1", lig: "NH3", f: "[Ag(NH<sub>3</sub>)<sub>2</sub>]<sup>+</sup>", geom: "lin", sites: ["NH3", "NH3"],
+      col: null, colW: "colourless", bands: [], str: 0, delta: null,
+      note: "A linear complex of a d<sup>10</sup> ion, so it is colourless. It is the complex in Tollens' reagent, and it forms when silver chloride dissolves in ammonia." },
+    { id: "Pt-cis", ion: "Pt2", lig: "cis", f: "cis-[PtCl<sub>2</sub>(NH<sub>3</sub>)<sub>2</sub>]", geom: "sq", sites: ["Cl", "Cl", "NH3", "NH3"],
+      col: [240, 230, 150], colW: "pale yellow", bands: [[300, 1, 45]], str: .4, delta: null,
+      note: "Cisplatin, an anti-cancer drug. The two chloride ligands are on the same side; the trans isomer does not work as a drug. In the body the chlorides are replaced and the platinum binds to nitrogen atoms in DNA." }
+  ];
+  const ION_ORDER = ["Ti3", "Cr3", "Mn2", "Fe2", "Fe3", "Co2", "Co3", "Ni2", "Cu2", "Zn2", "Ag1", "Pt2"];
+  const GEOM = { oct: ["Octahedral", "90&deg;", 6], tet: ["Tetrahedral", "109.5&deg;", 4], sq: ["Square planar", "90&deg;", 4], lin: ["Linear", "180&deg;", 2] };
+
+  // =====================================================================
+  // 3D MODEL
+  // A small renderer: atoms as shaded spheres, bonds as lines, drawn back
+  // to front. Drag to turn it; otherwise it turns slowly by itself.
+  // =====================================================================
+  const ATOM = {
+    O: { r: .3 }, N: { r: .3 }, H: { r: .17 }, Cl: { r: .38 }, C: { r: .27 }, S: { r: .36 }
+  };
+  const tok = el => "--E-" + el.toUpperCase();
+  const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  const add = (a, b) => a.map((x, i) => x + b[i]);
+  const mul = (a, k) => a.map(x => x * k);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const DIRS = {
+    oct: [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]],
+    tet: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(norm),
+    sq:  [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]],
+    lin: [[1, 0, 0], [-1, 0, 0]]
+  };
+
+  function buildModel(cx){
+    const atoms = [{ p: [0, 0, 0], el: "M", col: `rgb(${ION[cx.ion].col.join(",")})`, r: .46, label: ION[cx.ion].sym }];
+    const bonds = [];
+    const at = (p, el) => { atoms.push({ p, el, col: tok(el), r: ATOM[el].r }); return atoms.length - 1; };
+    const L = 1.65;
+    const dirs = DIRS[cx.geom];
+    const len = () => L;
+    const perp = d => { const a = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0]; const p1 = norm(cross(d, a)); return [p1, cross(d, p1)]; };
+    const mono = (d, kind) => {
+      const ll = len(d), [p1, p2] = perp(d);
+      if (kind === "H2O"){ const o = at(mul(d, ll), "O"); bonds.push([0, o, 1]);
+        for (const s of [1, -1]){ const h = at(add(mul(d, ll + .32), mul(p1, .42 * s)), "H"); bonds.push([o, h]); } }
+      if (kind === "NH3"){ const n = at(mul(d, ll), "N"); bonds.push([0, n, 1]);
+        for (let k = 0; k < 3; k++){ const a = k * 2.094; const h = at(add(mul(d, ll + .3), add(mul(p1, .42 * Math.cos(a)), mul(p2, .42 * Math.sin(a)))), "H"); bonds.push([n, h]); } }
+      if (kind === "Cl"){ const c = at(mul(d, ll * 1.18), "Cl"); bonds.push([0, c, 1]); }
+      if (kind === "CN"){ const c = at(mul(d, ll), "C"), n = at(mul(d, ll + .62), "N"); bonds.push([0, c, 1], [c, n]); }
+      if (kind === "SCN"){ const n = at(mul(d, ll), "N"), c = at(mul(d, ll + .58), "C"), s = at(mul(d, ll + 1.2), "S"); bonds.push([0, n, 1], [n, c], [c, s]); }
+    };
+    // A chelate ring: the chain between two cis donors follows a curve that
+    // bows outwards, so the ring's bonds come out a realistic length.
+    const link = (ia, da, ib, db, n) => {
+      const A = mul(da, L), B = mul(db, L), M = mul(norm(add(da, db)), L * 1.3);
+      let prev = ia;
+      for (let k = 1; k <= n; k++){
+        const t = k / (n + 1), u = 1 - t;
+        const c = at(add(add(mul(A, u * u), mul(M, 2 * u * t)), mul(B, t * t)), "C");
+        bonds.push([prev, c]); prev = c;
+      }
+      bonds.push([prev, ib]);
+    };
+    if (cx.chel === "en"){
+      const pairs = [[[1, 0, 0], [0, 0, 1]], [[-1, 0, 0], [0, 1, 0]], [[0, -1, 0], [0, 0, -1]]];
+      for (const [a, b] of pairs){
+        const na = at(mul(a, L), "N"), nb = at(mul(b, L), "N"); bonds.push([0, na, 1], [0, nb, 1]);
+        link(na, a, nb, b, 2);
+      }
+    } else if (cx.chel === "edta"){
+      // Two N donors cis; each N carries two arms ending in an O donor.
+      const n1d = [1, 0, 0], n2d = [0, 1, 0];
+      const n1 = at(mul(n1d, L), "N"), n2 = at(mul(n2d, L), "N"); bonds.push([0, n1, 1], [0, n2, 1]);
+      link(n1, n1d, n2, n2d, 2);
+      for (const [n, nd, od] of [[n1, n1d, [0, 0, 1]], [n1, n1d, [0, -1, 0]], [n2, n2d, [-1, 0, 0]], [n2, n2d, [0, 0, -1]]]){
+        const o = at(mul(od, L), "O"); bonds.push([0, o, 1]);
+        link(n, nd, o, od, 2);
+      }
+    } else {
+      dirs.forEach((d, i) => mono(d, cx.sites[i]));
+    }
+    return { atoms, bonds };
+  }
+
+  // Drawn by the shared ball-and-stick renderer, in the VSEPR simulation's
+  // style. Dative bonds to the metal get their own colour.
+  class Viewer {
+    constructor(wrap, canvas){ this.v = BallStick.create(canvas); }
+    set(model){
+      this.v.set({ atoms: model.atoms.map(a => ({ p: a.p, r: a.r, col: a.col, label: a.label })),
+                   bonds: model.bonds.map(([a, b, dative]) => ({ a, b, col: dative ? "--dative" : null })) });
+    }
+    draw(){ this.v.draw(); }
+    step(dt){ return this.v.step(dt); }
+  }
+
+  // =====================================================================
+  // COMPLEXES TAB
+  // =====================================================================
+  const S = { ion: "Cu2", cx: CX.find(c => c.id === "Cu-H2O") };
+  const viewer = new Viewer($("modelWrap"), $("modelCv"));
+
+  $("ionSel").innerHTML = ION_ORDER.map(k => `<option value="${k}">${ION[k].name[0].toUpperCase() + ION[k].name.slice(1)}, ${ION[k].ion.replace(/<sup>(.*?)<\/sup>/, (m, x) => x.replace("+", "⁺").replace("2", "²").replace("3", "³"))}</option>`).join("");
+  $("ionSel").value = S.ion;
+  $("ionSel").addEventListener("change", () => { S.ion = $("ionSel").value; S.cx = CX.find(c => c.ion === S.ion); renderCx(); });
+
+  function renderLigChips(){
+    const opts = CX.filter(c => c.ion === S.ion);
+    $("ligChips").innerHTML = opts.map(c => `<button class="chip-toggle${c === S.cx ? " active" : ""}" data-id="${c.id}">${LIG[c.lig].label}</button>`).join("");
+    $("ligChips").querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => { S.cx = CX.find(c => c.id === b.dataset.id); renderCx(); }));
+  }
+
+  // How many d orbitals end up in the lower and upper groups for each shape.
+  // A-level only needs the gap, so the diagram shows the two groups and the
+  // jump between them, without labels or electron arrangements.
+  const GROUPS = { oct: [3, 2], tet: [2, 3], sq: [4, 1], lin: [3, 2] };
+  const KJ = cm => Math.round(cm * .011963);
+
+  function renderSplit(cx){
+    const svg = $("split"), d = ION[cx.ion].d, [nLo, nHi] = GROUPS[cx.geom];
+    const span = cx.delta ? 40 + 150 * Math.min(1, cx.delta / 34000) : 110;
+    const yLo = 210, yHi = yLo - span, mid = yLo - span * .45, bw = 24, gap = 6, rx = 150;
+    let s = "";
+    const row = (y, n) => { let r = ""; const x0 = rx + (3 - n) * (bw + gap) / 2; for (let i = 0; i < n; i++) r += `<line class="lv" x1="${x0 + i * (bw + gap)}" x2="${x0 + i * (bw + gap) + bw}" y1="${y}" y2="${y}"/>`; return r; };
+    const fx = 14;
+    for (let i = 0; i < 5; i++) s += `<line class="lv-free" x1="${fx + i * 15}" x2="${fx + i * 15 + 11}" y1="${mid}" y2="${mid}"/>`;
+    s += `<text class="lv-label" x="${fx + 36}" y="${mid + 18}" text-anchor="middle">free ion</text>`;
+    s += `<line class="lv-link" x1="${fx + 72}" x2="${rx - 6}" y1="${mid}" y2="${yHi}"/><line class="lv-link" x1="${fx + 72}" x2="${rx - 6}" y1="${mid}" y2="${yLo}"/>`;
+    s += row(yHi, nHi) + row(yLo, nLo);
+    s += `<text class="lv-label" x="${rx + 46}" y="${yHi - 10}" text-anchor="middle">higher energy</text><text class="lv-label" x="${rx + 46}" y="${yLo + 18}" text-anchor="middle">lower energy</text>`;
+    if (d > 0 && d < 10){
+      // an electron in the lower group, and the jump it makes
+      const ex = rx + 46;
+      s += `<circle cx="${ex}" cy="${yLo - 6}" r="4.5" fill="var(--accent)"/>`;
+      s += `<path class="el" stroke-dasharray="4 3" d="M${ex} ${yLo - 14} V${yHi + 8} M${ex - 4} ${yHi + 14} l4 -6 l4 6"/>`;
+      const ax = 296;
+      s += `<line class="lv-delta" x1="${ax}" x2="${ax}" y1="${yHi}" y2="${yLo}"/><path class="lv-delta" d="M${ax - 3} ${yHi + 5} l3 -5 l3 5 M${ax - 3} ${yLo - 5} l3 5 l3 -5" fill="none"/>`;
+      s += `<text class="lv-dtext" x="${ax - 6}" y="${(yHi + yLo) / 2 + 4}" text-anchor="end">&#916;E</text>`;
+    }
+    svg.innerHTML = s;
+    $("splitNote").innerHTML = cx.delta ? `&Delta;E ${cx.deltaApprox ? "about " : "&asymp; "}${KJ(cx.delta)} kJ mol<sup>&minus;1</sup>` : "";
+    let t = `${GEOM[cx.geom][0]} complex of ${ION[cx.ion].ion}, which has ${d} d electron${d === 1 ? "" : "s"}. `;
+    if (d === 10) t += "The d orbitals are full, so no electron can move up, and no visible light is absorbed.";
+    else t += "An electron in a lower-energy d orbital can absorb light of energy &Delta;E and move up into an empty space in a higher one.";
+    if (cx.geom === "tet") t += " With four ligands rather than six, the gap is smaller than in an octahedral complex of the same ion.";
+    $("splitText").innerHTML = t;
+  }
+  // ---------- colour ----------
+  function wlRgb(w){
+    let r = 0, g = 0, b = 0;
+    if (w < 440){ r = -(w - 440) / 60; b = 1; } else if (w < 490){ g = (w - 440) / 50; b = 1; }
+    else if (w < 510){ g = 1; b = -(w - 510) / 20; } else if (w < 580){ r = (w - 510) / 70; g = 1; }
+    else if (w < 645){ r = 1; g = -(w - 645) / 65; } else r = 1;
+    const f = w < 420 ? .3 + .7 * (w - 380) / 40 : w > 700 ? .3 + .7 * (780 - w) / 80 : 1;
+    return [r, g, b].map(v => Math.round(255 * Math.pow(Math.max(0, v * f), .8)));
+  }
+  const LO = 380, HI = 750;
+  function absorb(cx, nm){ return cx.bands.reduce((s, [c, h, wd]) => s + h * Math.exp(-((nm - c) * (nm - c)) / (2 * wd * wd)), 0); }
+  function renderSpectrum(cx){
+    const cv = $("specCv"), w = cv.clientWidth; if (!w) return;
+    const h = 56, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr)){ cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    // top strip: white light; bottom strip: what gets through
+    for (let x = 0; x < w; x++){
+      const nm = LO + (HI - LO) * x / w;
+      const [r, g, b] = wlRgb(nm);
+      c.fillStyle = `rgb(${r},${g},${b})`; c.fillRect(x, 0, 1.2, 18);
+      const T = Math.exp(-3.2 * cx.str * absorb(cx, nm));
+      c.fillStyle = `rgb(${Math.round(r * T)},${Math.round(g * T)},${Math.round(b * T)})`; c.fillRect(x, 24, 1.2, 32);
+    }
+    c.fillStyle = css("--surface") || "#000"; c.fillRect(0, 18, w, 6);
+    $("specTicks").innerHTML = [400, 450, 500, 550, 600, 650, 700].map(nm => `<span style="left:${((nm - LO) / (HI - LO) * 100).toFixed(1)}%">${nm}</span>`).join("");
+  }
+  function renderSwatch(cx){
+    const col = cx.col, a = col ? (cx.str < .15 ? .35 : .85) : 0;
+    $("swatch").innerHTML = `<path d="M14 8 v112 a18 18 0 0 0 36 0 v-112" fill="rgba(160,190,220,.08)"/>
+      <path d="M15 40 v80 a17 17 0 0 0 34 0 v-80 z" fill="${col ? rgba(col, a) : "rgba(160,190,220,.14)"}"/>
+      <path d="M14 8 v112 a18 18 0 0 0 36 0 v-112" fill="none" stroke="var(--glass-edge)" stroke-width="1.5"/>`;
+  }
+
+  function renderCx(){
+    const cx = S.cx;
+    renderLigChips();
+    viewer.set(buildModel(cx));
+    const g = GEOM[cx.geom];
+    $("geomName").innerHTML = g[0];
+    $("cxName").innerHTML = cx.f;
+    const usedEls = new Set(buildModel(cx).atoms.slice(1).map(a => a.el));
+    $("legend").innerHTML = `<span><span class="dot" style="background:${rgba(ION[cx.ion].col)}"></span>${ION[cx.ion].sym}</span>` +
+      [...usedEls].map(k => `<span><span class="dot" style="background:var(${tok(k)})"></span>${k}</span>`).join("") +
+      `<span><span class="dot" style="background:var(--dative);border-radius:2px;height:3px;vertical-align:3px"></span>dative bond</span>`;
+    const dent = cx.chel === "en" ? "3 ligands, each bidentate" : cx.chel === "edta" ? "1 ligand, hexadentate" : `${g[2]} ligands`;
+    $("facts").innerHTML = `<dt>Shape</dt><dd>${g[0]}${cx.jt ? ", elongated along one axis" : ""}</dd>
+      <dt>Bond angle</dt><dd>${g[1]}</dd>
+      <dt>Coordination number</dt><dd>${g[2]} (${dent})</dd>
+      <dt>Metal ion</dt><dd>${ION[cx.ion].ion}, d<sup>${ION[cx.ion].d}</sup></dd>`;
+    $("colName").textContent = cx.colW;
+    renderSwatch(cx); renderSpectrum(cx);
+    $("specCap").innerHTML = (cx.bands.length ? "Top: white light. Bottom: the light that passes through the solution. " : "No visible light is absorbed. ") + cx.note;
+    renderSplit(cx);
+  }
+
+  // Pairs that each change one thing about a complex.
+  const CMP = {
+    lig: { a: "Cu-H2O", b: "Cu-NH3",
+      text: "Same ion, same shape, different ligand. Ammonia makes the gap larger than water does, so the absorption moves from the infrared towards the orange, and the blue deepens." },
+    ox: { a: "Co2-NH3", b: "Co3-NH3",
+      text: "Same metal and ligands, but a higher oxidation state. Co<sup>3+</sup> has a greater charge than Co<sup>2+</sup>, which pulls the ligands closer, and the gap more than doubles." },
+    cn: { a: "Co2-H2O", b: "Co2-Cl",
+      text: "Six ligands become four, and the shape changes from octahedral to tetrahedral. The gap falls to about a third. The ligand changes as well here, so this is not a perfectly fair test, but tetrahedral complexes always have a smaller gap than octahedral ones of the same ion." }
+  };
+  let cmpKey = "lig";
+  function renderCmp(){
+    const C = CMP[cmpKey];
+    document.querySelectorAll("#cmpChips .chip-toggle").forEach(x => x.classList.toggle("active", x.dataset.k === cmpKey));
+    $("cmpOut").innerHTML = [C.a, C.b].map(id => {
+      const cx = CX.find(c => c.id === id);
+      return `<button data-id="${id}"><span class="sw" style="background:${cx.col ? rgba(cx.col, .85) : "transparent"}"></span>
+        <span><span class="f">${cx.f}</span><div class="v">${GEOM[cx.geom][0]}, ${cx.colW}<br>&Delta;E ${cx.deltaApprox ? "about" : "&asymp;"} ${KJ(cx.delta)} kJ mol<sup>&minus;1</sup></div></span></button>`;
+    }).join("");
+    $("cmpText").innerHTML = C.text;
+  }
+  $("cmpChips").addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (b){ cmpKey = b.dataset.k; renderCmp(); } });
+  $("cmpOut").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-id]"); if (!b) return;
+    S.cx = CX.find(c => c.id === b.dataset.id); S.ion = S.cx.ion; $("ionSel").value = S.ion; renderCx();
+    $("modelWrap").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  });
+
+  // =====================================================================
+  // LIGAND SUBSTITUTION
+  // Fraction converted follows a smooth curve with its midpoint at mid
+  // (mol dm-3 of added ligand); illustrative, not measured.
+  // =====================================================================
+  const SUBS = {
+    CuCl: { from: "Cu-H2O", to: "Cu-Cl", lab: "Concentrated hydrochloric acid added", max: 11, unit: "mol dm⁻³ Cl⁻", mid: 5.5, n: 3,
+      eq: "[Cu(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> + 4Cl<sup>&minus;</sup> &#8652; [CuCl<sub>4</sub>]<sup>2&minus;</sup> + 6H<sub>2</sub>O",
+      text: f => `<p class="body-text">Chloride ions replace the water ligands. They are larger than water molecules, so only four fit around the copper, and the shape changes from octahedral to tetrahedral: the coordination number falls from 6 to 4.</p>
+        <p class="body-text">The reaction is an equilibrium. Adding concentrated hydrochloric acid raises the chloride concentration and moves the position of equilibrium to the right; adding water moves it back. In between, the blue and yellow complexes are both present, and the solution looks green. ${f > .15 && f < .85 ? "<b>That is the mixture you can see now.</b>" : ""}</p>` },
+    CoCl: { from: "Co2-H2O", to: "Co2-Cl", lab: "Concentrated hydrochloric acid added", max: 11, unit: "mol dm⁻³ Cl⁻", mid: 6.5, n: 3, temp: true,
+      eq: "[Co(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> + 4Cl<sup>&minus;</sup> &#8652; [CoCl<sub>4</sub>]<sup>2&minus;</sup> + 6H<sub>2</sub>O &nbsp; &Delta;H positive",
+      text: f => `<p class="body-text">As with copper, four chloride ions replace six water molecules, and the pink octahedral ion becomes the blue tetrahedral one.</p>
+        <p class="body-text">The forward reaction is endothermic. Warming the tube moves the equilibrium to the right, towards the blue complex; cooling it in ice moves it back to pink. With the slider part way, try the three temperatures: the same mixture changes colour without anything being added.</p>` },
+    CuNH3: { from: "Cu-H2O", to: "Cu-NH3", lab: "Concentrated ammonia added", max: 2, unit: "mol dm⁻³ NH₃", mid: .25, n: 2.5,
+      eq: "[Cu(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> + 4NH<sub>3</sub> &#8652; [Cu(NH<sub>3</sub>)<sub>4</sub>(H<sub>2</sub>O)<sub>2</sub>]<sup>2+</sup> + 4H<sub>2</sub>O",
+      text: f => `<p class="body-text">Ammonia molecules are a similar size to water molecules and also uncharged, so four of them replace four water ligands without any change in coordination number or shape. The complex stays octahedral, with the two remaining water ligands on the long axis.</p>
+        <p class="body-text">In a real tube, the first drops of ammonia give a pale blue precipitate of copper(II) hydroxide, because ammonia solution is alkaline. With more ammonia the precipitate dissolves to give the deep blue solution. The precipitate is left out here.</p>` }
+  };
+  const SUB = { sys: "CuCl", x: 0, temp: "room" };
+  const subViewer = new Viewer($("subModelWrap"), $("subModelCv"));
+  let subShown = null;
+  // Mix two solution colours as light passing through both would: multiply
+  // what each lets through, rather than averaging, so blue and yellow give green.
+  function mixLight(c1, c2, f){
+    return c1.map((v, i) => 255 * Math.pow(v / 255, 1 - f) * Math.pow(c2[i] / 255, f));
+  }
+  function renderSub(){
+    const D = SUBS[SUB.sys], A = CX.find(c => c.id === D.from), B = CX.find(c => c.id === D.to);
+    const conc = SUB.x / 100 * D.max;
+    const mid = D.mid * (D.temp ? { cold: 1.45, room: 1, hot: .62 }[SUB.temp] : 1);
+    const f = conc <= 0 ? 0 : 1 / (1 + Math.pow(mid / conc, D.n));
+    const col = mixLight(A.col, B.col, f);
+    $("subSlideLab").textContent = D.lab;
+    $("subVal").textContent = `${conc.toFixed(D.max > 5 ? 1 : 2)} ${D.unit}`;
+    $("tempWrap").hidden = !D.temp;
+    $("subEq").innerHTML = D.eq;
+    $("subText").innerHTML = D.text(f);
+    $("subTube").innerHTML = `<path d="M22 10 v170 a18 18 0 0 0 36 0 v-170" fill="rgba(160,190,220,.08)"/>
+      <path d="M23 ${70 - SUB.x * .25} v110 a17 17 0 0 0 34 0 v-110 z" fill="${rgba(col, .88)}"/>
+      <path d="M22 10 v170 a18 18 0 0 0 36 0 v-170" fill="none" stroke="var(--glass-edge)" stroke-width="1.5"/>`;
+    $("subFrac").innerHTML = `<span style="width:${((1 - f) * 100).toFixed(1)}%;background:${rgba(A.col)}"></span><span style="width:${(f * 100).toFixed(1)}%;background:${rgba(B.col)}"></span>`;
+    $("subFracLab").innerHTML = `<span>${A.f} ${Math.round((1 - f) * 100)}%</span><span>${B.f} ${Math.round(f * 100)}%</span>`;
+    const main = f < .5 ? A : B;
+    $("subMain").innerHTML = `shown: ${main.f}`;
+    if (subShown !== main.id){ subShown = main.id; subViewer.set(buildModel(main)); }
+  }
+  $("subSlider").addEventListener("input", () => { SUB.x = +$("subSlider").value; renderSub(); });
+  $("subSys").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-s]"); if (!b) return;
+    SUB.sys = b.dataset.s; SUB.x = 0; $("subSlider").value = 0; subShown = null;
+    document.querySelectorAll("#subSys .chip-toggle").forEach(x => x.classList.toggle("active", x === b));
+    renderSub();
+  });
+  $("subTemp").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-t]"); if (!b) return;
+    SUB.temp = b.dataset.t;
+    document.querySelectorAll("#subTemp .chip-toggle").forEach(x => x.classList.toggle("active", x === b));
+    renderSub();
+  });
+
+  // =====================================================================
+  // CHELATE EFFECT
+  // =====================================================================
+  const CHEL = {
+    en:   { eq: "[Ni(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> + 3en &rarr; [Ni(en)<sub>3</sub>]<sup>2+</sup> + 6H<sub>2</sub>O",
+            L: [["complex", 1], ["en", 3]], R: [["complex", 1], ["water", 6]],
+            text: "Four particles become seven. The entropy of the system increases, which favours the chelate." },
+    edta: { eq: "[Cu(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> + EDTA<sup>4&minus;</sup> &rarr; [Cu(EDTA)]<sup>2&minus;</sup> + 6H<sub>2</sub>O",
+            L: [["complex", 1], ["edta", 1]], R: [["complex", 1], ["water", 6]],
+            text: "Two particles become seven: an even larger increase in entropy." },
+    nh3:  { eq: "[Ni(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> + 6NH<sub>3</sub> &rarr; [Ni(NH<sub>3</sub>)<sub>6</sub>]<sup>2+</sup> + 6H<sub>2</sub>O",
+            L: [["complex", 1], ["nh3", 6]], R: [["complex", 1], ["water", 6]],
+            text: "Seven particles become seven. There is no gain in entropy from the number of particles, which is why this complex is far less stable than [Ni(en)<sub>3</sub>]<sup>2+</sup>." }
+  };
+  const PCOL = { complex: "var(--gold)", en: "#6f8fc8", edta: "#a993d6", nh3: "#4e76e4", water: "#e2483f" };
+  const PNAME = { complex: "complex ion", en: "en", edta: "EDTA⁴⁻", nh3: "NH₃", water: "H₂O" };
+  function renderChel(k){
+    const C = CHEL[k];
+    const box = list => list.map(([t, n]) => Array(n).fill(`<span class="pdot" style="background:${PCOL[t]}" title="${PNAME[t]}"></span>`).join("")).join("");
+    const count = list => list.reduce((s, [, n]) => s + n, 0);
+    const desc = list => list.map(([t, n]) => `${n} ${PNAME[t]}`).join(" + ");
+    $("chelEq").innerHTML = C.eq;
+    $("chelL").innerHTML = box(C.L); $("chelR").innerHTML = box(C.R);
+    $("chelLc").textContent = `${count(C.L)} particles: ${desc(C.L)}`;
+    $("chelRc").textContent = `${count(C.R)} particles: ${desc(C.R)}`;
+    $("chelText").innerHTML = C.text;
+  }
+  $("chelSys").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-c]"); if (!b) return;
+    document.querySelectorAll("#chelSys .chip-toggle").forEach(x => x.classList.toggle("active", x === b));
+    renderChel(b.dataset.c);
+  });
+
+  // =====================================================================
+  // TABS, LOOP, BOOT
+  // =====================================================================
+  $("tabs").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-tab]"); if (!b) return;
+    document.querySelectorAll("#tabs .tab").forEach(x => { const on = x === b; x.classList.toggle("active", on); x.setAttribute("aria-selected", on); });
+    document.querySelectorAll(".panel").forEach(p => p.hidden = p.id !== "panel-" + b.dataset.tab);
+    viewer.draw(); subViewer.draw(); renderSpectrum(S.cx);
+  });
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (viewer.step(dt)) viewer.draw();
+    if (subViewer.step(dt)) subViewer.draw();
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener("resize", () => { viewer.draw(); subViewer.draw(); renderSpectrum(S.cx); });
+  new MutationObserver(() => renderCx()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  function reportHeight(){
+    window.parent.postMessage({ type:'simHeight', height: document.body.scrollHeight }, '*');
+  }
+  let rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(reportHeight, 120); });
+  new ResizeObserver(reportHeight).observe(document.body);
+  setInterval(reportHeight, 800);
+
+  renderCx(); renderCmp(); renderSub(); renderChel("en");
+  requestAnimationFrame(frame);
+  requestAnimationFrame(() => requestAnimationFrame(reportHeight));
+})();
+</script>
+</body>
+</html>

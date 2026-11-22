@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group 1 and Group 7</title>
+<link rel="canonical" href="https://chemistr.io/sims/group-1-7-sim/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/sim.css">
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/elements.js"></script>
+<style>
+  /* Consolas first: the shared --mono stack starts with ui-monospace, which
+     some Windows browsers draw as blank text. */
+  :root{ --glass:rgba(160,190,220,.10); --hatch:rgba(139,150,165,.22); --mono:Consolas, "Courier New", monospace; }
+  :root[data-theme="light"]{ --glass:rgba(80,120,170,.07); --hatch:rgba(95,107,122,.22); }
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto;}
+  .tab{
+    font-family:var(--font);font-size:14px;font-weight:600;color:var(--muted);background:none;border:0;
+    padding:10px 16px 11px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;
+  }
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--text);border-bottom-color:var(--accent);}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  .panel[hidden]{display:none;}
+
+  .chips{display:flex;gap:5px;flex-wrap:wrap;}
+  .chips .chip-toggle{font-size:11px;padding:6px 11px;}
+  .chip-toggle:disabled{opacity:.35;cursor:default;}
+  .ctl-group{display:flex;flex-direction:column;gap:7px;}
+  .controls{margin-bottom:14px;}
+  .ctl-row{align-items:center;}
+  .btn{font-family:var(--font);font-weight:600;letter-spacing:0;}
+  .btn:disabled{opacity:.6;cursor:default;}
+
+  .row2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:14px;margin-bottom:14px;align-items:start;}
+  .row2.even{grid-template-columns:1fr 1fr;}
+  @media(max-width:860px){.row2,.row2.even{grid-template-columns:1fr;}}
+  .card + .card{margin-top:0;}
+  .stack{display:flex;flex-direction:column;gap:14px;}
+  .body-text{font-size:13px;line-height:1.6;color:var(--muted);margin:0 0 10px;}
+  .body-text:last-child{margin-bottom:0;}
+  .body-text b{color:var(--text);font-weight:600;}
+  .eq{font-family:var(--mono);font-size:13.5px;color:var(--text);line-height:1.9;}
+  .eq sub{font-size:.75em;}
+  .eq sup{font-size:.72em;line-height:0;}
+  .eq .ss{color:var(--muted);font-size:.8em;}
+
+  /* ---------- Group 1: trough ---------- */
+  .troughs{display:grid;gap:10px;}
+  .troughs.side{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .trough-box{position:relative;}
+  .trough-box canvas{background:transparent;border-radius:4px;}
+  .trough-tag{position:absolute;top:6px;left:8px;font-size:12px;font-weight:600;color:var(--muted);}
+  .overlay{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;
+    background:color-mix(in srgb,var(--surface) 82%,transparent);border-radius:4px;
+  }
+  .overlay[hidden]{display:none;}
+  .predict{max-width:440px;text-align:left;}
+  .predict h3{font-size:14px;margin:0 0 8px;color:var(--text);font-weight:600;}
+  .predict .opts{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;}
+  .predict .fb{font-size:12.5px;line-height:1.55;color:var(--muted);}
+  .predict .fb b{color:var(--gold);}
+  .obs-list{list-style:none;margin:0;padding:0;}
+  .obs-list li{
+    font-size:13px;line-height:1.5;color:var(--text);padding:8px 0 8px 22px;position:relative;
+    border-bottom:1px solid var(--border-soft);opacity:0;transform:translateY(4px);transition:opacity .35s,transform .35s;
+  }
+  .obs-list li.on{opacity:1;transform:none;}
+  .obs-list li::before{content:"";position:absolute;left:4px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--gold);}
+  .obs-list li .why{display:block;color:var(--muted);font-size:12px;margin-top:2px;}
+  .obs-empty{font-size:12.5px;color:var(--muted-dim);padding:6px 0;}
+  .charts2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:520px){.charts2{grid-template-columns:1fr;}}
+  table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;}
+  table.cmp th,table.cmp td{padding:7px 6px;border-bottom:1px solid var(--border-soft);text-align:left;vertical-align:top;}
+  table.cmp th{color:var(--muted-dim);font-weight:600;font-size:11px;}
+  table.cmp td{color:var(--text);}
+  table.cmp td.k{color:var(--muted);}
+  table.cmp td .pend{color:var(--muted-dim);}
+
+  /* sub-tabs inside the Group 1 tab */
+  .subtabs{margin-bottom:14px;}
+  .subtabs .chip-toggle{font-size:12.5px;padding:8px 14px;}
+  .sub[hidden]{display:none;}
+  #eqCard{margin-bottom:14px;}
+
+  /* burning in oxygen */
+  .burn-ctl{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .burn-btns{display:flex;gap:6px;}
+  .burn-stage{border-radius:6px;background:#0d1015;overflow:hidden;max-width:460px;margin:0 auto;}
+  .burn-stage canvas{display:block;width:100%;height:auto;aspect-ratio:360 / 300;background:transparent;border-radius:0;}
+  .burn-after{margin-top:10px;}
+  .burn-after .btn{white-space:normal;text-align:left;}
+
+  /* tarnishing */
+  .faces{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 10px;}
+  .face-wrap{text-align:center;font-size:12px;color:var(--muted);}
+  .face{
+    position:relative;height:54px;border-radius:4px;margin-bottom:6px;overflow:hidden;
+    background:linear-gradient(115deg,#9aa3ad 0%,#eef1f4 38%,#c3c9d1 55%,#f7f9fb 70%,#a6aeb8 100%);
+  }
+  .face::after{content:"";position:absolute;inset:0;background:var(--dull);opacity:0;transition:opacity var(--tt,1s) ease-in;}
+  .face.dull::after{opacity:1;}
+  .face.instant::after{transition:none;}
+
+  /* bar charts */
+  svg.mini{display:block;width:100%;height:auto;}
+  .bar-label{fill:var(--muted);font-family:var(--font);font-size:11px;font-weight:600;}
+  .bar-val{fill:var(--text);font-family:var(--mono);font-size:10.5px;}
+  .axis-text{fill:var(--muted);font-family:var(--mono);font-size:10px;}
+  .grid-line{stroke:var(--border-soft);stroke-width:1;}
+  .ref-line{stroke:var(--muted-dim);stroke-dasharray:4 4;}
+  .ref-text{fill:var(--muted);font-family:var(--font);font-size:10.5px;}
+
+  /* equation builder */
+  .eq-step{padding:12px 0;border-bottom:1px solid var(--border-soft);}
+  .eq-step:last-child{border-bottom:none;padding-bottom:0;}
+  .eq-step-head{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px;}
+  .eq-step-title{font-size:12.5px;font-weight:600;color:var(--muted);}
+  .eq-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:14.5px;color:var(--text);}
+  .eq-line select{font-family:var(--font);font-size:13px;padding:6px 8px;}
+  .eq-line .sp{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:4px;overflow:hidden;}
+  .eq-line .sp button{background:var(--raised);border:0;color:var(--muted);width:24px;height:28px;cursor:pointer;font-size:14px;}
+  .eq-line .sp button:hover{color:var(--text);}
+  .eq-line .sp span{min-width:24px;text-align:center;color:var(--gold);}
+  .eq-line .sym sub{font-size:.72em;}
+  .eq-line .ss{color:var(--muted);font-size:.78em;}
+  .fb{font-size:12.5px;line-height:1.5;margin-top:8px;min-height:1.5em;color:var(--muted);}
+  .fb.ok{color:var(--right);}
+  .fb.no{color:var(--wrong);}
+  .atoms{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+  .atom{font-family:var(--mono);font-size:12px;border:1px solid var(--border);border-radius:4px;padding:4px 8px;color:var(--muted);}
+  .atom.eq-ok{border-color:color-mix(in srgb,var(--right) 60%,transparent);color:var(--right);}
+
+  /* ---------- Group 7 ---------- */
+  .jars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;}
+  .jar{text-align:center;}
+  .jar svg{display:block;width:100%;max-width:120px;margin:0 auto;height:auto;}
+  .jar .nm{font-size:13px;font-weight:600;color:var(--text);margin-top:4px;}
+  .jar .ds{font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px;min-height:3em;}
+  .jar .vapour{transition:opacity 1.6s ease;}
+  .jar-glass{fill:var(--glass);stroke:var(--border);stroke-width:1.5;}
+  .jar-lid{fill:var(--raised);stroke:var(--border);stroke-width:1.5;}
+  @media(max-width:620px){.jars{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+  .dgrid{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:4px;}
+  .dgrid .hd{font-size:11.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;line-height:1.3;}
+  .dgrid .hd.row{justify-content:flex-start;}
+  .dcell{
+    position:relative;min-height:58px;border-radius:5px;border:1px solid var(--border);background:var(--raised);
+    font-family:var(--font);font-size:12px;color:var(--muted);cursor:pointer;padding:6px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.25;
+    transition:border-color .15s,background .3s;
+  }
+  .dcell:hover{border-color:var(--muted-dim);color:var(--text);}
+  .dcell.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);}
+  .dcell.diag{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--hatch) 5px 6px);cursor:default;}
+  .dcell .swc{width:22px;height:12px;border-radius:3px;border:1px solid var(--border);}
+  .dcell .mark{position:absolute;top:4px;right:6px;font-size:12px;font-weight:700;}
+  .dcell .mark.ok{color:var(--right);}
+  .dcell .mark.no{color:var(--wrong);}
+  .dcell .pred{font-weight:600;color:var(--text);}
+  .tube-area{display:flex;gap:16px;align-items:flex-start;}
+  .tube-area svg{flex:none;}
+  .liq{transition:fill 1.6s ease;}
+  .litmus{transition:fill 1s ease;}
+
+  /* ---------- comparison ---------- */
+  .atoms-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .atom-fig{text-align:center;}
+  .atom-fig svg{display:block;width:100%;max-width:150px;margin:0 auto;height:auto;overflow:visible;}
+  .atom-fig .nm{font-size:13px;font-weight:600;color:var(--text);}
+  .atom-fig .ar{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px;}
+  .rbar{height:4px;border-radius:2px;background:var(--gold-dim);margin:5px auto 0;}
+  .shell{fill:none;stroke:var(--border);stroke-width:1.2;}
+  .nuc{fill:var(--raised);stroke:var(--muted-dim);stroke-width:1.2;}
+  .nuc-t{fill:var(--text);font-family:var(--font);font-size:9px;font-weight:600;}
+  .e{fill:var(--text);}
+  .e.hl{fill:var(--accent);}
+  .e.in{fill:var(--gold);}
+  .slot{fill:none;stroke:var(--gold-dim);stroke-dasharray:2 2;}
+  .leave{animation:leave 3.2s ease-in-out infinite;}
+  .arrive{animation:arrive 3.2s ease-in-out infinite;}
+  @keyframes leave{0%,25%{transform:translate(0,0);opacity:1}75%{transform:translate(var(--dx),var(--dy));opacity:0}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+  @keyframes arrive{0%{transform:translate(var(--dx),var(--dy));opacity:0}15%{opacity:1}60%,100%{transform:translate(0,0);opacity:1}}
+  .trend-line{font-size:12.5px;color:var(--muted);margin-top:10px;text-align:center;}
+  .trend-line b{color:var(--gold);font-weight:600;}
+  .xfer-e{transition:transform 1.4s cubic-bezier(.5,0,.3,1);}
+  .ion-label{transition:opacity .6s;}
+  .fade-shell{transition:opacity .6s;}
+  .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+  .links a{font-size:12px;color:var(--gold);text-decoration:none;border:1px solid var(--border);border-radius:4px;padding:6px 10px;}
+  .links a:hover{border-color:var(--gold-dim);}
+
+  @media (prefers-reduced-motion: reduce){
+    .leave,.arrive{animation:none;}
+    .obs-list li,.liq,.litmus,.xfer-e,.face::after,.vapour{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" role="tab" data-tab="g1" aria-selected="true">Group 1</button>
+    <button class="tab" role="tab" data-tab="g7" aria-selected="false">Group 7</button>
+    <button class="tab" role="tab" data-tab="cmp" aria-selected="false">Comparing the groups</button>
+  </div>
+
+  <!-- =================== GROUP 1 =================== -->
+  <section class="panel" id="panel-g1" role="tabpanel">
+    <div class="chips subtabs" id="g1Sub" role="tablist" aria-label="Group 1 topics">
+      <button class="chip-toggle active" role="tab" data-sub="props" aria-selected="true">Physical properties</button>
+      <button class="chip-toggle" role="tab" data-sub="water" aria-selected="false">Reactions with water</button>
+      <button class="chip-toggle" role="tab" data-sub="oxygen" aria-selected="false">Reactions with oxygen</button>
+    </div>
+
+    <!-- ---------- physical properties ---------- -->
+    <div class="sub" id="sub-props">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-label"><span>Melting point and density</span></div>
+        <div id="propCharts"></div>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>What the metals are like</span></div>
+        <p class="body-text">All the Group 1 metals are soft enough to cut with a knife, and they get softer down the group. A freshly cut surface is shiny and silvery, except for caesium, which is pale gold. Compared with most metals, they have low melting points and low densities.</p>
+        <p class="body-text">Why should that be? In a metal, positive ions are held together by the electrons they share. Each Group 1 atom gives only one electron to this shared sea, and its ion is large, so the attraction between the ions and the electrons is weak. Little energy is needed to loosen the structure, so the melting point is low. Down the group the ions get bigger, the attraction gets weaker still, and the melting point falls. The atoms are also large for their mass, so there is not much mass in each cubic centimetre, which is why the densities are low.</p>
+        <div class="links"><a href="/sims/periodic-table-sim?p=mp&amp;sel=3&amp;trend=group" target="_top">Melting points across the periodic table</a></div>
+      </div>
+    </div>
+
+    <!-- ---------- reactions with water ---------- -->
+    <div class="sub" id="sub-water" hidden>
+      <div class="controls">
+        <div class="ctl-row">
+          <div class="ctl-group">
+            <span class="ctl-label">Show</span>
+            <div class="chips" id="g1Mode">
+              <button class="chip-toggle active" data-mode="one">One metal</button>
+              <button class="chip-toggle" data-mode="side">Li, Na and K side by side</button>
+            </div>
+          </div>
+          <div class="ctl-group">
+            <span class="ctl-label">Metal</span>
+            <div class="chips" id="g1Metal">
+              <button class="chip-toggle" data-m="Li">Li</button>
+              <button class="chip-toggle active" data-m="Na">Na</button>
+              <button class="chip-toggle" data-m="K">K</button>
+              <button class="chip-toggle" data-m="Rb">Rb</button>
+              <button class="chip-toggle" data-m="Cs">Cs</button>
+            </div>
+          </div>
+          <div class="ctl-group">
+            <span class="ctl-label">Indicator in the water</span>
+            <div class="chips" id="g1Ind">
+              <button class="chip-toggle active" data-ind="ui">Universal indicator</button>
+              <button class="chip-toggle" data-ind="php">Phenolphthalein</button>
+              <button class="chip-toggle" data-ind="none">None</button>
+            </div>
+          </div>
+          <div class="ctl-run">
+            <button class="btn btn-ghost" id="g1Reset">Reset</button>
+            <button class="btn btn-run" id="g1Drop">Drop it in</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="card">
+          <div class="card-label"><span id="troughLabel">Trough of water</span><span class="right" id="troughNote"></span></div>
+          <div class="troughs" id="troughs"></div>
+        </div>
+        <div class="card" id="obsCard">
+          <div class="card-label"><span>Observations</span></div>
+          <div id="obsBody"></div>
+        </div>
+      </div>
+      <div id="eqSlot-water"></div>
+    </div>
+
+    <!-- ---------- reactions with oxygen ---------- -->
+    <div class="sub" id="sub-oxygen" hidden>
+      <div class="row2">
+        <div class="card">
+          <div class="card-label"><span>Burning in oxygen</span></div>
+          <div class="burn-ctl">
+            <div class="chips" id="burnMetal">
+              <button class="chip-toggle" data-m="Li">Lithium</button>
+              <button class="chip-toggle active" data-m="Na">Sodium</button>
+              <button class="chip-toggle" data-m="K">Potassium</button>
+            </div>
+            <div class="burn-btns">
+              <button class="btn btn-ghost btn-step" id="burnReset">Reset</button>
+              <button class="btn btn-run btn-step" id="burnGo">Burn it</button>
+            </div>
+          </div>
+          <div class="burn-stage"><canvas id="burnCv" aria-label="A gas jar of oxygen and a deflagrating spoon"></canvas></div>
+          <div class="burn-after">
+            <button class="btn btn-ghost btn-step" id="burnWater" disabled>Add water and universal indicator to the jar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-label"><span>Observations</span></div>
+          <div id="burnObs"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-label"><span>A freshly cut surface</span><span>speeded up</span></div>
+        <div class="faces" id="faces"></div>
+        <div class="ctl-run" style="margin-left:0;justify-content:flex-start"><button class="btn btn-ghost btn-step" id="cutBtn">Cut a fresh surface</button></div>
+        <p class="body-text" style="margin-top:10px">The same reaction happens slowly in air, without heating. The cut surface is shiny at first, then goes dull as a layer of oxide forms (lithium also reacts with nitrogen). The further down the group, the faster this happens. This is why the alkali metals are stored under oil.</p>
+      </div>
+      <div id="eqSlot-oxygen"></div>
+    </div>
+
+    <!-- The equation builder moves into whichever section is showing. -->
+    <div class="card" id="eqCard">
+      <div class="card-label"><span>Writing the equation</span></div>
+      <div class="chips" id="eqMetal" style="margin-bottom:4px">
+        <button class="chip-toggle" data-m="Li">lithium</button>
+        <button class="chip-toggle active" data-m="Na">sodium</button>
+        <button class="chip-toggle" data-m="K">potassium</button>
+      </div>
+      <div class="eq-step">
+        <div class="eq-step-head"><span class="eq-step-title">1. Word equation: name the products</span></div>
+        <div class="eq-line" id="wordLine"></div>
+        <div class="fb" id="wordFb"></div>
+      </div>
+      <div class="eq-step">
+        <div class="eq-step-head">
+          <span class="eq-step-title">2. Symbol equation: balance it</span>
+          <button class="chip-toggle" id="ssBtn" aria-pressed="false">State symbols</button>
+        </div>
+        <div class="eq-line" id="symLine"></div>
+        <div class="atoms" id="atomCount"></div>
+        <div class="fb" id="symFb"></div>
+      </div>
+      <div class="caveat" id="eqNote" hidden></div>
+    </div>
+  </section>
+
+  <!-- =================== GROUP 7 =================== -->
+  <section class="panel" id="panel-g7" role="tabpanel" hidden>
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>The halogens at room temperature</span>
+          <button class="chip-toggle" id="warmBtn" aria-pressed="false">Warm gently</button>
+        </div>
+        <div class="jars" id="jars"></div>
+        <div id="atPredict" class="predict" style="max-width:none;margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Melting and boiling points</span><span>&deg;C</span></div>
+        <div id="hbChart"></div>
+        <p class="body-text" style="margin-top:8px">Both rise down the group. The molecules get bigger, so the forces between them get stronger, and more energy is needed to pull them apart. An element whose boiling point is below room temperature is a gas; one that melts below room temperature but boils above it is a liquid.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-label"><span>Displacement reactions</span>
+        <div class="chips" id="dMode">
+          <button class="chip-toggle active" data-dm="predict">Predict first</button>
+          <button class="chip-toggle" data-dm="explore">Explore</button>
+        </div>
+      </div>
+      <div class="row2" style="margin-bottom:0">
+        <div>
+          <div class="dgrid" id="dgrid"></div>
+          <div class="ctl-run" style="margin:10px 0 0;justify-content:flex-start" id="dCheckRow">
+            <button class="btn btn-ghost btn-step" id="dReset">Clear</button>
+            <button class="btn btn-run btn-step" id="dCheck">Check predictions</button>
+          </div>
+          <div class="fb" id="dFb"></div>
+        </div>
+        <div>
+          <div class="tube-area">
+            <svg id="tubeSvg" viewBox="0 0 70 170" width="70" height="170" aria-hidden="true"></svg>
+            <div style="flex:1;min-width:0">
+              <div class="eq-step-head" style="margin-bottom:4px"><span class="eq-step-title" id="dTitle"></span>
+                <button class="chip-toggle" id="higherBtn" aria-pressed="false">Higher tier</button></div>
+              <div id="dExplain"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>The test for chlorine</span></div>
+      <div class="tube-area">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <rect x="20" y="40" width="80" height="76" rx="6" class="jar-glass"/>
+          <rect x="20" y="40" width="80" height="76" rx="6" fill="rgba(180,220,90,.35)" stroke="none"/>
+          <g id="litmusG" style="transition:transform .6s ease;transform:translate(0px,-40px)">
+            <rect x="52" y="6" width="16" height="64" rx="2" class="litmus" id="litmusPaper" fill="#4a78c8"/>
+          </g>
+        </svg>
+        <div style="flex:1;min-width:0">
+          <p class="body-text">Hold damp blue litmus paper in the gas. Chlorine dissolves in the water on the paper to form acids, so the paper turns red first. Then it turns white: chlorine bleaches it.</p>
+          <div class="chips"><button class="btn btn-run btn-step" id="litmusGo">Hold it in chlorine</button><button class="btn btn-ghost btn-step" id="litmusReset">Reset</button></div>
+          <div class="fb" id="litmusFb"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== COMPARISON =================== -->
+  <section class="panel" id="panel-cmp" role="tabpanel" hidden>
+    <div class="row2 even">
+      <div class="card">
+        <div class="card-label"><span>Group 1: atoms lose one electron</span></div>
+        <div class="atoms-row" id="g1Atoms"></div>
+        <div class="trend-line">Reactivity <b>increases</b> down the group</div>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Group 7: atoms gain one electron</span></div>
+        <div class="atoms-row" id="g7Atoms"></div>
+        <div class="trend-line">Reactivity <b>decreases</b> down the group</div>
+      </div>
+    </div>
+
+    <div class="row2 even">
+      <div class="card">
+        <div class="card-label"><span>Why do the trends run in opposite directions?</span></div>
+        <p class="body-text">Both groups react by changing the number of electrons in the outer shell. A Group 1 atom loses its single outer electron; a Group 7 atom gains one to fill its outer shell. Going down either group, each atom has one more shell than the atom above it, so the outer shell is further from the nucleus. The diagrams show the shells, not the real sizes; the bar under each atom shows its measured radius.</p>
+        <p class="body-text">We might expect the extra protons to make up for this. Potassium has 19 protons, against 11 in sodium. But the extra inner electrons sit between the nucleus and the outer shell and shield it from most of that extra charge. Overall, the attraction between the nucleus and the outer shell gets weaker down the group.</p>
+        <p class="body-text">For Group 1, a weaker attraction means the outer electron is lost more easily, so <b>reactivity increases</b> down the group. For Group 7, it means an extra electron is attracted less strongly, so <b>reactivity decreases</b>. The two trends run in opposite directions, but the cause is the same: distance from the nucleus and shielding.</p>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Sodium and chlorine</span></div>
+        <svg id="xferSvg" viewBox="0 0 360 170" class="mini" aria-label="Electron transfer from sodium to chlorine"></svg>
+        <div class="chips" style="margin-top:8px"><button class="btn btn-run btn-step" id="xferGo">Transfer the electron</button><button class="btn btn-ghost btn-step" id="xferReset">Reset</button></div>
+        <div class="eq" style="margin-top:10px">2Na<span class="ss">(s)</span> + Cl<sub>2</sub><span class="ss">(g)</span> &rarr; 2NaCl<span class="ss">(s)</span></div>
+        <p class="body-text" id="xferText">Sodium burns in chlorine with a bright orange flame. Each sodium atom gives its outer electron to a chlorine atom.</p>
+        <div class="links">
+          <a href="/quizzes/ionic-formulae" target="_top">Practise ionic formulae</a>
+          <a href="/sims/periodic-table-sim?p=ie1&amp;sel=11&amp;trend=group" target="_top">Ionisation energy down Group 1</a>
+        </div>
+      </div>
+    </div>
+    <div id="eqSlot-cmp" style="margin-top:14px"></div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const EL = Object.fromEntries(ELEMENTS.map(e => [e.sym, e]));
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const degC = k => Math.round(k - 273.15);
+  const fm = s => s.replace(/([A-Za-z\)])(\d+)/g, "$1<sub>$2</sub>");
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  // ---------- tabs ----------
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => { x.classList.toggle("active", x === t); x.setAttribute("aria-selected", x === t); });
+    document.querySelectorAll(".panel").forEach(p => p.hidden = p.id !== "panel-" + t.dataset.tab);
+    placeEq();
+    if (t.dataset.tab === "g1") g1.troughs.forEach(x => x.resize());
+  }));
+
+  // ---------- Group 1 sub-tabs ----------
+  let g1Sub = "props";
+  $("g1Sub").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-sub]"); if (!b || b.dataset.sub === g1Sub) return;
+    g1Sub = b.dataset.sub;
+    document.querySelectorAll("#g1Sub .chip-toggle").forEach(x => { const on = x === b; x.classList.toggle("active", on); x.setAttribute("aria-selected", on); });
+    document.querySelectorAll("#panel-g1 .sub").forEach(p => p.hidden = p.id !== "sub-" + g1Sub);
+    placeEq();
+    if (g1Sub === "water") g1.troughs.forEach(x => x.resize());
+    if (g1Sub === "oxygen") burnDraw();
+  });
+
+  // The one equation builder moves to the section on show: water and
+  // oxygen in the Group 1 sub-tabs, chlorine beside sodium and chlorine.
+  function placeEq(){
+    const tab = document.querySelector(".tab.active").dataset.tab;
+    const where = tab === "cmp" ? "cmp" : tab === "g1" && g1Sub !== "props" ? g1Sub : null;
+    const card = $("eqCard");
+    card.hidden = !where;
+    if (!where) return;
+    $("eqSlot-" + where).appendChild(card);
+    const rx = where === "cmp" ? "chlorine" : where;
+    if (eq.rx !== rx){ eq.rx = rx; eq.coef = []; $("symFb").textContent = ""; renderEq(); }
+  }
+
+  // =====================================================================
+  // GROUP 1
+  // =====================================================================
+  // Reaction times are for a small piece; lithium's is shortened so the
+  // demonstration doesn't drag. Speeds are how fast the piece skates.
+  const G1 = {
+    Li: { name: "lithium",   dur: 22,  speed: 12,  vig: 0.35, melts: false },
+    Na: { name: "sodium",    dur: 8,   speed: 80,  vig: 0.75, melts: true },
+    K:  { name: "potassium", dur: 3.6, speed: 150, vig: 1.0,  melts: true, flame: true },
+    Rb: { name: "rubidium",  explode: true },
+    Cs: { name: "caesium",   explode: true }
+  };
+
+  const IND = {
+    ui:   { name: "Universal indicator", base: [84, 168, 88, .34],  alk: [102, 56, 178, .62] },
+    php:  { name: "Phenolphthalein",     base: [120, 170, 220, .16], alk: [222, 62, 160, .55] },
+    none: { name: "",                    base: [120, 170, 220, .16], alk: null }
+  };
+
+  const g1 = { mode: "one", metal: "Na", ind: "ui", troughs: [], order: [], pred: {} };
+  let palette = {};
+  function readPalette(){ palette = { border: css("--border"), muted: css("--muted"), text: css("--text"), bg: css("--bg") }; }
+  readPalette();
+  new MutationObserver(() => { readPalette(); drawAll(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  class Trough {
+    constructor(canvas, key, compact, onEvent){
+      this.cv = canvas; this.ctx = canvas.getContext("2d");
+      this.key = key; this.compact = compact; this.onEvent = onEvent;
+      this.reset();
+    }
+    reset(){
+      this.running = false; this.landed = false; this.t = 0; this.m = 1;
+      this.x = null; this.vx = 0; this.dropY = null;
+      this.parts = []; this.blobs = []; this.bulk = 0; this.bulkTarget = 0;
+      this.fired = new Set(); this.flash = 0; this.splash = 0; this.blobT = 0;
+    }
+    resize(){
+      const w = this.cv.parentElement.clientWidth, h = this.compact ? 190 : 270;
+      const dpr = window.devicePixelRatio || 1;
+      this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr);
+      this.cv.style.width = w + "px"; this.cv.style.height = h + "px";
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.W = w; this.H = h;
+      this.draw();
+    }
+    geo(){
+      const top = this.H * 0.16;
+      return { x0: 10, x1: this.W - 10, top, ys: top + (this.H - top) * 0.2, bot: this.H - 8 };
+    }
+    start(){
+      this.reset();
+      this.running = true;
+      this.x = (this.geo().x0 + this.geo().x1) / 2 + rand(-20, 20);
+      this.dropY = 0;
+    }
+    fire(ev){ if (!this.fired.has(ev)){ this.fired.add(ev); this.onEvent(this.key, ev); } }
+    size(){ return (this.compact ? 7 : 10) * Math.cbrt(this.m); }
+    melt(){ return G1[this.key].melts ? clamp((this.t - 0.35) / 0.5, 0, 1) : 0; }
+
+    step(dt){
+      if (!this.running) return false;
+      const g = this.geo(), M = G1[this.key];
+      if (!this.landed){
+        this.dropY += dt * 700;
+        if (this.dropY >= g.ys){
+          this.landed = true; this.splash = 1;
+          if (M.explode) this.explode();
+        }
+      } else if (this.m > 0 && !M.explode){
+        this.t += dt;
+        this.m = Math.max(0, this.m - dt / M.dur);
+        const s = this.size();
+        this.vx = clamp(this.vx + rand(-1, 1) * M.speed * 5 * dt, -M.speed, M.speed);
+        this.x += this.vx * dt;
+        if (this.x < g.x0 + s + 6){ this.x = g.x0 + s + 6; this.vx = Math.abs(this.vx); }
+        if (this.x > g.x1 - s - 6){ this.x = g.x1 - s - 6; this.vx = -Math.abs(this.vx); }
+        const y = g.ys - s * 0.4;
+        // fizz: bubbles at the waterline, and droplets thrown up
+        const nb = M.vig * 90 * dt * (0.3 + 0.7 * Math.cbrt(this.m));
+        for (let i = 0; i < nb + (Math.random() < nb % 1 ? 1 : 0); i++){
+          this.parts.push({ k: "b", x: this.x + rand(-1.4, 1.4) * s, y: g.ys + rand(0, 3), r: rand(0.8, 2.2), life: rand(.2, .45), age: 0 });
+          if (Math.random() < M.vig * 0.5) this.parts.push({ k: "s", x: this.x + rand(-s, s), y, vx: rand(-40, 40) * M.vig, vy: -rand(20, 70) * M.vig, life: rand(.25, .5), age: 0 });
+        }
+        if (M.flame){
+          for (let i = 0; i < 4; i++) this.parts.push({ k: "f", x: this.x + rand(-s * .6, s * .6), y: y - s * .3, vx: rand(-14, 14), vy: -rand(40, 95), life: rand(.3, .6), age: 0, r: rand(4, 9) * (this.compact ? .7 : 1) });
+          if (Math.random() < dt * 6) for (let i = 0; i < 3; i++) this.parts.push({ k: "k", x: this.x, y, vx: rand(-120, 120), vy: -rand(60, 160), life: rand(.2, .4), age: 0 });
+        }
+        if (IND[g1.ind].alk){
+          this.blobT += dt;
+          if (this.blobT > 0.06){ this.blobT = 0; this.blobs.push({ x: this.x, y: g.ys + 3, r: 3, a: .55 }); }
+        }
+        this.bulkTarget = Math.min(0.85, (1 - this.m) * 0.85);
+
+        if (this.t > 0.15) this.fire("floats");
+        if (this.t > 0.3) this.fire("fizz");
+        if (M.flame && this.t > 0.25) this.fire("flame");
+        if (M.melts && this.t > 0.7) this.fire("melts");
+        if (!M.melts && this.t > 2.5) this.fire("nomelt");
+        if (this.t > 1.2) this.fire("moves");
+        if (IND[g1.ind].alk && this.bulk > 0.14) this.fire("indicator");
+        if (this.m === 0){
+          this.fire("gone");
+          if (this.key === "K"){ this.flash = 0.6; this.fire("pop"); }
+        }
+      }
+
+      this.bulk += (this.bulkTarget - this.bulk) * Math.min(1, dt * 0.8);
+      for (const p of this.parts){
+        p.age += dt;
+        if (p.k === "s" || p.k === "k" || p.k === "d"){ p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+        if (p.k === "f"){ p.x += p.vx * dt; p.y += p.vy * dt; }
+      }
+      this.parts = this.parts.filter(p => p.age < p.life);
+      for (const b of this.blobs){ b.r += dt * (this.compact ? 16 : 24); b.y += dt * 9; b.a -= dt * 0.13; }
+      this.blobs = this.blobs.filter(b => b.a > 0.01);
+      this.flash = Math.max(0, this.flash - dt * 1.6);
+      this.splash = Math.max(0, this.splash - dt * 2.2);
+
+      const busy = !this.landed || (this.m > 0 && !G1[this.key].explode) || this.parts.length || this.blobs.length || this.flash > 0 || this.splash > 0 || Math.abs(this.bulk - this.bulkTarget) > 0.005;
+      if (!busy) this.running = false;
+      return true;
+    }
+
+    explode(){
+      const g = this.geo();
+      this.m = 0; this.flash = 1;
+      this.bulkTarget = 0.85;
+      for (let i = 0; i < 90; i++) this.parts.push({ k: "d", x: this.x, y: g.ys, vx: rand(-260, 260), vy: -rand(80, 380), life: rand(.5, 1.1), age: 0, r: rand(1.2, 3) });
+      for (let i = 0; i < 40; i++) this.parts.push({ k: "k", x: this.x, y: g.ys, vx: rand(-300, 300), vy: -rand(100, 300), life: rand(.2, .5), age: 0 });
+      if (IND[g1.ind].alk) for (let i = 0; i < 8; i++) this.blobs.push({ x: this.x + rand(-40, 40), y: g.ys + rand(4, 30), r: rand(10, 30), a: .5 });
+      this.fire("explode");
+    }
+
+    waterColor(){
+      const I = IND[g1.ind];
+      const a = I.base, b = I.alk || I.base, k = this.bulk;
+      return `rgba(${[0, 1, 2].map(i => Math.round(lerp(a[i], b[i], k))).join(",")},${lerp(a[3], b[3], k).toFixed(3)})`;
+    }
+
+    draw(){
+      const c = this.ctx, g = this.geo(), M = G1[this.key];
+      if (!this.W) return;
+      c.clearRect(0, 0, this.W, this.H);
+      const r = 10;
+      const path = () => {
+        c.beginPath();
+        c.moveTo(g.x0, g.top);
+        c.lineTo(g.x0, g.bot - r); c.quadraticCurveTo(g.x0, g.bot, g.x0 + r, g.bot);
+        c.lineTo(g.x1 - r, g.bot); c.quadraticCurveTo(g.x1, g.bot, g.x1, g.bot - r);
+        c.lineTo(g.x1, g.top);
+      };
+      // water
+      c.save();
+      path(); c.closePath(); c.clip();
+      c.fillStyle = this.waterColor();
+      c.fillRect(g.x0, g.ys, g.x1 - g.x0, g.bot - g.ys);
+      const alk = IND[g1.ind].alk;
+      if (alk) for (const b of this.blobs){
+        const gr = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+        gr.addColorStop(0, `rgba(${alk[0]},${alk[1]},${alk[2]},${b.a.toFixed(3)})`);
+        gr.addColorStop(1, `rgba(${alk[0]},${alk[1]},${alk[2]},0)`);
+        c.fillStyle = gr;
+        c.fillRect(b.x - b.r, Math.max(g.ys, b.y - b.r), b.r * 2, b.r * 2);
+      }
+      c.restore();
+      // surface
+      c.strokeStyle = "rgba(200,225,255,.35)"; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(g.x0 + 1, g.ys); c.lineTo(g.x1 - 1, g.ys); c.stroke();
+      if (this.splash > 0 && this.x != null){
+        c.strokeStyle = `rgba(200,225,255,${this.splash * .7})`;
+        c.beginPath(); c.ellipse(this.x, g.ys, 8 + (1 - this.splash) * 40, 3 + (1 - this.splash) * 5, 0, 0, Math.PI * 2); c.stroke();
+      }
+      // bubbles at the waterline
+      for (const p of this.parts) if (p.k === "b"){
+        const k = p.age / p.life;
+        c.strokeStyle = `rgba(230,240,255,${(1 - k) * .8})`; c.lineWidth = 1;
+        c.beginPath(); c.arc(p.x, p.y - k * 3, p.r * (0.6 + k), 0, Math.PI * 2); c.stroke();
+      }
+      // the piece of metal
+      if (this.x != null && this.m > 0 && !(M.explode && this.landed)){
+        const s = this.size(), mt = this.melt();
+        const y = this.landed ? g.ys - s * 0.4 + Math.sin(this.t * 11) * 0.7 * mt : this.dropY - s;
+        const w = s * 2, h = lerp(s * 1.3, s * 2, mt), rad = lerp(s * .2, s, mt);
+        const gr = c.createLinearGradient(this.x - s, y - h / 2, this.x + s, y + h / 2);
+        if (mt > 0.5){ gr.addColorStop(0, "#f4f6f9"); gr.addColorStop(.5, "#b9c1cb"); gr.addColorStop(1, "#7d8793"); }
+        else { gr.addColorStop(0, "#c2c7ce"); gr.addColorStop(1, "#8a9099"); }
+        c.fillStyle = gr;
+        c.beginPath(); c.roundRect(this.x - w / 2, y - h / 2, w, h, rad); c.fill();
+        if (mt > 0.5){ c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.arc(this.x - s * .35, y - h * .2, s * .22, 0, Math.PI * 2); c.fill(); }
+      }
+      // spray, sparks, droplets
+      for (const p of this.parts){
+        const k = p.age / p.life;
+        if (p.k === "s"){ c.fillStyle = `rgba(220,232,245,${(1 - k) * .8})`; c.fillRect(p.x, p.y, 1.6, 1.6); }
+        if (p.k === "d"){ c.fillStyle = `rgba(170,205,240,${(1 - k) * .9})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill(); }
+        if (p.k === "k"){ c.strokeStyle = `rgba(255,${200 - k * 80},120,${1 - k})`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .02, p.y - p.vy * .02); c.stroke(); }
+      }
+      c.save(); c.globalCompositeOperation = "lighter";
+      for (const p of this.parts) if (p.k === "f"){
+        const k = p.age / p.life, rr = p.r * (1 - k * .5);
+        const gr = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+        gr.addColorStop(0, `rgba(215,160,255,${(1 - k) * .7})`);
+        gr.addColorStop(1, "rgba(150,80,230,0)");
+        c.fillStyle = gr; c.beginPath(); c.arc(p.x, p.y, rr, 0, Math.PI * 2); c.fill();
+      }
+      if (this.flash > 0 && this.x != null){
+        const R = (M.explode ? 140 : 30) * (1.2 - this.flash);
+        const gr = c.createRadialGradient(this.x, g.ys, 0, this.x, g.ys, R);
+        gr.addColorStop(0, `rgba(255,250,235,${this.flash})`);
+        gr.addColorStop(1, "rgba(255,240,200,0)");
+        c.fillStyle = gr; c.beginPath(); c.arc(this.x, g.ys, R, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+      // glass
+      c.strokeStyle = palette.border; c.lineWidth = 2;
+      path(); c.stroke();
+      c.strokeStyle = "rgba(255,255,255,.08)"; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(g.x0 + 5, g.top + 6); c.lineTo(g.x0 + 5, g.bot - 14); c.stroke();
+    }
+  }
+
+  // ---------- observations ----------
+  function obsText(key, ev){
+    const e = EL[key], M = G1[key];
+    const ind = g1.ind;
+    const hyd = `${M.name} hydroxide`;
+    switch (ev){
+      case "floats": return ["Floats on the water.", `Its density, ${e.density} g cm<sup>&minus;3</sup>, is less than water's (1.00).`];
+      case "fizz": return [{ Li: "Fizzes steadily.", Na: "Fizzes vigorously.", K: "Fizzes very vigorously." }[key], "The bubbles are hydrogen gas."];
+      case "melts": return ["Melts into a shiny ball.", `The reaction releases enough heat to melt it: its melting point is only ${degC(e.mp)} &deg;C.`];
+      case "nomelt": return ["Does not melt.", `Its melting point, ${degC(e.mp)} &deg;C, is higher, and the reaction is slower and releases heat more slowly.`];
+      case "moves": return [{ Li: "Moves slowly around the surface.", Na: "Moves quickly around the surface.", K: "Shoots around the surface, with sparks." }[key], "The hydrogen produced underneath pushes it along."];
+      case "flame": return ["Burns with a lilac flame.", "The heat released ignites the hydrogen, and potassium gives the flame its lilac colour."];
+      case "indicator": return ind === "ui"
+        ? ["The universal indicator turns from green to purple.", `The solution is now alkaline: it contains ${hyd}.`]
+        : ["The phenolphthalein turns pink.", `The solution is now alkaline: it contains ${hyd}.`];
+      case "gone": return ["Gets smaller and disappears.", "All of the metal has reacted."];
+      case "pop": return ["Often ends with a small pop.", ""];
+    }
+    return null;
+  }
+  const OBS_ORDER = ["floats", "fizz", "flame", "melts", "nomelt", "moves", "indicator", "gone", "pop"];
+
+  function renderObs(){
+    const body = $("obsBody");
+    if (g1.mode === "side"){
+      const rows = [
+        ["Floats?", k => g1.seen[k]?.has("floats") ? "Yes" : null],
+        ["Melts?", k => g1.seen[k]?.has("melts") ? "Yes, into a ball" : g1.seen[k]?.has("nomelt") ? "No" : null],
+        ["Movement", k => g1.seen[k]?.has("moves") ? { Li: "Slow", Na: "Fast", K: "Very fast" }[k] : null],
+        ["Flame?", k => g1.seen[k]?.has("flame") ? "Lilac" : g1.seen[k]?.has("gone") ? "None" : null],
+        ["Order of disappearing", k => { const i = g1.order.indexOf(k); return i < 0 ? null : ["1st", "2nd", "3rd"][i]; }]
+      ];
+      body.innerHTML = `<table class="cmp"><tr><th></th><th>Lithium</th><th>Sodium</th><th>Potassium</th></tr>
+        ${rows.map(([k, f]) => `<tr><td class="k">${k}</td>${["Li", "Na", "K"].map(m => { const v = f(m); return `<td>${v ?? '<span class="pend">&ndash;</span>'}</td>`; }).join("")}</tr>`).join("")}
+        </table>
+        <p class="body-text" style="margin-top:10px">The reactions get more vigorous down the group. Lithium's reaction is shortened here; real timings depend on the size of the piece.</p>`;
+      return;
+    }
+    const key = g1.metal, M = G1[key];
+    if (M.explode){
+      const p = g1.pred[key];
+      body.innerHTML = p == null
+        ? `<p class="obs-empty">Answer the question on the left first.</p>`
+        : `<ul class="obs-list">${g1.seen[key]?.has("explode") ? `<li class="on">Reacts explosively the moment it touches the water.<span class="why">So much energy is released so quickly that the hydrogen ignites at once and the water is thrown out of the trough.</span></li>` : ""}</ul>
+           <div class="caveat warn">Rubidium and caesium are never added to water in schools. The animation is stylised.</div>`;
+      return;
+    }
+    const seen = g1.seen[key] || new Set();
+    const prev = body.querySelectorAll(".obs-list li").length;
+    const items = OBS_ORDER.filter(ev => seen.has(ev)).map(ev => obsText(key, ev)).filter(Boolean);
+    body.innerHTML = (items.length ? `<ul class="obs-list">${items.map(([a, b], i) => `<li${i < prev ? ' class="on"' : ""}>${a}${b ? `<span class="why">${b}</span>` : ""}</li>`).join("")}</ul>`
+      : `<p class="obs-empty">Drop the metal in and watch. Observations appear here as they happen.</p>`)
+      + (key === "Na" ? `<div class="caveat">Sodium can catch fire with an orange flame if it is stopped from moving, for example on a piece of filter paper. Moving freely, it usually does not.</div>` : "")
+      + (key === "Li" ? `<div class="caveat">Lithium's reaction is shortened here so you don't have to wait.</div>` : "");
+    requestAnimationFrame(() => body.querySelectorAll(".obs-list li").forEach(li => li.classList.add("on")));
+  }
+
+  function onEvent(key, ev){
+    (g1.seen[key] = g1.seen[key] || new Set()).add(ev);
+    if (ev === "gone" && !g1.order.includes(key)) g1.order.push(key);
+    renderObs();
+  }
+
+  // ---------- trough layout ----------
+  const troughsEl = $("troughs");
+  function layoutTroughs(){
+    troughsEl.className = "troughs" + (g1.mode === "side" ? " side" : "");
+    troughsEl.innerHTML = "";
+    g1.troughs = [];
+    g1.seen = {}; g1.order = [];
+    const keys = g1.mode === "side" ? ["Li", "Na", "K"] : [g1.metal];
+    for (const k of keys){
+      const box = document.createElement("div");
+      box.className = "trough-box";
+      box.innerHTML = `<canvas></canvas>${g1.mode === "side" ? `<span class="trough-tag">${G1[k].name[0].toUpperCase() + G1[k].name.slice(1)}</span>` : ""}`;
+      troughsEl.appendChild(box);
+      const tr = new Trough(box.querySelector("canvas"), k, g1.mode === "side", onEvent);
+      g1.troughs.push(tr);
+    }
+    if (g1.mode === "one" && G1[g1.metal].explode) addPredict(troughsEl.firstChild);
+    g1.troughs.forEach(t => t.resize());
+    $("troughLabel").textContent = g1.mode === "side" ? "Three troughs of water" : `Trough of water${IND[g1.ind].name ? " with " + IND[g1.ind].name.toLowerCase() : ""}`;
+    $("troughNote").textContent = "";
+    document.querySelectorAll("#g1Metal .chip-toggle").forEach(b => { b.disabled = g1.mode === "side"; b.classList.toggle("active", g1.mode === "one" && b.dataset.m === g1.metal); });
+    $("g1Drop").disabled = g1.mode === "one" && G1[g1.metal].explode && g1.pred[g1.metal] == null;
+    $("g1Drop").textContent = g1.mode === "side" ? "Drop them in" : "Drop it in";
+    renderObs();
+  }
+
+  function addPredict(box){
+    const key = g1.metal, M = G1[key];
+    const ov = document.createElement("div");
+    ov.className = "overlay";
+    const answered = g1.pred[key];
+    ov.innerHTML = `<div class="predict">
+      <h3>Predict first</h3>
+      <p class="body-text">${M.name[0].toUpperCase() + M.name.slice(1)} is below potassium in Group 1. Compared with potassium, how will it react with water?</p>
+      <div class="opts">${["Less vigorously", "About the same", "More vigorously"].map((o, i) => `<button class="btn btn-ghost btn-step" data-i="${i}">${o}</button>`).join("")}</div>
+      <div class="fb"></div></div>`;
+    box.appendChild(ov);
+    const fb = ov.querySelector(".fb");
+    const show = i => {
+      fb.innerHTML = (i === 2 ? "<b>Right.</b> " : "<b>Not quite.</b> ")
+        + `Reactivity increases down Group 1, so ${M.name} reacts more vigorously than potassium. In fact it reacts explosively. Press <b>Drop it in</b> to see a stylised version.`;
+      ov.querySelectorAll("[data-i]").forEach(b => { b.disabled = true; b.classList.toggle("btn-run", +b.dataset.i === i); });
+      $("g1Drop").disabled = false;
+    };
+    ov.querySelectorAll("[data-i]").forEach(b => b.addEventListener("click", () => { g1.pred[key] = +b.dataset.i; show(+b.dataset.i); renderObs(); }));
+    if (answered != null) show(answered);
+  }
+
+  $("g1Mode").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-mode]"); if (!b) return;
+    g1.mode = b.dataset.mode;
+    document.querySelectorAll("#g1Mode .chip-toggle").forEach(x => x.classList.toggle("active", x === b));
+    layoutTroughs();
+  });
+  $("g1Metal").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-m]"); if (!b || b.disabled) return;
+    g1.metal = b.dataset.m; layoutTroughs();
+  });
+  $("g1Ind").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-ind]"); if (!b) return;
+    g1.ind = b.dataset.ind;
+    document.querySelectorAll("#g1Ind .chip-toggle").forEach(x => x.classList.toggle("active", x === b));
+    layoutTroughs();
+  });
+  $("g1Drop").addEventListener("click", () => {
+    g1.seen = {}; g1.order = [];
+    troughsEl.querySelectorAll(".overlay").forEach(o => o.hidden = true);
+    g1.troughs.forEach(t => t.start());
+    renderObs(); kick();
+  });
+  $("g1Reset").addEventListener("click", layoutTroughs);
+
+  function drawAll(){ g1.troughs.forEach(t => t.draw()); }
+
+  // ---------- animation loop ----------
+  let rafOn = false, last = 0;
+  function kick(){ if (!rafOn){ rafOn = true; last = performance.now(); requestAnimationFrame(loop); } }
+  function loop(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    let busy = false;
+    for (const t of g1.troughs){ if (t.step(dt)) busy = true; t.draw(); }
+    if (busy) requestAnimationFrame(loop); else rafOn = false;
+  }
+
+  let rsz = 0;
+  window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => g1.troughs.forEach(t => t.resize()), 120); });
+
+  // ---------- tarnishing ----------
+  const TARNISH = [["Li", "lithium", 9, "#4c525a"], ["Na", "sodium", 4, "#b5b3a8"], ["K", "potassium", 1.4, "#6b6f85"]];
+  $("faces").innerHTML = TARNISH.map(([s, n, t, col]) =>
+    `<div class="face-wrap"><div class="face" data-s="${s}" style="--dull:${col};--tt:${t}s"></div>${n[0].toUpperCase() + n.slice(1)}</div>`).join("");
+  document.querySelectorAll(".face").forEach(f => f.classList.add("instant", "dull"));
+  let cutT = 0;
+  function cut(){
+    clearTimeout(cutT);
+    document.querySelectorAll(".face").forEach(f => { f.classList.add("instant"); f.classList.remove("dull"); });
+    void document.body.offsetWidth;
+    cutT = setTimeout(() => document.querySelectorAll(".face").forEach(f => { f.classList.remove("instant"); f.classList.add("dull"); }), 500);
+  }
+  $("cutBtn").addEventListener("click", cut);
+
+  // ---------- burning in oxygen ----------
+  // A small piece on a deflagrating spoon: heated in a Bunsen flame until
+  // it catches fire, then lowered into a gas jar of oxygen. In plenty of
+  // oxygen sodium gives mostly the peroxide and potassium the superoxide,
+  // which is why their solids are not white.
+  const BURN = {
+    Li: { col: [222, 36, 64], flame: "a red (crimson) flame", vig: .55, dur: 7, ion: "Li<sup>+</sup>",
+          solid: [238, 238, 232], solidObs: "A white solid is left on the spoon.",
+          solidWhy: "It is lithium oxide, Li<sub>2</sub>O." },
+    Na: { col: [255, 176, 44], flame: "a very bright yellow-orange flame", vig: .85, dur: 5.5, ion: "Na<sup>+</sup>",
+          solid: [238, 228, 182], solidObs: "A pale yellow solid is left on the spoon.",
+          solidWhy: "In pure oxygen it is mostly sodium peroxide, Na<sub>2</sub>O<sub>2</sub>, which is pale yellow, with some sodium oxide, Na<sub>2</sub>O. At GCSE, write the product as the oxide." },
+    K:  { col: [198, 134, 238], flame: "a lilac flame", vig: 1, dur: 4, ion: "K<sup>+</sup>", sparks: true,
+          solid: [232, 186, 104], solidObs: "A yellow-orange solid is left on the spoon.",
+          solidWhy: "In pure oxygen it is mostly potassium superoxide, KO<sub>2</sub>, which is yellow-orange. At GCSE, write the product as the oxide." }
+  };
+  const BJ = { x0: 150, x1: 262, top: 62, bot: 282 };            // gas jar
+  const BP = { rest: [62, 128], heat: [62, 198], up1: [62, 34], up2: [206, 34], jar: [206, 214] };
+  const burnCv = $("burnCv"), bctx = burnCv.getContext("2d");
+  const B = { m: "Na", phase: "rest", t: 0, pos: BP.rest.slice(), h: 0, mass: 1, I: 0,
+    flame: [], smoke: [], sparks: [], haze: 0, water: 0, waterT: 0, obs: [], seen: new Set() };
+  const mixc = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * clamp(t, 0, 1)));
+  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+  function burnObs(k, text, why){
+    if (B.seen.has(k)) return;
+    B.seen.add(k); B.obs.push({ text, why });
+    renderBurnObs();
+  }
+  function renderBurnObs(){
+    const box = $("burnObs");
+    const tail = `<p class="caveat">Rubidium and caesium catch fire in air on their own, so they are never burned like this in school.</p>`;
+    if (!B.obs.length){
+      box.innerHTML = `<div class="obs-empty">Choose a metal and press Burn it. A small piece is heated on a deflagrating spoon until it catches fire, then lowered into a gas jar of oxygen.</div>` + tail;
+      return;
+    }
+    box.innerHTML = `<ul class="obs-list">${B.obs.map((o, i) => `<li data-i="${i}">${o.text}<span class="why">${o.why}</span></li>`).join("")}</ul>` + tail;
+    const lis = box.querySelectorAll("li");
+    lis.forEach((li, i) => { if (i < lis.length - 1 || reduced) li.classList.add("on"); });
+    requestAnimationFrame(() => lis[lis.length - 1].classList.add("on"));
+  }
+
+  function burnReset(){
+    Object.assign(B, { phase: "rest", t: 0, pos: BP.rest.slice(), h: 0, mass: 1, I: 0, flame: [], smoke: [], sparks: [], haze: 0, water: 0, waterT: 0, obs: [], seen: new Set() });
+    $("burnGo").disabled = false; $("burnWater").disabled = true;
+    renderBurnObs(); burnDraw();
+  }
+
+  function burnStart(){
+    if (B.phase !== "rest") return;
+    B.phase = "heat"; B.t = 0;
+    $("burnGo").disabled = true;
+    if (reduced){
+      // No movement: go straight to the result.
+      burnEvent("ignite"); burnEvent("flame"); burnEvent("smoke"); burnEvent("solid");
+      Object.assign(B, { phase: "done", pos: BP.jar.slice(), mass: 0, haze: .3, h: 1 });
+      $("burnWater").disabled = false; burnDraw(); return;
+    }
+    burnKick();
+  }
+
+  function burnEvent(k){
+    const M = BURN[B.m], n = G1[B.m].name;
+    if (k === "ignite") burnObs(k, "In the Bunsen flame the metal melts and catches fire.", "Heating starts the reaction. Once it is alight, it is carried into the oxygen.");
+    if (k === "flame") burnObs(k, `In the oxygen it burns with ${M.flame}.` + (M.sparks ? " It burns fiercely and may spit." : ""),
+      `It burns far more brightly than in air, which is only about one-fifth oxygen. The colour is the same as in the flame test for ${M.ion} ions.`);
+    if (k === "smoke") burnObs(k, "White smoke fills the jar.", "The smoke is tiny particles of the solid product.");
+    if (k === "solid") burnObs(k, M.solidObs, M.solidWhy);
+    if (k === "water") burnObs(k, "Shaken with water and universal indicator, the solution turns purple.",
+      `The solid reacts with water to form ${n} hydroxide, which dissolves to give an alkaline solution. Metal oxides that dissolve in water give alkaline solutions.`);
+  }
+
+  function burnWater(){
+    if (B.phase !== "done" || B.water) return;
+    B.phase = "water"; B.waterT = 0;
+    $("burnWater").disabled = true;
+    if (reduced){ B.water = 1; B.waterT = 9; B.phase = "done"; burnEvent("water"); burnDraw(); return; }
+    burnKick();
+  }
+
+  // Where the spoon is during the move from the Bunsen to the jar.
+  function movePos(f){
+    const pts = [BP.heat, BP.up1, BP.up2, BP.jar];
+    const segs = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+    const total = segs.reduce((a, b) => a + b, 0);
+    let d = ease(clamp(f, 0, 1)) * total;
+    for (let i = 0; i < segs.length; i++){
+      if (d <= segs[i] || i === segs.length - 1){ const g = clamp(d / segs[i], 0, 1); return [lerp(pts[i][0], pts[i + 1][0], g), lerp(pts[i][1], pts[i + 1][1], g)]; }
+      d -= segs[i];
+    }
+  }
+
+  function burnStep(dt){
+    const M = BURN[B.m];
+    B.t += dt;
+    if (B.phase === "heat"){
+      const f = clamp(B.t / .6, 0, 1);
+      B.pos = [BP.rest[0], lerp(BP.rest[1], BP.heat[1], ease(f))];
+      B.h = clamp((B.t - .6) / 1.8, 0, 1);
+      B.I = B.t > 2.4 ? .22 : 0;
+      if (B.t > 2.4) burnEvent("ignite");
+      if (B.t > 3.4){ B.phase = "move"; B.t = 0; }
+    } else if (B.phase === "move"){
+      B.pos = movePos(B.t / 1.6); B.I = .22;
+      if (B.t > 1.6){ B.phase = "burn"; B.t = 0; B.pos = BP.jar.slice(); }
+    } else if (B.phase === "burn"){
+      const env = Math.min(1, B.t / .4) * Math.min(1, (M.dur - B.t) / 1.2);
+      B.I = M.vig * clamp(env, 0, 1);
+      B.mass = clamp(1 - B.t / M.dur, 0, 1);
+      B.haze = Math.min(.55, B.haze + B.I * dt * .09);
+      if (B.t > .3) burnEvent("flame");
+      if (B.t > 1.4) burnEvent("smoke");
+      if (B.t > M.dur){ B.phase = "done"; B.t = 0; B.I = 0; burnEvent("solid"); $("burnWater").disabled = false; }
+    } else if (B.phase === "done"){
+      B.I = 0; B.haze = Math.max(.3, B.haze - dt * .03);
+    } else if (B.phase === "water"){
+      B.waterT += dt; B.water = clamp(B.waterT / .8, 0, 1);
+      if (B.waterT > 2.6){ B.phase = "done"; burnEvent("water"); }
+    }
+    // flame, smoke and sparks
+    const [sx, sy] = B.pos;
+    let n = B.I * 150 * dt;
+    while (n > 0){ if (Math.random() < n) B.flame.push({ x: sx + rand(-3, 3), y: sy - 4, vx: rand(-14, 14), vy: -rand(50, 110) * (.6 + B.I), l: 0, max: rand(.3, .65) * (.7 + B.I * .7), r: rand(5, 10) * (.55 + B.I) }); n--; }
+    if (B.phase === "burn"){
+      let k = B.I * 45 * dt;
+      while (k > 0){ if (Math.random() < k) B.smoke.push({ x: sx + rand(-5, 5), y: sy - 24, vx: rand(-18, 18), vy: -rand(12, 34), r: rand(4, 8), l: 0, max: rand(3, 6) }); k--; }
+      if (M.sparks){ let q = B.I * 22 * dt; while (q > 0){ if (Math.random() < q) B.sparks.push({ x: sx, y: sy - 6, vx: rand(-90, 90), vy: -rand(40, 150), l: 0 }); q--; } }
+    }
+    for (const p of B.flame){ p.l += dt; p.x += p.vx * dt + Math.sin((p.l + p.y) * 9) * .3; p.y += p.vy * dt; }
+    for (const p of B.smoke){ p.l += dt; p.x = clamp(p.x + p.vx * dt, BJ.x0 + 6, BJ.x1 - 6); p.y = Math.max(BJ.top + 6, p.y + p.vy * dt); p.r += 5 * dt; p.vx *= .99; }
+    for (const p of B.sparks){ p.l += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; }
+    B.flame = B.flame.filter(p => p.l < p.max);
+    B.smoke = B.smoke.filter(p => p.l < p.max);
+    B.sparks = B.sparks.filter(p => p.l < .5 && p.y < BJ.bot);
+    return B.phase !== "done" || B.flame.length || B.smoke.length || B.sparks.length || B.haze > .301;
+  }
+
+  function burnDraw(){
+    const w = burnCv.clientWidth;
+    if (!w) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), k = w / 360, h = w * 300 / 360;
+    if (burnCv.width !== Math.round(w * dpr)){ burnCv.width = Math.round(w * dpr); burnCv.height = Math.round(h * dpr); }
+    const c = bctx, M = BURN[B.m];
+    c.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+    c.clearRect(0, 0, 360, 300);
+    const [sx, sy] = B.pos;
+    // light from the flame
+    if (B.I > 0){
+      const g = c.createRadialGradient(sx, sy - 16, 4, sx, sy - 16, 40 + B.I * 130);
+      g.addColorStop(0, `rgba(${M.col},${.38 * B.I})`); g.addColorStop(1, `rgba(${M.col},0)`);
+      c.fillStyle = g; c.fillRect(0, 0, 360, 300);
+    }
+    // bench
+    c.fillStyle = "#1a1f27"; c.fillRect(0, 284, 360, 16);
+    // Bunsen burner and its flame
+    c.fillStyle = "#5d6470"; c.fillRect(56, 236, 12, 48);
+    c.fillStyle = "#454c58"; c.fillRect(42, 279, 40, 6);
+    const fl = Math.sin(performance.now() / 90) * 2;
+    c.fillStyle = "rgba(95,140,255,.45)";
+    c.beginPath(); c.moveTo(54, 236); c.quadraticCurveTo(50, 200, 62 + fl, 172); c.quadraticCurveTo(74, 200, 70, 236); c.closePath(); c.fill();
+    c.fillStyle = "rgba(160,200,255,.7)";
+    c.beginPath(); c.moveTo(58, 236); c.quadraticCurveTo(62, 206, 66, 236); c.closePath(); c.fill();
+    // gas jar: haze, smoke, water
+    c.save();
+    c.beginPath(); c.rect(BJ.x0, BJ.top, BJ.x1 - BJ.x0, BJ.bot - BJ.top); c.clip();
+    c.fillStyle = "rgba(160,190,220,.06)"; c.fillRect(BJ.x0, BJ.top, BJ.x1 - BJ.x0, BJ.bot - BJ.top);
+    if (B.haze > 0){ c.fillStyle = `rgba(232,232,228,${B.haze * .6})`; c.fillRect(BJ.x0, BJ.top, BJ.x1 - BJ.x0, BJ.bot - BJ.top); }
+    for (const p of B.smoke){
+      c.fillStyle = `rgba(236,236,232,${.24 * (1 - p.l / p.max)})`;
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+    }
+    if (B.water > 0){
+      const wc = mixc([84, 168, 88], [104, 58, 180], (B.waterT - .8) / 1.6);
+      const top = BJ.bot - 4 - 20 * B.water;
+      c.fillStyle = `rgba(${wc},.78)`; c.fillRect(BJ.x0, top, BJ.x1 - BJ.x0, BJ.bot - top);
+    }
+    if (B.phase === "rest"){
+      c.fillStyle = "rgba(200,210,225,.45)"; c.font = "11px " + css("--font"); c.textAlign = "center";
+      c.fillText("oxygen", (BJ.x0 + BJ.x1) / 2, 266);
+    }
+    c.restore();
+    // glass
+    c.strokeStyle = "rgba(190,210,230,.5)"; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(BJ.x0, BJ.top); c.lineTo(BJ.x0, BJ.bot); c.lineTo(BJ.x1, BJ.bot); c.lineTo(BJ.x1, BJ.top); c.stroke();
+    c.fillStyle = "rgba(190,210,230,.35)"; c.fillRect(BJ.x0 - 4, BJ.bot - 1, BJ.x1 - BJ.x0 + 8, 4);
+    c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(BJ.x0 + 6, BJ.top + 10); c.lineTo(BJ.x0 + 6, BJ.bot - 10); c.stroke();
+    // the glass cover stays on until the spoon goes in
+    const inJar = B.phase === "burn" || B.phase === "done" || B.phase === "water" || (B.phase === "move" && B.t > 1.3);
+    if (!inJar){ c.fillStyle = "rgba(190,210,230,.4)"; c.fillRect(BJ.x0 - 8, BJ.top - 5, BJ.x1 - BJ.x0 + 16, 4); }
+    // deflagrating spoon
+    c.strokeStyle = "#9aa3ad"; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(sx, -10); c.lineTo(sx, sy - 4); c.stroke();
+    c.fillStyle = "#8a929c"; c.fillRect(sx - 30, sy - 156, 60, 4);
+    c.fillStyle = "#7c848f";
+    c.beginPath(); c.arc(sx, sy - 3, 8, 0, Math.PI); c.closePath(); c.fill();
+    // the metal, then what is left of it
+    if (B.mass > 0.02){
+      const col = mixc([200, 206, 214], [255, 170, 100], B.h * .8);
+      c.fillStyle = `rgb(${col})`;
+      c.beginPath(); c.ellipse(sx, sy - 4, 5.5 * Math.cbrt(B.mass), 4 * Math.cbrt(B.mass), 0, 0, Math.PI * 2); c.fill();
+    }
+    if (B.phase === "done" || B.phase === "water" || (B.phase === "burn" && B.mass < .7)){
+      c.fillStyle = `rgba(${M.solid},${B.phase === "burn" ? 1 - B.mass : 1})`;
+      c.beginPath(); c.ellipse(sx, sy - 4, 6.5, 2.6, 0, 0, Math.PI * 2); c.fill();
+    }
+    // The flame: a body in the metal's colour, then light particles added
+    // over it. Kept faint so that where they overlap the colour survives
+    // instead of running to white.
+    if (B.I > 0){
+      const fh = 26 + B.I * 70, fw = 9 + B.I * 13, fy = sy - 6 - fh / 2, a = Math.min(1, B.I * 1.6);
+      // A round gradient squeezed sideways, so it fades out at the edge of
+      // the flame's outline rather than being cut off by it.
+      c.save();
+      c.translate(sx, fy); c.scale(fw / (fh / 2), 1);
+      const g = c.createRadialGradient(0, fh * .22, 1, 0, 0, fh / 2);
+      g.addColorStop(0, `rgba(${mixc([255, 250, 236], M.col, .55)},${.9 * a})`);
+      g.addColorStop(.5, `rgba(${M.col},${.7 * a})`);
+      g.addColorStop(1, `rgba(${M.col},0)`);
+      c.fillStyle = g;
+      c.beginPath(); c.arc(0, 0, fh / 2, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    c.globalCompositeOperation = "lighter";
+    for (const p of B.flame){
+      const f = p.l / p.max, col = mixc([255, 246, 228], M.col, .55 + f * 1.2);
+      const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      g.addColorStop(0, `rgba(${col},${.2 * (1 - f)})`); g.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+    }
+    c.strokeStyle = "rgba(255,226,200,.9)"; c.lineWidth = 1.2;
+    for (const p of B.sparks){ c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .02, p.y - p.vy * .02); c.stroke(); }
+    c.globalCompositeOperation = "source-over";
+  }
+
+  let burnOn = false, burnLast = 0;
+  function burnKick(){ if (!burnOn){ burnOn = true; burnLast = performance.now(); requestAnimationFrame(burnLoop); } }
+  function burnLoop(now){
+    const dt = Math.min(.05, (now - burnLast) / 1000); burnLast = now;
+    const more = burnStep(dt);
+    burnDraw();
+    if (more) requestAnimationFrame(burnLoop); else burnOn = false;
+  }
+
+  $("burnGo").addEventListener("click", burnStart);
+  $("burnReset").addEventListener("click", burnReset);
+  $("burnWater").addEventListener("click", burnWater);
+  $("burnMetal").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-m]"); if (!b) return;
+    B.m = b.dataset.m;
+    document.querySelectorAll("#burnMetal .chip-toggle").forEach(x => x.classList.toggle("active", x === b));
+    burnReset();
+  });
+  window.addEventListener("resize", () => burnDraw());
+
+  // ---------- property charts ----------
+  function barChart(title, unit, syms, get, fmt, ref){
+    const W = 300, H = 150, l = 8, r = 8, t = 26, b = 22;
+    const vals = syms.map(s => get(EL[s]));
+    const max = Math.max(...vals, ref ? ref.v : 0) * 1.12;
+    const bw = (W - l - r) / syms.length;
+    const y = v => t + (H - t - b) * (1 - v / max);
+    let s = `<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">
+      <text class="ref-text" x="${l}" y="12" style="font-weight:600;fill:var(--text)">${title}</text>
+      <text class="ref-text" x="${W - r}" y="12" text-anchor="end">${unit}</text>`;
+    syms.forEach((sym, i) => {
+      const v = vals[i], x = l + i * bw;
+      s += `<rect x="${x + bw * .2}" y="${y(v)}" width="${bw * .6}" height="${H - b - y(v)}" rx="2" fill="${sym === ref?.hl ? "var(--accent)" : "var(--gold-dim)"}"/>
+        <text class="bar-val" x="${x + bw / 2}" y="${y(v) - 4}" text-anchor="middle">${fmt(v)}</text>
+        <text class="bar-label" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${sym}</text>`;
+    });
+    if (ref && ref.v != null) s += `<line class="ref-line" x1="${l}" x2="${W - r}" y1="${y(ref.v)}" y2="${y(ref.v)}"/><text class="ref-text" x="${l + 2}" y="${y(ref.v) - 4}">${ref.label}</text>`;
+    return s + "</svg>";
+  }
+  const G1SYMS = ["Li", "Na", "K", "Rb", "Cs"];
+  $("propCharts").innerHTML = `<div class="charts2"><div>` +
+    barChart("Melting point", "&deg;C", G1SYMS, e => e.mp - 273.15, v => Math.round(v)) +
+    `<p class="body-text" style="margin-top:4px">Melting point falls steadily down the group.</p></div><div>` +
+    barChart("Density", "g cm⁻³", G1SYMS, e => e.density, v => v.toFixed(2), { v: 1, label: "water", hl: "K" }) +
+    `</div></div><p class="body-text" style="margin-top:4px">Density mostly increases down the group, but potassium is less dense than sodium. A trend in a group is a general pattern; it does not mean every step goes the same way. Lithium, sodium and potassium all float on water; rubidium and caesium are denser than water.</p>`;
+
+  // ---------- equation builder ----------
+  const SP = {
+    M: k => ({ [k]: 1 }), H2O: { H: 2, O: 1 }, H2: { H: 2 }, O2: { O: 2 }, Cl2: { Cl: 2 },
+    MOH: k => ({ [k]: 1, O: 1, H: 1 }), M2O: k => ({ [k]: 2, O: 1 }), MCl: k => ({ [k]: 1, Cl: 1 })
+  };
+  const RX = {
+    water:    { other: "water",    react: [["M", "s"], ["H2O", "l"]], prod: [["MOH", "aq"], ["H2", "g"]], words: n => [`${n} hydroxide`, "hydrogen"] },
+    oxygen:   { other: "oxygen",   react: [["M", "s"], ["O2", "g"]],  prod: [["M2O", "s"]],              words: n => [`${n} oxide`] },
+    chlorine: { other: "chlorine", react: [["M", "s"], ["Cl2", "g"]], prod: [["MCl", "s"]],              words: n => [`${n} chloride`] }
+  };
+  const eq = { rx: "water", metal: "Na", coef: [1, 1, 1, 1], ss: false };
+  const formula = (sp, k) => sp.replace(/^M/, k);
+  const counts = (sp, k) => typeof SP[sp] === "function" ? SP[sp](k) : SP[sp];
+
+  function renderEq(){
+    const R = RX[eq.rx], k = eq.metal, n = G1[k].name;
+    document.querySelectorAll("#eqMetal .chip-toggle").forEach(b => b.classList.toggle("active", b.dataset.m === eq.metal));
+    const opts = ["", `${n} hydroxide`, `${n} oxide`, `${n} chloride`, "hydrogen", "oxygen", "water"];
+    const sel = () => `<select>${opts.map(o => `<option value="${o}">${o || "choose"}</option>`).join("")}</select>`;
+    const need = R.words(n).length;
+    $("wordLine").innerHTML = `<span>${n} + ${R.other} &rarr;</span> ${sel()}${need > 1 ? ` <span>+</span> ${sel()}` : ""} <button class="btn btn-ghost btn-step" id="wordCheck">Check</button>`;
+    $("wordFb").textContent = ""; $("wordFb").className = "fb";
+    $("wordCheck").addEventListener("click", () => {
+      const got = [...$("wordLine").querySelectorAll("select")].map(s => s.value).sort();
+      const want = R.words(n).slice().sort();
+      const ok = got.join("|") === want.join("|");
+      $("wordFb").className = "fb " + (ok ? "ok" : "no");
+      $("wordFb").textContent = ok
+        ? (eq.rx === "water" ? `Right. Group 1 metals react with water to form hydrogen and a metal hydroxide. The hydroxide dissolves to give an alkaline solution.` : `Right.`)
+        : (got.includes("") ? "Choose a product in each box." : eq.rx === "water" ? "Not quite. Think about what the indicator showed, and what the bubbles were." : `Not quite. A metal reacting with ${R.other} gives a single product.`);
+    });
+    renderSym();
+  }
+
+  function renderSym(){
+    const R = RX[eq.rx], k = eq.metal;
+    const species = [...R.react, ...R.prod];
+    if (eq.coef.length !== species.length) eq.coef = species.map(() => 1);
+    const ss = st => eq.ss ? `<span class="ss">(${st})</span>` : "";
+    const parts = species.map(([sp, st], i) =>
+      `<span class="sp"><button data-i="${i}" data-d="-1" aria-label="decrease">&minus;</button><span>${eq.coef[i] === 1 ? "&nbsp;" : eq.coef[i]}</span><button data-i="${i}" data-d="1" aria-label="increase">+</button></span><span class="sym">${fm(formula(sp, k))}${ss(st)}</span>`);
+    const nr = R.react.length;
+    $("symLine").innerHTML = parts.slice(0, nr).join(" <span>+</span> ") + " <span>&rarr;</span> " + parts.slice(nr).join(" <span>+</span> ")
+      + ` <button class="btn btn-ghost btn-step" id="symCheck">Check</button>`;
+    $("symLine").querySelectorAll(".sp button").forEach(b => b.addEventListener("click", () => {
+      const i = +b.dataset.i; eq.coef[i] = clamp(eq.coef[i] + +b.dataset.d, 1, 9); renderSym();
+    }));
+    // live atom count
+    const tally = (list, off) => list.reduce((acc, [sp], i) => {
+      for (const [a, c] of Object.entries(counts(sp, k))) acc[a] = (acc[a] || 0) + c * eq.coef[i + off];
+      return acc;
+    }, {});
+    const L = tally(R.react, 0), Rr = tally(R.prod, nr);
+    const atoms = [...new Set([...Object.keys(L), ...Object.keys(Rr)])];
+    $("atomCount").innerHTML = atoms.map(a => `<span class="atom${L[a] === Rr[a] ? " eq-ok" : ""}">${a}: ${L[a] || 0} left, ${Rr[a] || 0} right</span>`).join("");
+    $("symCheck").addEventListener("click", () => {
+      const fb = $("symFb");
+      const bad = atoms.filter(a => L[a] !== Rr[a]);
+      const g = eq.coef.reduce((a, b) => { while (b){ [a, b] = [b, a % b]; } return a; });
+      if (bad.length){ fb.className = "fb no"; fb.textContent = `Not balanced yet: the number of ${bad.join(" and ")} atoms differs between the two sides.`; }
+      else if (g > 1){ fb.className = "fb no"; fb.textContent = `Balanced, but every number can be divided by ${g}. Use the smallest whole numbers.`; }
+      else { fb.className = "fb ok"; fb.textContent = "Balanced. The same number of each type of atom appears on both sides."; }
+    });
+    const note = $("eqNote");
+    note.hidden = eq.rx !== "oxygen" || k === "Li";
+    note.innerHTML = `In plenty of oxygen, sodium also forms a peroxide and potassium a superoxide. At GCSE, the oxide, ${fm(formula("M2O", k))}, is the expected answer.`;
+  }
+  $("eqMetal").addEventListener("click", ev => { const b = ev.target.closest("[data-m]"); if (!b) return; eq.metal = b.dataset.m; renderEq(); $("symFb").textContent = ""; });
+  $("ssBtn").addEventListener("click", () => { eq.ss = !eq.ss; $("ssBtn").classList.toggle("active", eq.ss); $("ssBtn").setAttribute("aria-pressed", eq.ss); renderSym(); });
+
+  // =====================================================================
+  // GROUP 7
+  // =====================================================================
+  const HAL = {
+    F:  { name: "fluorine", ide: "fluoride", gas: "rgba(236,226,130,.38)", desc: "Pale yellow gas" },
+    Cl: { name: "chlorine", ide: "chloride", gas: "rgba(176,214,84,.5)",   desc: "Green-yellow gas" },
+    Br: { name: "bromine",  ide: "bromide",  gas: "rgba(196,84,34,.32)",   desc: "Red-brown liquid, gives off orange-brown vapour" },
+    I:  { name: "iodine",   ide: "iodide",   gas: "rgba(132,56,176,.5)",   desc: "Grey-black solid, gives a purple vapour when warmed" },
+    At: { name: "astatine", ide: "astatide" }
+  };
+  let warm = false, atAns = null;
+
+  function jarSvg(sym){
+    const H = HAL[sym];
+    let inner = "";
+    if (sym === "F" || sym === "Cl") inner = `<rect x="14" y="24" width="72" height="104" rx="6" fill="${H.gas}"/>`;
+    if (sym === "Br") inner = `<rect class="vapour" x="14" y="24" width="72" height="84" rx="6" fill="${H.gas}" style="opacity:${warm ? 1 : .55}"/>
+      <path d="M14 108 h72 v14 a6 6 0 0 1 -6 6 h-60 a6 6 0 0 1 -6 -6z" fill="#6e1d0c"/><path d="M14 108 h72" stroke="#a8401e" stroke-width="1.5"/>`;
+    if (sym === "I"){
+      inner = `<rect class="vapour" x="14" y="24" width="72" height="104" rx="6" fill="${H.gas}" style="opacity:${warm ? 1 : 0}"/>`;
+      const xs = [24, 33, 41, 50, 58, 66, 74, 29, 46, 62];
+      xs.forEach((x, i) => { const y = i < 7 ? 122 : 116; inner += `<path d="M${x - 4} ${y} l4 -5 l5 2 l-1 5z" fill="#3a3d45" stroke="#8a90a0" stroke-width=".6"/>`; });
+    }
+    if (sym === "At"){
+      inner = atAns != null
+        ? `<g>${[36, 46, 56, 64].map((x, i) => `<path d="M${x - 4} ${122 - (i % 2) * 4} l4 -5 l5 2 l-1 5z" fill="#141518" stroke="#555" stroke-width=".6"/>`).join("")}</g>`
+        : `<text x="50" y="86" text-anchor="middle" style="font:600 30px var(--font);fill:var(--muted-dim)">?</text>`;
+    }
+    return `<svg viewBox="0 0 100 136" aria-hidden="true">
+      ${inner}
+      <rect x="14" y="24" width="72" height="104" rx="6" class="jar-glass" style="fill:none"/>
+      <rect x="10" y="12" width="80" height="14" rx="3" class="jar-lid"/></svg>`;
+  }
+  function renderJars(){
+    $("jars").innerHTML = ["F", "Cl", "Br", "I", "At"].map(s => {
+      const e = EL[s], H = HAL[s];
+      const desc = s === "At" ? (atAns != null ? "Predicted: black solid" : "Never seen in bulk") : H.desc;
+      return `<div class="jar">${jarSvg(s)}<div class="nm">${H.name[0].toUpperCase() + H.name.slice(1)}, ${s === "At" ? s : s + "<sub>2</sub>"}</div><div class="ds">${desc}</div></div>`;
+    }).join("");
+    $("warmBtn").classList.toggle("active", warm);
+    $("warmBtn").setAttribute("aria-pressed", warm);
+  }
+  $("warmBtn").addEventListener("click", () => { warm = !warm; renderJars(); });
+
+  function renderAtPredict(){
+    const box = $("atPredict");
+    if (atAns != null){
+      const ok = atAns === "solid-dark";
+      box.innerHTML = `<p class="body-text"><b>${ok ? "Right." : "Not quite."}</b> Going down the group, the halogens get darker and change from gas to liquid to solid, so astatine is predicted to be a dark (black) solid. Astatine is so radioactive that only tiny amounts have ever been made, so nobody has seen a sample to check.</p>`;
+      return;
+    }
+    box.innerHTML = `<p class="body-text"><b>Predict:</b> what will astatine look like at room temperature?</p>
+      <div class="chips">${[["gas-pale", "A pale gas"], ["liquid-dark", "A dark liquid"], ["solid-dark", "A dark solid"], ["solid-pale", "A pale solid"]].map(([k, l]) => `<button class="btn btn-ghost btn-step" data-a="${k}">${l}</button>`).join("")}</div>`;
+    box.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => { atAns = b.dataset.a; renderAtPredict(); renderJars(); }));
+  }
+
+  function renderHbChart(){
+    const syms = ["F", "Cl", "Br", "I", "At"];
+    const W = 340, H = 220, l = 40, r = 14, t = 12, b = 26;
+    const lo = -250, hi = 250;
+    const y = v => t + (H - t - b) * (1 - (v - lo) / (hi - lo));
+    const x = i => l + (i + 0.5) * (W - l - r) / syms.length;
+    let s = `<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="Melting and boiling points of the halogens">`;
+    for (let v = -200; v <= 200; v += 100) s += `<line class="grid-line" x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}"/><text class="axis-text" x="${l - 6}" y="${y(v) + 3}" text-anchor="end">${String(v).replace("-", "−")}</text>`;
+    s += `<line class="ref-line" x1="${l}" x2="${W - r}" y1="${y(25)}" y2="${y(25)}" style="stroke:var(--accent)"/><text class="ref-text" x="${l + 4}" y="${y(25) - 5}" style="fill:var(--accent)">room temperature</text>`;
+    const series = [["mp", "melting point", "#6f8fc8"], ["bp", "boiling point", "#e9b872"]];
+    for (const [k, label, col] of series){
+      const pts = syms.map((sy, i) => EL[sy][k] == null ? null : [x(i), y(EL[sy][k] - 273.15), Math.round(EL[sy][k] - 273.15)]);
+      s += `<path d="${pts.filter(Boolean).map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join("")}" fill="none" stroke="${col}" stroke-width="2"/>`;
+      pts.forEach(p => { if (p) s += `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${col}" stroke="var(--surface)" stroke-width="1.5"/><text class="bar-val" x="${p[0] + 8}" y="${p[1] + (k === "mp" ? 12 : -6)}">${String(p[2]).replace("-", "−")}</text>`; });
+    }
+    syms.forEach((sy, i) => s += `<text class="bar-label" x="${x(i)}" y="${H - 8}" text-anchor="middle" ${sy === "At" ? 'style="fill:var(--muted-dim)"' : ""}>${sy}</text>`);
+    s += `<text class="ref-text" x="${x(4)}" y="${y(-150)}" text-anchor="middle" style="fill:var(--muted-dim)">not measured</text>`;
+    s += `<g transform="translate(${l + 4},${t + 4})">${series.map(([, lab, col], i) => `<rect x="${i * 100}" y="0" width="10" height="10" rx="2" fill="${col}"/><text class="ref-text" x="${i * 100 + 14}" y="9">${lab}</text>`).join("")}</g>`;
+    $("hbChart").innerHTML = s + "</svg>";
+  }
+
+  // ---------- displacement ----------
+  // Colours of the solutions as they look in a test tube.
+  const SOL = {
+    Cl: "rgba(206,228,150,.55)", Br: "rgba(232,146,40,.8)", I: "rgba(122,62,20,.9)", none: "rgba(190,215,235,.18)"
+  };
+  const SOL_NAME = { Cl: "very pale green", Br: "orange", I: "brown", none: "colourless" };
+  const ROWS = ["Cl", "Br", "I"], COLS = ["Cl", "Br", "I"];
+  const RANK = { Cl: 0, Br: 1, I: 2 };
+  const SOURCE = { Cl: "Chlorine water", Br: "Bromine water", I: "Iodine solution" };
+  const d = { mode: "predict", pred: {}, checked: false, sel: "Cl-Br", higher: false };
+  const reacts = (h, x) => RANK[h] < RANK[x];
+  const Cap = s => s[0].toUpperCase() + s.slice(1);
+
+  function renderGrid(){
+    const g = $("dgrid");
+    let s = `<div></div>${COLS.map(x => `<div class="hd">Potassium ${HAL[x].ide}<br>K${x}(aq)</div>`).join("")}`;
+    for (const h of ROWS){
+      s += `<div class="hd row">${SOURCE[h]}</div>`;
+      for (const x of COLS){
+        const id = h + "-" + x;
+        if (h === x){ s += `<div class="dcell diag" title="Not tested: the same halogen"></div>`; continue; }
+        const shown = d.mode === "explore" || d.checked;
+        const p = d.pred[id];
+        let inner;
+        if (shown){
+          const res = reacts(h, x) ? x : h;
+          inner = `<span class="swc" style="background:${SOL[res]}"></span><span>${reacts(h, x) ? "Reacts" : "No reaction"}</span>`;
+          if (d.checked && p != null) inner += `<span class="mark ${p === reacts(h, x) ? "ok" : "no"}">${p === reacts(h, x) ? "✓" : "✗"}</span>`;
+        } else {
+          inner = p == null ? `<span>Click to predict</span>` : `<span class="pred">${p ? "Reacts" : "No reaction"}</span>`;
+        }
+        s += `<button class="dcell${d.sel === id ? " sel" : ""}" data-id="${id}">${inner}</button>`;
+      }
+    }
+    g.innerHTML = s;
+    g.querySelectorAll(".dcell[data-id]").forEach(c => c.addEventListener("click", () => {
+      const id = c.dataset.id;
+      if (d.mode === "predict" && !d.checked){
+        d.pred[id] = d.pred[id] == null ? true : d.pred[id] ? false : null;
+        if (d.pred[id] == null) delete d.pred[id];
+        d.sel = id; renderGrid(); renderTube(false);
+      } else { d.sel = id; renderGrid(); renderTube(true); }
+    }));
+    $("dCheckRow").style.display = d.mode === "predict" ? "" : "none";
+    $("dCheck").disabled = d.checked || Object.keys(d.pred).length < 6;
+    if (d.mode === "predict" && !d.checked) $("dFb").textContent = Object.keys(d.pred).length < 6 ? `Predict all six. Click a box to cycle between "Reacts" and "No reaction". (${Object.keys(d.pred).length} of 6)` : "Ready to check.";
+  }
+
+  function tubeSvg(){
+    return `<rect x="22" y="10" width="26" height="140" rx="0" fill="none"/>
+      <path d="M22 8 v130 a13 13 0 0 0 26 0 v-130" fill="var(--glass)" stroke="var(--border)" stroke-width="1.5"/>
+      <path id="liq" class="liq" d="M23.5 78 h23 v60 a11.5 11.5 0 0 1 -23 0z" fill="${SOL.none}"/>
+      <path id="liq2" class="liq" d="M23.5 58 h23 v20 h-23z" fill="rgba(0,0,0,0)"/>
+      <g id="drops"></g>`;
+  }
+  let tubeTimer = [];
+  function renderTube(play){
+    tubeTimer.forEach(clearTimeout); tubeTimer = [];
+    const [h, x] = d.sel.split("-");
+    const svg = $("tubeSvg");
+    svg.innerHTML = tubeSvg();
+    const r = reacts(h, x);
+    $("dTitle").innerHTML = `${SOURCE[h]} + potassium ${HAL[x].ide}`;
+    const revealed = d.mode === "explore" || d.checked;
+    const liq = svg.querySelector("#liq"), liq2 = svg.querySelector("#liq2");
+    const finalCol = SOL[r ? x : h];
+    if (!revealed){
+      $("dExplain").innerHTML = `<p class="body-text">Potassium ${HAL[x].ide} solution is colourless; ${SOURCE[h].toLowerCase()} is ${SOL_NAME[h]}. Will ${HAL[h].name} displace ${HAL[x].name}?</p>`;
+      return;
+    }
+    // Add the halogen solution, then let the colour develop.
+    const step1 = () => { liq2.style.fill = SOL[h]; liq.setAttribute("d", "M23.5 58 h23 v80 a11.5 11.5 0 0 1 -23 0z"); liq.style.fill = mixCol(SOL.none, SOL[h]); };
+    const step2 = () => { liq2.style.fill = "rgba(0,0,0,0)"; liq.style.fill = finalCol; };
+    if (play && !reduced){ tubeTimer.push(setTimeout(step1, 250), setTimeout(step2, 1300)); }
+    else { step1(); step2(); }
+    renderExplain(h, x);
+  }
+  function mixCol(a, b){
+    const p = s => s.match(/[\d.]+/g).map(Number);
+    const A = p(a), B = p(b);
+    return `rgba(${A.slice(0, 3).map((v, i) => Math.round((v + B[i]) / 2)).join(",")},${((A[3] + B[3]) / 2).toFixed(2)})`;
+  }
+  function renderExplain(h, x){
+    const H = HAL[h], X = HAL[x];
+    const ion = s => `${s}<sup>&minus;</sup>`;
+    let s;
+    if (reacts(h, x)){
+      s = `<p class="body-text">The solution turns <b>${SOL_NAME[x]}</b> as ${X.name} forms. ${Cap(H.name)} is more reactive than ${X.name}, so it displaces ${X.name} from its compound.</p>
+        <div class="eq">${H.name} + potassium ${X.ide} &rarr; potassium ${H.ide} + ${X.name}</div>
+        <div class="eq">${h}<sub>2</sub> + 2K${x} &rarr; 2K${h} + ${x}<sub>2</sub></div>`;
+      if (d.higher) s += `<div class="eq" style="margin-top:6px">${h}<sub>2</sub> + 2${ion(x)} &rarr; 2${ion(h)} + ${x}<sub>2</sub> <span class="ss">ionic equation: K<sup>+</sup> is a spectator ion</span></div>
+        <div class="eq">${h}<sub>2</sub> + 2e<sup>&minus;</sup> &rarr; 2${ion(h)} <span class="ss">reduction: ${H.name} gains electrons</span></div>
+        <div class="eq">2${ion(x)} &rarr; ${x}<sub>2</sub> + 2e<sup>&minus;</sup> <span class="ss">oxidation: ${X.ide} ions lose electrons</span></div>`;
+    } else {
+      s = `<p class="body-text">No reaction. ${Cap(H.name)} is less reactive than ${X.name}, so it cannot displace it. The ${SOL_NAME[h]} colour is just the ${H.name} solution, diluted.</p>`;
+      if (h === "Br" && x === "Cl" || h === "I" && x === "Cl" || h === "I" && x === "Br")
+        s += `<p class="body-text">The reverse reaction, ${HAL[x].name} with potassium ${H.ide}, does happen: look at the box that swaps the two.</p>`;
+    }
+    $("dExplain").innerHTML = s;
+  }
+
+  $("dMode").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-dm]"); if (!b) return;
+    d.mode = b.dataset.dm;
+    document.querySelectorAll("#dMode .chip-toggle").forEach(x => x.classList.toggle("active", x === b));
+    $("dFb").textContent = d.mode === "explore" ? "Click any box to run the test." : "";
+    renderGrid(); renderTube(false);
+  });
+  $("dCheck").addEventListener("click", () => {
+    d.checked = true;
+    const right = Object.entries(d.pred).filter(([id, p]) => { const [h, x] = id.split("-"); return p === reacts(h, x); }).length;
+    $("dFb").innerHTML = `${right} of 6 correct. A halogen displaces any halogen below it in the group, because reactivity decreases down Group 7. Click a box to see the test.`;
+    renderGrid(); renderTube(true);
+  });
+  $("dReset").addEventListener("click", () => { d.pred = {}; d.checked = false; $("dFb").textContent = ""; renderGrid(); renderTube(false); });
+  $("higherBtn").addEventListener("click", () => {
+    d.higher = !d.higher; $("higherBtn").classList.toggle("active", d.higher); $("higherBtn").setAttribute("aria-pressed", d.higher);
+    const [h, x] = d.sel.split("-");
+    if (d.mode === "explore" || d.checked) renderExplain(h, x);
+  });
+
+  // ---------- litmus ----------
+  let litT = [];
+  $("litmusGo").addEventListener("click", () => {
+    litT.forEach(clearTimeout); litT = [];
+    const paper = $("litmusPaper"), g = $("litmusG");
+    g.style.transform = "translate(0px,0px)";
+    $("litmusFb").textContent = "";
+    litT.push(setTimeout(() => { paper.style.fill = "#c8463e"; $("litmusFb").textContent = "It turns red..."; }, reduced ? 0 : 800));
+    litT.push(setTimeout(() => { paper.style.fill = "#f1efe8"; $("litmusFb").textContent = "...then white. Bleached: the gas is chlorine."; }, reduced ? 0 : 2600));
+  });
+  $("litmusReset").addEventListener("click", () => {
+    litT.forEach(clearTimeout); litT = [];
+    $("litmusG").style.transform = "translate(0px,-40px)";
+    $("litmusPaper").style.fill = "#4a78c8";
+    $("litmusFb").textContent = "";
+  });
+
+  // =====================================================================
+  // COMPARISON
+  // =====================================================================
+  const SHELLS = { Li: [2, 1], Na: [2, 8, 1], K: [2, 8, 8, 1], F: [2, 7], Cl: [2, 8, 7], Br: [2, 8, 18, 7] };
+  const R0 = 13, DR = 10.5;
+
+  // Electron positions on a shell. For a Group 7 atom the outer shell is
+  // drawn with eight places, one of them empty.
+  function atomSvg(sym, mode, cx, cy, scale){
+    const sh = SHELLS[sym];
+    let s = "";
+    sh.forEach((n, i) => {
+      const r = (R0 + i * DR) * scale;
+      const outer = i === sh.length - 1;
+      s += `<circle class="shell" cx="${cx}" cy="${cy}" r="${r}"/>`;
+      const slots = outer && mode === "gain" ? 8 : n;
+      for (let j = 0; j < slots; j++){
+        const a = -Math.PI / 2 + j * 2 * Math.PI / slots + (outer && mode === "gain" ? Math.PI / 8 : 0);
+        const ex = cx + r * Math.cos(a), ey = cy + r * Math.sin(a);
+        if (outer && mode === "lose" && j === 0){
+          s += `<g class="leave" style="--dx:${(Math.cos(a) * 26).toFixed(1)}px;--dy:${(Math.sin(a) * 26).toFixed(1)}px"><circle class="e hl" cx="${ex}" cy="${ey}" r="${2.8 * scale}"/></g>`;
+        } else if (outer && mode === "gain" && j === slots - 1){
+          s += `<circle class="slot" cx="${ex}" cy="${ey}" r="${3.4 * scale}"/>`;
+          s += `<g class="arrive" style="--dx:${(Math.cos(a) * 26).toFixed(1)}px;--dy:${(Math.sin(a) * 26).toFixed(1)}px"><circle class="e in" cx="${ex}" cy="${ey}" r="${2.8 * scale}"/></g>`;
+        } else {
+          s += `<circle class="e" cx="${ex}" cy="${ey}" r="${2.4 * scale}"/>`;
+        }
+      }
+    });
+    s += `<circle class="nuc" cx="${cx}" cy="${cy}" r="${8 * scale}"/><text class="nuc-t" x="${cx}" y="${cy + 3}" text-anchor="middle">${sym}</text>`;
+    return s;
+  }
+
+  function renderAtoms(){
+    const maxR = Math.max(...["K", "Br"].map(s => EL[s].radius));
+    const fig = (sym, mode) => {
+      const e = EL[sym];
+      return `<div class="atom-fig"><svg viewBox="-70 -70 140 140" aria-label="${e.name}: ${SHELLS[sym].join(",")}">${atomSvg(sym, mode, 0, 0, 1)}</svg>
+        <div class="nm">${e.name}</div><div class="ar">${SHELLS[sym].join(",")} &middot; radius ${e.radius} pm</div>
+        <div class="rbar" style="width:${(e.radius / maxR * 80).toFixed(0)}%"></div></div>`;
+    };
+    $("g1Atoms").innerHTML = ["Li", "Na", "K"].map(s => fig(s, "lose")).join("");
+    $("g7Atoms").innerHTML = ["F", "Cl", "Br"].map(s => fig(s, "gain")).join("");
+  }
+
+  // Sodium gives its outer electron to chlorine.
+  function renderXfer(done){
+    const na = { x: 90, y: 85 }, cl = { x: 270, y: 85 };
+    const rNa = R0 + 2 * DR, rCl = R0 + 2 * DR;
+    // outer shells: Na third shell (1 electron), Cl third shell (7 + gap)
+    const naE = { x: na.x + rNa, y: na.y };
+    const gapA = Math.PI;
+    const clGap = { x: cl.x + rCl * Math.cos(gapA), y: cl.y + rCl * Math.sin(gapA) };
+    let s = "";
+    const inner = (c, n2) => {
+      let t = `<circle class="shell" cx="${c.x}" cy="${c.y}" r="${R0}"/><circle class="shell" cx="${c.x}" cy="${c.y}" r="${R0 + DR}"/>`;
+      for (let j = 0; j < 2; j++){ const a = -Math.PI / 2 + j * Math.PI; t += `<circle class="e" cx="${c.x + R0 * Math.cos(a)}" cy="${c.y + R0 * Math.sin(a)}" r="2.4"/>`; }
+      for (let j = 0; j < n2; j++){ const a = -Math.PI / 2 + j * Math.PI / 4 + Math.PI / 8; t += `<circle class="e" cx="${c.x + (R0 + DR) * Math.cos(a)}" cy="${c.y + (R0 + DR) * Math.sin(a)}" r="2.4"/>`; }
+      return t;
+    };
+    s += inner(na, 8) + inner(cl, 8);
+    s += `<circle class="shell fade-shell" id="naOuter" cx="${na.x}" cy="${na.y}" r="${rNa}" style="opacity:${done ? 0 : 1}"/>`;
+    s += `<circle class="shell" cx="${cl.x}" cy="${cl.y}" r="${rCl}"/>`;
+    for (let j = 0; j < 8; j++){
+      const a = j * Math.PI / 4;
+      if (Math.abs(a - gapA) < 1e-6) continue;
+      s += `<circle class="e" cx="${cl.x + rCl * Math.cos(a)}" cy="${cl.y + rCl * Math.sin(a)}" r="2.4"/>`;
+    }
+    s += `<circle class="slot" cx="${clGap.x}" cy="${clGap.y}" r="3.4" style="opacity:${done ? 0 : 1}"/>`;
+    const dx = clGap.x - naE.x, dy = clGap.y - naE.y;
+    s += `<g class="xfer-e" id="xferE" style="transform:translate(${done ? dx : 0}px,${done ? dy : 0}px)"><circle class="e hl" cx="${naE.x}" cy="${naE.y}" r="3"/></g>`;
+    for (const [c, t] of [[na, "Na"], [cl, "Cl"]]) s += `<circle class="nuc" cx="${c.x}" cy="${c.y}" r="8"/><text class="nuc-t" x="${c.x}" y="${c.y + 3}" text-anchor="middle">${t}</text>`;
+    const lab = (c, txt, cfg) => `<g class="ion-label" style="opacity:${done ? 1 : 0}"><text x="${c.x}" y="${c.y + 66}" text-anchor="middle" style="font:600 13px var(--font);fill:var(--text)">${txt}</text><text x="${c.x}" y="${c.y + 80}" text-anchor="middle" style="font:11px var(--mono);fill:var(--muted)">${cfg}</text></g>`;
+    const atomLab = (c, txt, cfg) => `<g class="ion-label" style="opacity:${done ? 0 : 1}"><text x="${c.x}" y="${c.y + 66}" text-anchor="middle" style="font:600 13px var(--font);fill:var(--text)">${txt}</text><text x="${c.x}" y="${c.y + 80}" text-anchor="middle" style="font:11px var(--mono);fill:var(--muted)">${cfg}</text></g>`;
+    s += atomLab(na, "Na atom", "2,8,1") + atomLab(cl, "Cl atom", "2,8,7");
+    s += lab(na, "Na⁺ ion", "[2,8]⁺") + lab(cl, "Cl⁻ ion", "[2,8,8]⁻");
+    $("xferSvg").setAttribute("viewBox", "0 0 360 175");
+    $("xferSvg").innerHTML = s;
+  }
+  $("xferGo").addEventListener("click", () => {
+    renderXfer(false);
+    const g = $("xferE");
+    const bb = { na: { x: 90 + R0 + 2 * DR, y: 85 }, gap: { x: 270 - (R0 + 2 * DR), y: 85 } };
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      g.style.transform = `translate(${bb.gap.x - bb.na.x}px,0px)`;
+      setTimeout(() => {
+        $("naOuter").style.opacity = 0;
+        document.querySelectorAll("#xferSvg .slot").forEach(x => x.style.opacity = 0);
+        const labs = document.querySelectorAll("#xferSvg .ion-label");
+        labs[0].style.opacity = 0; labs[1].style.opacity = 0; labs[2].style.opacity = 1; labs[3].style.opacity = 1;
+        $("xferText").textContent = "Both now have a full outer shell. The sodium atom has become a sodium ion, Na⁺, and the chlorine atom a chloride ion, Cl⁻. The oppositely charged ions attract each other, forming sodium chloride, a white solid.";
+      }, reduced ? 0 : 1450);
+    }));
+  });
+  $("xferReset").addEventListener("click", () => {
+    renderXfer(false);
+    $("xferText").textContent = "Sodium burns in chlorine with a bright orange flame. Each sodium atom gives its outer electron to a chlorine atom.";
+  });
+
+  // ---------- height reporting to the site viewer ----------
+  function reportHeight(){
+    window.parent.postMessage({ type:'simHeight', height: document.body.scrollHeight }, '*');
+  }
+  let rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(reportHeight, 120); });
+  new ResizeObserver(reportHeight).observe(document.body);
+  setInterval(reportHeight, 800);
+
+  // ---------- boot ----------
+  layoutTroughs();
+  renderEq(); placeEq();
+  renderBurnObs(); burnDraw();
+  renderJars(); renderAtPredict(); renderHbChart();
+  renderGrid(); renderTube(false);
+  renderAtoms(); renderXfer(false);
+  requestAnimationFrame(() => requestAnimationFrame(reportHeight));
+})();
+</script>
+</body>
+</html>

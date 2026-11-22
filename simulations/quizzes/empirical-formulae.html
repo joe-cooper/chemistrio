@@ -10,110 +10,61 @@
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/css/theme.css">
 <link rel="stylesheet" href="../../assets/css/sim.css">
+<link rel="stylesheet" href="../../assets/css/quiz.css">
 <script src="../../assets/js/theme.js"></script>
 <style>
-  .wrap{max-width:760px;}
-  .stack{display:flex;flex-direction:column;gap:14px;}
-
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
-  .chip-toggle{font-size:11px;padding:6px 10px;}
-  .setup-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
-    padding-top:12px;border-top:1px solid var(--border-soft);font-size:12.5px;color:var(--muted);}
-  .setup-foot .btn{margin-left:auto;}
-  .how{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.55;}
-
-  .progress{height:3px;background:var(--border);border-radius:99px;overflow:hidden;margin:2px 0 18px;}
-  .progress span{display:block;height:100%;width:0;background:var(--gold);transition:width .25s;}
-
-  .q-text{margin:0 0 6px;font-size:1.15rem;font-weight:600;line-height:1.4;}
-  .q-ar{margin:0 0 16px;font-size:12.5px;color:var(--muted);}
-  .q-ar .f{color:var(--text);}
-
-  .step{margin-bottom:12px;}
-  .step-label{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:13px;color:var(--text);}
-  .step-label .n{flex:0 0 auto;font-size:10.5px;font-weight:600;color:var(--muted-dim);
-    border:1px solid var(--border);border-radius:99px;min-width:20px;text-align:center;padding:1px 5px;}
-  .step.right .step-label .n{color:#5aa36a;border-color:#5aa36a;}
-  .step.wrong .step-label .n{color:#e0625a;border-color:#e0625a;}
-  .answer-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;}
-  .answer-row input{
-    flex:0 1 220px;min-width:0;font-family:var(--mono);font-size:17px;color:var(--text);
-    background:var(--raised);border:1px solid var(--border);border-radius:4px;padding:8px 12px;
-  }
-  .answer-row input:focus{outline:none;border-color:var(--gold-dim);}
-  .answer-row input:disabled{opacity:.75;}
-  .answer-row input.right{border-color:#5aa36a;}
-  .answer-row input.wrong{border-color:#e0625a;}
-  .answer-row .unit{font-size:13px;color:var(--muted);align-self:center;}
+  /* Cells line up on their inputs, not their labels, so the unit and
+     the colons sit level with the boxes. */
+  .answer-row.cells{align-items:flex-end;}
+  .answer-row.cells .unit,.answer-row .colon{padding-bottom:10px;}
   .cell{display:flex;flex-direction:column;gap:3px;}
   .cell .el{font-family:var(--mono);font-size:12px;color:var(--muted);}
   .answer-row .cell input{flex:none;width:110px;}
   .answer-row.ratio .cell input{width:72px;}
-  .answer-row .colon{font-family:var(--mono);font-size:17px;color:var(--muted);padding-bottom:9px;}
-  .q-actions{margin-top:4px;}
-
-  .f sub,.f sup{font-size:.7em;line-height:0;}
-
-  .feedback{margin-top:10px;font-size:13.5px;line-height:1.6;background:var(--raised);
-    border:1px solid var(--border-soft);border-left:3px solid var(--muted-dim);border-radius:6px;padding:10px 14px;}
-  .feedback.right{border-left-color:#5aa36a;}
-  .feedback.wrong{border-left-color:#e0625a;}
-  .feedback p{margin:0 0 6px;}
-  .feedback p:last-child{margin-bottom:0;}
-  .feedback .verdict{font-weight:600;}
-  .feedback.right .verdict{color:#5aa36a;}
-  .feedback.wrong .verdict{color:#e0625a;}
-  .feedback .f{color:var(--text);}
-  .feedback ol{margin:6px 0 0;padding-left:20px;}
-  .feedback li{margin-bottom:4px;}
-
-  .results h2{margin:0 0 4px;font-size:1.3rem;font-weight:600;}
-  .results .sub{margin:0 0 14px;color:var(--muted);font-size:13px;}
-  .review{width:100%;border-collapse:collapse;font-size:13px;}
-  .review th{text-align:left;font-weight:600;font-size:10.5px;letter-spacing:.02em;color:var(--muted-dim);padding:0 8px 6px 0;}
-  .review td{padding:8px 8px 8px 0;border-top:1px solid var(--border-soft);vertical-align:baseline;}
-  .review td.num{font-family:var(--mono);font-size:13.5px;white-space:nowrap;}
-  .review .mark{width:2.4em;font-weight:700;white-space:nowrap;}
-  .review .mark.right{color:#5aa36a;}
-  .review .mark.wrong{color:#e0625a;}
-  .review .yours.wrong{color:var(--muted);text-decoration:line-through;}
-  .results .step-buttons{margin-top:16px;}
-
-  [hidden]{display:none !important;}
+  .answer-row .colon{font-family:var(--mono);font-size:17px;color:var(--muted);}
 </style>
 </head>
 <body>
 <div class="wrap stack">
 
-  <div class="card" id="setup">
-    <div class="card-label"><span>Mode</span></div>
-    <div class="chips" id="modeChips">
-      <button type="button" class="chip-toggle" data-mode="structured">Structured: one step at a time</button>
-      <button type="button" class="chip-toggle" data-mode="final">Formula only</button>
+  <div class="card setup" id="setup">
+    <div class="setup-bar">
+      <div class="chips" id="levelChips" role="group" aria-label="Level">
+        <button type="button" class="chip-toggle" data-level="gcse">GCSE</button>
+        <button type="button" class="chip-toggle" data-level="alevel">A-level</button>
+      </div>
+      <span class="setup-summary" id="setupSummary"></span>
+      <div class="setup-actions">
+        <button type="button" class="btn btn-ghost btn-step" id="newRoundBtn">New round</button>
+        <button type="button" class="btn btn-ghost btn-step setup-toggle" id="setupToggle" aria-expanded="false" aria-controls="setupBody">Settings</button>
+      </div>
     </div>
-    <div class="card-label"><span>Level</span></div>
-    <div class="chips" id="levelChips">
-      <button type="button" class="chip-toggle" data-level="gcse">GCSE</button>
-      <button type="button" class="chip-toggle" data-level="alevel">A-level</button>
-    </div>
-    <p class="how">GCSE uses relative atomic masses as whole numbers. A-level adds compounds from the A-level course, and gives relative atomic masses to one decimal place.</p>
-    <p class="how">Moles are accepted within 1%. Ratios are whole numbers. Type a formula as it would be written, with numbers for the subscripts: CH2O for CH<sub>2</sub>O.</p>
-    <div class="setup-foot">
-      <span id="poolInfo"></span>
-      <button type="button" class="btn btn-ghost btn-step" id="newRoundBtn">New round</button>
+    <p class="setup-note" id="setupNote" hidden>Changes apply from the next round. Press New round to start one now.</p>
+    <div class="setup-body" id="setupBody" hidden>
+      <div class="card-label"><span>Mode</span></div>
+      <div class="chips" id="modeChips">
+        <button type="button" class="chip-toggle" data-mode="structured">Structured: one step at a time</button>
+        <button type="button" class="chip-toggle" data-mode="final">Formula only</button>
+      </div>
+      <p class="how">GCSE uses relative atomic masses as whole numbers. A-level adds compounds from the A-level course, and gives relative atomic masses to one decimal place.</p>
     </div>
   </div>
 
   <div class="card" id="questionCard">
     <div class="card-label"><span id="qNum">Question 1 of 10</span><span class="right" id="qScore">0 correct</span></div>
-    <div class="progress"><span id="progressBar"></span></div>
+    <div class="progress" id="progress"></div>
     <p class="q-text" id="qText"></p>
     <p class="q-ar" id="qAr"></p>
     <form id="answerForm" autocomplete="off">
       <div id="steps"></div>
-      <div class="q-actions"><button type="submit" class="btn btn-run" id="submitBtn">Check</button></div>
+      <div class="q-actions">
+        <button type="submit" class="btn btn-run" id="submitBtn">Check</button>
+        <button type="button" class="btn btn-ghost" id="calcBtn" aria-expanded="false" aria-controls="calc">Calculator</button>
+      </div>
     </form>
+    <div class="calc" id="calc" hidden></div>
     <div class="feedback" id="working" hidden aria-live="polite"></div>
+    <p class="how">Moles are accepted within 1%. Ratios are whole numbers. Type a formula as it would be written, with numbers for the subscripts: CH2O for CH<sub>2</sub>O.</p>
   </div>
 
   <div class="card results" id="results" hidden>
@@ -131,6 +82,7 @@
 
 </div>
 
+<script src="../../assets/js/quiz.js"></script>
 <script>
 (function(){
   /* ---------- Relative atomic masses ----------
@@ -310,7 +262,7 @@
   }
 
   /* ---------- Formatting ---------- */
-  function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  const esc = Quiz.esc;
   function fHtml(s) {
     return '<span class="f">' + esc(s).replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>") + "</span>";
   }
@@ -496,17 +448,21 @@
   function stepsFor(q, structured) {
     const all = [
       { key: "moles", label: "Moles of each element in 100 g", kind: "multi", unit: "mol",
-        mark: (raw, t) => markMoles(q, raw), working: () => workingMoles(q) },
+        mark: (raw, t) => markMoles(q, raw), working: () => workingMoles(q),
+        answer: () => q.els.map(e => e + " " + sig(q.moles[e])).join(", ") + " mol" },
       { key: "ratio", label: "Simplest whole-number ratio", kind: "ratio",
-        mark: (raw, t) => markRatio(q, raw, t), working: () => workingRatio(q) },
+        mark: (raw, t) => markRatio(q, raw, t), working: () => workingRatio(q),
+        answer: () => q.els.map(e => q.ratio.counts[e]).join(" : ") },
       { key: "formula", label: "Empirical formula", kind: "text",
-        mark: (raw, t) => markFormula(q, raw, t, structured), working: () => workingFormula(q) }
+        mark: (raw, t) => markFormula(q, raw, t, structured), working: () => workingFormula(q),
+        answer: () => fHtml(q.cmp.formula) }
     ];
     return structured ? all : all.slice(2);
   }
 
   /* ---------- State ---------- */
   const ROUND_LENGTH = { structured: 5, final: 10 };
+  const MODES = { structured: "Structured", final: "Formula only" };
   let mode = "structured";
   let round = [], index = 0, results = [];
   let steps = [], stepIndex = 0, theirs = {}, stepMarks = [], done = false;
@@ -514,26 +470,25 @@
   const $ = id => document.getElementById(id);
   const el = {
     modeChips: $("modeChips"), levelChips: $("levelChips"),
-    poolInfo: $("poolInfo"), newRoundBtn: $("newRoundBtn"),
-    questionCard: $("questionCard"), qNum: $("qNum"), qScore: $("qScore"), progressBar: $("progressBar"),
+    questionCard: $("questionCard"), qNum: $("qNum"), qScore: $("qScore"),
     qText: $("qText"), qAr: $("qAr"),
     form: $("answerForm"), steps: $("steps"), submitBtn: $("submitBtn"), working: $("working"),
     results: $("results"), resultScore: $("resultScore"), resultSub: $("resultSub"),
     reviewBody: $("reviewBody"), againBtn: $("againBtn"), retryBtn: $("retryBtn")
   };
-
-  function shuffle(a) {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  }
+  const shuffle = Quiz.shuffle;
+  const progress = Quiz.progress($("progress"));
+  const calc = Quiz.calculator($("calcBtn"), $("calc"), el.form);
+  const setup = Quiz.setup({
+    summary: () => "<b>" + MODES[mode] + "</b> &middot; " + poolFor(level).length + " compounds",
+    inProgress: () => el.results.hidden && (index > 0 || stepIndex > 0),
+    newRound: () => newRound()
+  });
 
   /* ---------- Setup chips ---------- */
   const syncers = [];
   function sync() { syncers.forEach(f => f()); }
-  function changed() { sync(); newRound(); }
+  function changed() { sync(); setup.changed(); }
 
   function radio(box, attr, get, set) {
     box.querySelectorAll("[data-" + attr + "]").forEach(b => {
@@ -556,7 +511,6 @@
       const len = ROUND_LENGTH[mode], pool = poolFor(level);
       let deck = [];
       round = [];
-      el.poolInfo.textContent = pool.length + " compounds to draw from";
       while (round.length < len) {
         if (!deck.length) deck = shuffle(pool.slice());
         round.push(makeQuestion(deck.pop()));
@@ -564,6 +518,8 @@
     }
     index = 0;
     results = [];
+    setup.reset();
+    progress.reset(round.length);
     el.results.hidden = true;
     el.questionCard.hidden = false;
     showQuestion();
@@ -575,6 +531,7 @@
     const s = score();
     return mode === "structured" ? s + " mark" + (s === 1 ? "" : "s") : s + " correct";
   }
+  const grade = marks => marks === marksPer() ? "right" : marks ? "part" : "wrong";
 
   function inputHtml(id, mode) {
     return '<input id="' + id + '" type="text" inputmode="' + (mode || "decimal") + '" autocapitalize="off" autocorrect="off" spellcheck="false">';
@@ -585,18 +542,18 @@
     const cells = q.els.map((e, j) =>
       '<div class="cell"><label class="el" for="in' + i + "_" + j + '">' + e + "</label>" +
         inputHtml("in" + i + "_" + j, s.kind === "ratio" ? "numeric" : "decimal") + "</div>");
-    return '<div class="answer-row' + (s.kind === "ratio" ? " ratio" : "") + '">' +
+    return '<div class="answer-row cells' + (s.kind === "ratio" ? " ratio" : "") + '">' +
       cells.join(s.kind === "ratio" ? '<span class="colon">:</span>' : "") +
       (s.unit ? '<span class="unit">' + s.unit + "</span>" : "") + "</div>";
   }
 
-  const inputsOf = i => Array.from($("step" + i).querySelectorAll("input"));
+  const inputsOf = i => Array.from($("step" + i).querySelectorAll(".answer-row input"));
 
   function showQuestion() {
     const q = round[index];
     el.qNum.textContent = "Question " + (index + 1) + " of " + round.length;
     el.qScore.textContent = scoreText();
-    el.progressBar.style.width = (100 * index / round.length) + "%";
+    progress.current(index);
     el.qText.innerHTML = questionText(q);
     el.qAr.innerHTML = "Relative atomic masses (A<sub>r</sub>): " +
       q.els.map(e => elHtml(e) + " = " + arStr(q.ar[e])).join(", ");
@@ -616,7 +573,16 @@
       "</div>").join("");
     el.working.hidden = true;
     el.submitBtn.textContent = "Check";
+    calc.clear();
     inputsOf(0)[0].focus({ preventScroll: true });
+  }
+
+  // Whether a wrong answer to a step can still be worked on from: the
+  // next step accepts it only if it leads somewhere.
+  function usable(q, step, value) {
+    if (step.kind === "multi") return q.els.every(e => value[e] > 0) && !!wholeRatio(q.els, value);
+    if (step.kind === "ratio") return q.els.every(e => Number.isInteger(value[e]) && value[e] > 0);
+    return false;
   }
 
   function check() {
@@ -638,9 +604,20 @@
     box.classList.add(res.right ? "right" : "wrong");
     const fb = box.querySelector(".feedback");
     fb.className = "feedback " + (res.right ? "right" : "wrong");
+    const more = stepIndex + 1 < steps.length;
     fb.innerHTML = '<p><span class="verdict">' + res.lead + "</span></p>" +
-      (steps.length > 1 ? "<p>" + step.working() + "</p>" : "");
+      (steps.length > 1 ? "<p>" + step.working() + "</p>" : "") +
+      (!res.right && more && usable(q, step, res.value)
+        ? '<p class="carry">You can carry on from your answer or from the correct one. The next step accepts either.</p>' : "");
     fb.hidden = false;
+
+    // The step before this one folds away now that its feedback has
+    // been read and used.
+    if (stepIndex > 0) {
+      const i = stepIndex - 1, prev = steps[i];
+      const mine = inputsOf(i).map(x => esc(x.value.trim())).join(prev.kind === "ratio" ? " : " : ", ");
+      Quiz.foldStep($("step" + i), prev.label, (stepMarks[i] ? "" : "<s>" + mine + "</s>") + prev.answer());
+    }
 
     if (steps.length === 1) {
       // Formula-only mode: the whole method, since there were no steps to see it in.
@@ -651,15 +628,18 @@
     }
 
     stepIndex++;
-    if (stepIndex < steps.length) {
+    if (more) {
       $("step" + stepIndex).hidden = false;
       inputsOf(stepIndex)[0].focus({ preventScroll: true });
+      calc.clear();
       return;
     }
     done = true;
-    results.push({ q, marks: stepMarks.filter(Boolean).length, raw: theirs.formula });
+    calc.refresh();
+    const marks = stepMarks.filter(Boolean).length;
+    results.push({ q, marks, raw: theirs.formula });
     el.qScore.textContent = scoreText();
-    el.progressBar.style.width = (100 * (index + 1) / round.length) + "%";
+    progress.set(index, grade(marks));
     el.submitBtn.textContent = index + 1 < round.length ? "Next question" : "See results";
     el.submitBtn.focus({ preventScroll: true });
   }
@@ -682,7 +662,7 @@
     el.reviewBody.innerHTML = results.map(r => {
       const ok = r.marks === per, q = r.q;
       return "<tr>" +
-        '<td class="mark ' + (ok ? "right" : "wrong") + '">' + (per > 1 ? r.marks + "/" + per : ok ? "&#10003;" : "&#10007;") + "</td>" +
+        '<td class="mark ' + grade(r.marks) + '">' + (per > 1 ? r.marks + "/" + per : ok ? "&#10003;" : "&#10007;") + "</td>" +
         "<td>" + q.els.map(e => elHtml(e) + " " + q.pctStr[e] + "%").join(", ") + "</td>" +
         '<td class="num yours ' + (ok ? "" : "wrong") + '">' + (r.raw ? fHtml(r.raw) : "&ndash;") + "</td>" +
         '<td class="num">' + fHtml(q.cmp.formula) + "</td>" +
@@ -721,16 +701,8 @@
     if (done) next(); else check();
   });
 
-  el.newRoundBtn.addEventListener("click", () => newRound());
   el.againBtn.addEventListener("click", () => newRound());
   el.retryBtn.addEventListener("click", () => newRound(results.filter(r => r.marks < marksPer()).map(r => r.q)));
-
-  /* ---------- Embedding ---------- */
-  function reportHeight() {
-    window.parent.postMessage({ type:"simHeight", height: document.body.scrollHeight }, "*");
-  }
-  new ResizeObserver(reportHeight).observe(document.body);
-  setInterval(reportHeight, 800);
 
   newRound();
 })();

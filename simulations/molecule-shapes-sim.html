@@ -431,7 +431,10 @@
   let showLP = true, showAngles = true, spinning = false;
   let lastArcs = [];    // "i:j" of the bond pairs the angle arcs were drawn on last frame
   let settled = true;   // latched by updateReadouts, with hysteresis
-  let yaw = 0.38, pitch = 0.20;
+  // The view, as a rotation from world into camera space. Kept as a matrix
+  // rather than yaw and pitch so that a drag always turns the molecule about
+  // the screen's own axes, however it has been turned already.
+  let ROT = viewFrom(0.38, 0.20);
   let dragIdx = -1, dragZ = 0, orbiting = false, lastPtr = null, hovering = false;
   let W = 640, H = 400, SCALE = 120;
   const CAM_D = 7;      // camera distance in world units; larger = weaker perspective
@@ -561,11 +564,27 @@
   // -z, and the picture plane is z = 0, which is what makes the occlusion
   // test below straightforward.
   function toCam(p){
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const x1 =  p[0]*cy + p[2]*sy;
-    const z1 = -p[0]*sy + p[2]*cy;
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    return [x1, p[1]*cp - z1*sp, p[1]*sp + z1*cp];
+    return ROT.map(r=>r[0]*p[0] + r[1]*p[1] + r[2]*p[2]);
+  }
+
+  // A starting view: turned by yaw about the vertical, then tipped by pitch
+  // towards the viewer.
+  function viewFrom(yaw, pitch){
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return [[cy, 0, sy], [sp*sy, cp, -sp*cy], [-cp*sy, sp, cp*cy]];
+  }
+
+  // Turn the view by a about the screen's vertical axis and by b about its
+  // horizontal one. Re-orthonormalised each time, since thousands of small
+  // rotations otherwise let rounding error skew the matrix.
+  function turnView(a, b){
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    let [x, y, z] = ROT;
+    [x, z] = [add(scl(x, ca), scl(z, sa)), sub(scl(z, ca), scl(x, sa))];
+    [y, z] = [sub(scl(y, cb), scl(z, sb)), add(scl(y, sb), scl(z, cb))];
+    x = norm(x);
+    y = norm(sub(y, scl(x, dot(x, y))));
+    ROT = [x, y, cross(x, y)];
   }
 
   function projectCam(c){
@@ -581,11 +600,8 @@
     const s = CAM_D/(CAM_D - z2);
     const x1 =  (sx - W/2)/(s*SCALE);
     const y2 = -(sy - H/2)/(s*SCALE);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const y  =  y2*cp + z2*sp;
-    const z1 = -y2*sp + z2*cp;
-    const cy = Math.cos(yaw), sy2 = Math.sin(yaw);
-    return [ x1*cy - z1*sy2, y, x1*sy2 + z1*cy ];
+    const [rx, ry, rz] = ROT;   // orthonormal, so its transpose undoes it
+    return add(add(scl(rx, x1), scl(ry, y2)), scl(rz, z2));
   }
 
   // ---------- drawing ----------
@@ -874,22 +890,64 @@
     return norm(add(scl(u1, Math.sin((1-t)*om)/s), scl(u2, Math.sin(t*om)/s)));
   }
 
-  function drawAngleArc(i, j, deg){
+  // Does the line of sight to camera-space point q pass through an atom or a
+  // bond before reaching it? Each solid is a core segment (a single point for
+  // an atom) and a radius, as built for the paint order, so the sight line is
+  // blocked wherever it comes within that radius of the core. For a bond this
+  // treats the ends as rounded, but those ends are buried in the atoms anyway.
+  function hiddenBy(solids, q){
+    return solids.some(o=>{
+      const [s, t] = closestPoints(EYE, q, o.a, o.b);
+      return len(sub(s, t)) < o.r;
+    });
+  }
+
+  // The arc between bonds i and j as screen points, which of its segments
+  // are hidden (tested at their midpoints), and how much of it is left on
+  // screen: the length of the unhidden segments. That figure is low for an
+  // arc behind an atom and also for one seen nearly edge on, which is what
+  // makes it a fair measure of how readable the arc is.
+  function arcGeometry(i, j, solids){
     const u1 = norm(doms[i].p), u2 = norm(doms[j].p);
     // Kept clear of the central atom, or the arc disappears behind it.
     const rad = Math.max(0.46*Math.min(len(doms[i].p), len(doms[j].p)), ELEM[mol.central].r*1.45);
-    ctx.beginPath();
-    for(let k=0;k<=24;k++){
-      const q = project(scl(slerp(u1,u2,k/24), rad));
-      if(k===0) ctx.moveTo(q.x,q.y); else ctx.lineTo(q.x,q.y);
+    const N = 24, pts = [];
+    for(let k=0;k<=N;k++) pts.push(toCam(scl(slerp(u1,u2,k/N), rad)));
+    const scr = pts.map(projectCam), hid = [];
+    let shown = 0;
+    for(let k=1;k<=N;k++){
+      const h = hiddenBy(solids, scl(add(pts[k-1], pts[k]), 0.5));
+      hid.push(h);
+      if(!h) shown += Math.hypot(scr[k].x - scr[k-1].x, scr[k].y - scr[k-1].y);
     }
+    return { scr, hid, shown, m:project(scl(slerp(u1,u2,0.5), rad*1.30)) };
+  }
+
+  function drawAngleArc(arc, deg){
+    const { scr, hid, m } = arc;
+    // The arc is drawn over everything else, so it is faded wherever an atom
+    // sits between it and the eye. Consecutive segments with the same
+    // visibility are stroked as one run, with the dash offset carried over so
+    // the pattern doesn't restart.
     ctx.strokeStyle = COL.gold;
     ctx.lineWidth = 1.4;
     ctx.setLineDash([3,3]);
-    ctx.stroke();
+    let run = 0, along = 0;
+    for(let k=1;k<=hid.length;k++){
+      if(k < hid.length && hid[k] === hid[k-1]) continue;
+      ctx.beginPath();
+      ctx.moveTo(scr[run].x, scr[run].y);
+      for(let n=run+1;n<=k;n++) ctx.lineTo(scr[n].x, scr[n].y);
+      ctx.lineDashOffset = along;
+      ctx.globalAlpha = hid[k-1] ? 0.15 : 1;
+      ctx.stroke();
+      for(let n=run+1;n<=k;n++) along += Math.hypot(scr[n].x - scr[n-1].x, scr[n].y - scr[n-1].y);
+      run = k;
+    }
+    ctx.globalAlpha = 1;
+    ctx.lineDashOffset = 0;
     ctx.setLineDash([]);
 
-    const m = project(scl(slerp(u1,u2,0.5), rad*1.30));
     const txt = deg.toFixed(1)+'°';
     ctx.font = '600 11.5px '+getComputedStyle(document.body).fontFamily;
     ctx.textAlign = 'center';
@@ -952,14 +1010,21 @@
       // are tighter angles to look at instead. Filtered on the group mean
       // rather than one member's angle, which jitters.
       if(groups.length > 1) groups = groups.filter(g=>g.a < 175);
-      const keys = [];
+      const keys = [], solids = objs.filter(o=>o.kind !== 'lp');
       for(const g of groups.slice(0,3)){
-        // Stay on the pair drawn last frame while it still belongs to this
-        // group, so an arc only moves when the geometry genuinely changes.
-        const kept = g.members.find(p=>lastArcs.indexOf(p.i+':'+p.j) >= 0);
-        const rep = kept || g.rep;
-        keys.push(rep.i+':'+rep.j);
-        drawAngleArc(rep.i, rep.j, rep.a);
+        // Any pair in a group measures the same angle, so draw the one that
+        // shows the most arc from where the viewer is now. The pair drawn last
+        // frame is kept unless another beats it clearly, or the arc would hop
+        // back and forth between two nearly equal pairs as the molecule turns.
+        let best = null, kept = null;
+        for(const p of g.members){
+          const arc = arcGeometry(p.i, p.j, solids), c = { p, arc };
+          if(!best || arc.shown > best.arc.shown) best = c;
+          if(lastArcs.indexOf(p.i+':'+p.j) >= 0) kept = c;
+        }
+        const pick = kept && kept.arc.shown*1.25 + 4 >= best.arc.shown ? kept : best;
+        keys.push(pick.p.i+':'+pick.p.j);
+        drawAngleArc(pick.arc, pick.p.a);
       }
       lastArcs = keys;
     }
@@ -1020,7 +1085,7 @@
     doms = eqDoms.map(d=>({ kind:d.kind, el:d.el, L:d.L, q:d.q, p:d.p.slice(), v:[0,0,0] }));
     lastArcs = [];
     settled = true;
-    if(!keepCamera){ yaw = (mol.cam||[0.38,0.20])[0]; pitch = (mol.cam||[0.38,0.20])[1]; }
+    if(!keepCamera) ROT = viewFrom(...(mol.cam||[0.38,0.20]));
     fitScale();
     updateStatic();
     updateReadouts();
@@ -1085,8 +1150,7 @@
           : w;
       d.v = [0,0,0];
     } else if(orbiting){
-      yaw += (p.x - lastPtr.x)*0.010;
-      pitch = clamp(pitch + (p.y - lastPtr.y)*0.010, -1.45, 1.45);
+      turnView((p.x - lastPtr.x)*0.010, (p.y - lastPtr.y)*0.010);
       lastPtr = p;
     } else {
       const over = pick(p.x, p.y) >= 0;
@@ -1144,10 +1208,10 @@
   window.addEventListener('keydown', e=>{
     if(e.key === 'r' || e.key === 'R'){ loadMolecule(mol, true); }
     else if(e.code === 'Space'){ e.preventDefault(); el.shakeBtn.click(); }
-    else if(e.key === 'ArrowLeft'){ yaw -= 0.08; }
-    else if(e.key === 'ArrowRight'){ yaw += 0.08; }
-    else if(e.key === 'ArrowUp'){ pitch = clamp(pitch - 0.08, -1.45, 1.45); }
-    else if(e.key === 'ArrowDown'){ pitch = clamp(pitch + 0.08, -1.45, 1.45); }
+    else if(e.key === 'ArrowLeft'){ turnView(-0.08, 0); }
+    else if(e.key === 'ArrowRight'){ turnView(0.08, 0); }
+    else if(e.key === 'ArrowUp'){ turnView(0, -0.08); }
+    else if(e.key === 'ArrowDown'){ turnView(0, 0.08); }
   });
 
   // ---------- sizing ----------
@@ -1165,7 +1229,7 @@
   // ---------- main loop ----------
   function frame(){
     if(!document.hidden){
-      if(spinning && dragIdx < 0 && !orbiting) yaw += 0.006;
+      if(spinning && dragIdx < 0 && !orbiting) turnView(0.006, 0);
       for(let s=0;s<SUBSTEPS;s++) step(doms, DT, dragIdx, DAMP_RADIAL, DAMP_ANGULAR);
       render();
       if((uiTick++ % 3) === 0) updateReadouts();

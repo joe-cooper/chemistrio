@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crystal Field Theory</title>
+<link rel="canonical" href="https://chemistr.io/sims/crystal-field-sim/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/sim.css">
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/ball-stick.js"></script>
+<style>
+  /* Consolas first: the shared --mono stack starts with ui-monospace, which
+     some Windows browsers draw as blank text. */
+  :root{ --mono:Consolas, "Courier New", monospace; --glass-edge:rgba(190,210,230,.45); }
+  :root[data-theme="light"]{ --glass-edge:rgba(60,80,105,.45); }
+  /* Atom and orbital colours, in the VSEPR simulation's style. */
+  :root{ --E-M:#d6b06a; --E-L:#c3ccd6; --ph-pos:#ec9f48; --ph-neg:#5696ec; --atom-edge:rgba(0,0,0,.40); }
+  :root[data-theme="light"]{ --E-M:#b48a3c; --E-L:#94a1b0; --ph-pos:#d47f22; --ph-neg:#2f6fd6; --atom-edge:rgba(0,0,0,.22); }
+
+  [hidden]{display:none !important;}
+  .btn{font-family:var(--font);font-weight:600;letter-spacing:0;}
+  .btn:disabled{opacity:.6;cursor:default;}
+  .btn-ghost{color:var(--text);}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;}
+  .chips .chip-toggle{font-size:11.5px;padding:6px 11px;}
+  .controls{margin-bottom:14px;}
+  .ctl-row{align-items:center;}
+  .ctl-group{display:flex;flex-direction:column;gap:7px;}
+  .body-text{font-size:13px;line-height:1.6;color:var(--muted);margin:0 0 10px;}
+  .body-text:last-child{margin-bottom:0;}
+  .body-text b{color:var(--text);font-weight:600;}
+  sub{font-size:.72em;}
+  sup{font-size:.7em;line-height:0;}
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto;}
+  .tab{
+    font-family:var(--font);font-size:14px;font-weight:600;color:var(--muted);background:none;border:0;
+    padding:10px 16px 11px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;
+  }
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--text);border-bottom-color:var(--accent);}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  @media(max-width:560px){
+    .tabs{overflow:visible;}
+    .tab{flex:1 1 0;white-space:normal;padding:8px 6px 9px;font-size:13px;line-height:1.3;}
+  }
+
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:start;}
+  @media(max-width:860px){.row2{grid-template-columns:1fr;}}
+  .card + .card{margin-top:0;}
+  .mb{margin-bottom:14px;}
+
+  .model-wrap{position:relative;border-radius:6px;overflow:hidden;}
+  .model-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:1 / .82;border-radius:6px;}
+  .model-hint{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted-dim);pointer-events:none;}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--muted);}
+  .legend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;}
+  .readout{font-size:12.5px;color:var(--text);margin-top:8px;}
+
+  svg.dg{display:block;width:100%;height:auto;}
+  .lv{stroke:var(--text);stroke-width:2;}
+  .lv.sel{stroke:var(--gold);stroke-width:3;}
+  .lv-free{stroke:var(--muted);stroke-width:2;}
+  .lv-link{stroke:var(--muted-dim);stroke-dasharray:3 3;stroke-width:1;fill:none;}
+  .lv-label{fill:var(--muted);font-family:var(--font);font-size:11px;}
+  .lv-label.sel{fill:var(--gold);}
+  .lv-small{fill:var(--muted-dim);font-family:var(--font);font-size:10px;}
+  .lv-delta{stroke:var(--gold);stroke-width:1.2;fill:none;}
+  .lv-dtext{fill:var(--gold);font-family:var(--font);font-size:11.5px;}
+  .el{stroke:var(--accent);stroke-width:1.6;fill:none;}
+  .orb{cursor:pointer;}
+  .orb:hover .lv{stroke:var(--gold-dim);}
+  .ax{stroke:var(--border);stroke-width:1;}
+  .ax-text{fill:var(--muted-dim);font-family:var(--font);font-size:10.5px;}
+  .curve{fill:none;stroke-width:2;}
+  .box-win{fill:none;stroke:var(--gold-dim);stroke-width:1.2;}
+
+  .bars{display:flex;flex-direction:column;gap:14px;}
+  .bar-group h4{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--text);}
+  .bar-row{display:grid;grid-template-columns:120px 1fr auto;gap:8px;align-items:center;font-size:12px;margin-bottom:4px;}
+  .bar-row .f{color:var(--text);font-family:var(--mono);font-size:12px;}
+  .bar-row .v{color:var(--muted);font-size:11.5px;white-space:nowrap;text-align:right;min-width:150px;}
+  .bar-track{height:10px;background:var(--raised);border-radius:5px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--accent);border-radius:5px;}
+  @media(max-width:520px){.bar-row{grid-template-columns:110px 1fr;}.bar-row .v{grid-column:2;}}
+
+  .tubes{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-around;}
+  .tube{display:flex;flex-direction:column;align-items:center;gap:4px;width:110px;text-align:center;}
+  .tube .f{font-family:var(--mono);font-size:11.5px;color:var(--text);}
+  .tube .v{font-size:11px;color:var(--muted);line-height:1.4;}
+  .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+  .links a{font-size:12px;color:var(--gold);text-decoration:none;border:1px solid var(--border);border-radius:4px;padding:6px 10px;}
+  .links a:hover{border-color:var(--gold-dim);}
+  .facts{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12.5px;margin:0 0 12px;}
+  .facts dt{color:var(--muted);}
+  .facts dd{margin:0;color:var(--text);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab active" role="tab" data-tab="split" aria-selected="true">d-orbital splitting</button>
+    <button class="tab" role="tab" data-tab="spin" aria-selected="false">High and low spin</button>
+    <button class="tab" role="tab" data-tab="jt" aria-selected="false">Jahn-Teller distortion</button>
+    <button class="tab" role="tab" data-tab="int" aria-selected="false">Intensity</button>
+  </div>
+
+  <!-- =================== SPLITTING =================== -->
+  <section class="panel" id="panel-split">
+    <div class="controls">
+      <div class="ctl-row">
+        <div class="ctl-group">
+          <span class="ctl-label">Shape</span>
+          <div class="chips" id="geomChips">
+            <button class="chip-toggle active" data-g="oct">Octahedral</button>
+            <button class="chip-toggle" data-g="tet">Tetrahedral</button>
+            <button class="chip-toggle" data-g="sq">Square planar</button>
+          </div>
+        </div>
+        <div class="ctl-group">
+          <span class="ctl-label">d orbital</span>
+          <div class="chips" id="orbChips"></div>
+        </div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>Orbital and ligands</span><span class="right" id="orbName"></span></div>
+        <div class="model-wrap" id="splitWrap"><canvas id="splitCv" aria-label="3D view of a d orbital among the ligands"></canvas><span class="model-hint">drag to rotate</span></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--ph-pos)"></span>positive phase</span>
+          <span><span class="dot" style="background:var(--ph-neg)"></span>negative phase</span>
+          <span><span class="dot" style="background:var(--E-M)"></span>metal (M)</span>
+          <span><span class="dot" style="background:var(--E-L)"></span>ligand (L)</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Orbital energies</span><span>click an orbital</span></div>
+        <svg class="dg" id="splitSvg" viewBox="0 0 340 262" aria-label="d-orbital energy diagram"></svg>
+        <p class="body-text" id="orbText" style="margin-top:8px"></p>
+        <p class="body-text" id="geomText"></p>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>Measured values of &Delta;<sub>o</sub></span></div>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>What sets the size of &Delta;<sub>o</sub>?</span></div>
+        <p class="body-text">The crystal field model treats the ligands as negative point charges. If that were the whole story, charged ligands should split the d orbitals more than neutral ones. The chromium(III) data say otherwise: F<sup>&minus;</sup> and Cl<sup>&minus;</sup> give smaller splittings than neutral H<sub>2</sub>O and NH<sub>3</sub>, and CN<sup>&minus;</sup> gives the largest of all. Neutral CO, not shown, comes higher still.</p>
+        <p class="body-text">Point charges cannot explain this order, but bonding can. A halide ion has filled p orbitals that overlap with the t<sub>2g</sub> set and push it up, which narrows the gap (a &pi; donor). CN<sup>&minus;</sup> and CO have empty &pi;* orbitals that accept electron density from t<sub>2g</sub> and lower it, which widens the gap (a &pi; acceptor). Treating the metal-ligand bonds as molecular orbitals in this way is called ligand field theory. The crystal field model gets the <b>pattern</b> of the splitting right, which is why we use it on this page, but the <b>size</b> of &Delta;<sub>o</sub> comes from bonding.</p>
+        <p class="body-text">The metal matters too. Going from Co<sup>2+</sup> to Co<sup>3+</sup> more than doubles &Delta;<sub>o</sub>: the higher charge pulls the ligands closer. Going down group 9, &Delta;<sub>o</sub> rises by 49% from Co to Rh and by a further 20% to Ir, because the larger 4d and 5d orbitals overlap more with the ligands.</p>
+        <div class="links"><a href="/sims/mo-formation-heteronuclear-sim" target="_top">Molecular orbitals: heteronuclear</a><a href="/sims/ao-density-sim" target="_top">Atomic orbitals</a><a href="/sims/tm-complexes-sim" target="_top">Transition metal complexes (A-level)</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== SPIN =================== -->
+  <section class="panel" id="panel-spin" hidden>
+    <div class="controls">
+      <div class="ctl-row">
+        <div class="ctl-group" style="flex:1 1 100%">
+          <span class="ctl-label">Complex</span>
+          <div class="chips" id="preChips"></div>
+        </div>
+      </div>
+      <div class="ctl-row" style="margin-top:12px">
+        <div class="select-block">
+          <label class="ctl-label" for="dSel">d electrons</label>
+          <select id="dSel"></select>
+        </div>
+        <div class="slider-row" style="flex:1 1 200px">
+          <div class="slider-head"><label class="ctl-label" for="dSlider">Splitting, &Delta;<sub>o</sub></label><span class="val" id="dVal"></span></div>
+          <input type="range" id="dSlider" min="2000" max="45000" step="100" value="10400">
+        </div>
+        <div class="slider-row" style="flex:1 1 200px">
+          <div class="slider-head"><label class="ctl-label" for="pSlider">Pairing energy, P</label><span class="val" id="pVal"></span></div>
+          <input type="range" id="pSlider" min="10000" max="35000" step="100" value="17600">
+        </div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>The two arrangements</span><span class="right" id="spinWin"></span></div>
+        <svg class="dg" id="spinSvg" viewBox="0 0 340 240" aria-label="High-spin and low-spin electron arrangements"></svg>
+        <dl class="facts" id="spinFacts" style="margin-top:10px"></dl>
+        <p class="body-text" id="spinText"></p>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Energy against &Delta;<sub>o</sub></span><span>cm<sup>&minus;1</sup></span></div>
+        <svg class="dg" id="spinChart" viewBox="0 0 340 220" aria-label="Energy of each arrangement against the splitting"></svg>
+        <p class="body-text" style="margin-top:8px">Each line shows the energy of one arrangement relative to the free ion: the crystal field stabilisation energy plus P for every pair of electrons that the free ion would not have.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span>Which arrangement does a complex choose?</span></div>
+      <p class="body-text">Up to three electrons, there is no choice: each goes into its own t<sub>2g</sub> orbital. The fourth electron has two options. It can go up into e<sub>g</sub>, which costs &Delta;<sub>o</sub>, or it can pair with an electron already in t<sub>2g</sub>, which costs the pairing energy P. Two electrons in the same orbital repel each other more strongly, and they lose the exchange energy that parallel spins in different orbitals have.</p>
+      <p class="body-text">We might expect the answer to depend on the number of electrons in some complicated way. Try d<sup>4</sup>, d<sup>5</sup>, d<sup>6</sup> and d<sup>7</sup> on the chart. For every one of them the two lines cross at exactly &Delta;<sub>o</sub> = P. Each extra pair costs P and saves &Delta;<sub>o</sub>, so the rule is the same in each case: if &Delta;<sub>o</sub> is larger than P, the complex is low spin; if smaller, high spin. For d<sup>1</sup> to d<sup>3</sup> and d<sup>8</sup> to d<sup>10</sup> the two arrangements are the same.</p>
+      <p class="body-text">The real complexes test this. Iron(II) has P &asymp; 17 600 cm<sup>&minus;1</sup>. Water gives &Delta;<sub>o</sub> = 10 400 cm<sup>&minus;1</sup>, so [Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> is high spin with four unpaired electrons; cyanide gives 33 000 cm<sup>&minus;1</sup>, so [Fe(CN)<sub>6</sub>]<sup>4&minus;</sup> is low spin and diamagnetic. The picture is a little more complicated than the numbers suggest. The values of P are for the free ions. In a complex, the d electrons spread out onto the ligands and repel each other less, so P is smaller, by perhaps 15 to 30%. This matters for [Co(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>, where &Delta;<sub>o</sub> is only just larger than the free-ion P: the complex is in fact diamagnetic.</p>
+      <p class="body-text">Two patterns follow. Tetrahedral complexes are almost always high spin, because &Delta;<sub>t</sub> is only about 4/9 of &Delta;<sub>o</sub> and rarely exceeds P. Complexes of the 4d and 5d metals are almost always low spin, because their &Delta;<sub>o</sub> is larger, as we saw on the first tab, and their larger orbitals give a smaller P.</p>
+    </div>
+  </section>
+
+  <!-- =================== JAHN-TELLER =================== -->
+  <section class="panel" id="panel-jt" hidden>
+    <div class="controls">
+      <div class="ctl-row">
+        <div class="ctl-group">
+          <span class="ctl-label">Metal ion</span>
+          <div class="chips" id="jtChips"></div>
+        </div>
+        <div class="slider-row" style="flex:1 1 220px">
+          <div class="slider-head"><label class="ctl-label" for="qSlider">Distortion along z</label><span class="val" id="qVal"></span></div>
+          <input type="range" id="qSlider" min="-60" max="60" step="1" value="0">
+        </div>
+        <button class="btn btn-ghost" id="relaxBtn">Let it relax</button>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>Shape</span><span class="right" id="jtShape"></span></div>
+        <div class="model-wrap" id="jtWrap"><canvas id="jtCv" aria-label="3D model of the distorted octahedron"></canvas><span class="model-hint">drag to rotate</span></div>
+        <div class="readout" id="jtBonds"></div>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Orbital energies</span></div>
+        <svg class="dg" id="jtSvg" viewBox="0 0 340 250" aria-label="d-orbital energies in the distorted complex"></svg>
+        <div class="card-label" style="margin-top:12px"><span>Total energy against distortion</span></div>
+        <svg class="dg" id="jtChart" viewBox="0 0 340 170" aria-label="Energy of the complex against the distortion"></svg>
+        <p class="body-text" id="jtText" style="margin-top:8px"></p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label"><span>Why does an octahedron distort?</span></div>
+      <p class="body-text">Stretch the two bonds along z and the ligands on that axis move away from the metal. Orbitals with a z component, d<sub>z&sup2;</sub>, d<sub>xz</sub> and d<sub>yz</sub>, are repelled less and fall in energy. To keep the average energy the same, d<sub>x&sup2;&#8722;y&sup2;</sub> and d<sub>xy</sub> rise. The e<sub>g</sub> pair splits more than the t<sub>2g</sub> set, because the e<sub>g</sub> orbitals point straight at the ligands.</p>
+      <p class="body-text">Whether this helps depends on where the electrons are. If the two e<sub>g</sub> orbitals hold different numbers of electrons, the distortion lowers the fuller one and raises the emptier one, and the electrons gain energy. The gain grows in proportion to the distortion, but the cost of stretching the bonds grows with its square, so the total energy has a minimum away from the regular shape. This is the Jahn-Teller effect: a non-linear molecule with a degenerate ground state distorts to remove the degeneracy.</p>
+      <p class="body-text">The distortion can be measured. In solid CuCl<sub>2</sub> each copper has four chlorides at 230 pm and two at 295 pm; in CrF<sub>2</sub> (high-spin d<sup>4</sup>) each chromium has four fluorides at 200 pm and two at 243 pm. Nickel(II), d<sup>8</sup>, has one electron in each e<sub>g</sub> orbital, and [Ni(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> is a regular octahedron.</p>
+      <p class="body-text">Notice that the energy curve for Cu<sup>2+</sup> has two equal minima. This model gains as much from squashing the octahedron as from stretching it, so it cannot tell us which happens. Almost all copper(II) complexes are elongated; the reason, mixing of the 4s orbital into d<sub>z&sup2;</sub>, lies outside the crystal field picture. And if we keep stretching, the two axial ligands leave altogether, and we reach the square planar complex on the first tab.</p>
+    </div>
+  </section>
+
+  <!-- =================== INTENSITY =================== -->
+  <section class="panel" id="panel-int" hidden>
+    <div class="controls">
+      <div class="ctl-row">
+        <div class="slider-row" style="flex:1 1 280px">
+          <div class="slider-head"><label class="ctl-label" for="cSlider">Concentration (path length 1 cm)</label><span class="val" id="cVal"></span></div>
+          <input type="range" id="cSlider" min="-400" max="-30" step="1" value="-100">
+        </div>
+      </div>
+    </div>
+    <div class="card mb">
+      <div class="card-label"><span>Solutions at the same concentration</span></div>
+      <div class="tubes" id="tubes"></div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="card-label"><span>Molar absorption coefficient, &epsilon;</span><span>dm<sup>3</sup> mol<sup>&minus;1</sup> cm<sup>&minus;1</sup></span></div>
+        <svg class="dg" id="epsSvg" viewBox="0 0 340 170" aria-label="Molar absorption coefficients on a logarithmic scale"></svg>
+        <p class="body-text" style="margin-top:8px">The scale is logarithmic: each step to the right is ten times stronger absorption. The absorbance at the band peak is A = &epsilon;cl. Values are approximate peak values for the visible band.</p>
+      </div>
+      <div class="card">
+        <div class="card-label"><span>Why do some complexes absorb so much more strongly than others?</span></div>
+        <p class="body-text">The size of the gap tells us which light a complex absorbs. It tells us nothing about how much. At the same concentration, [MnO<sub>4</sub>]<sup>&minus;</sup> absorbs nearly 100 000 times more strongly than [Mn(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>. The difference comes from two selection rules.</p>
+        <p class="body-text"><b>The spin rule.</b> An electron cannot reverse its spin when it absorbs a photon. In high-spin Mn<sup>2+</sup>, d<sup>5</sup>, every d orbital holds one electron with the same spin, so every jump would need a spin to reverse. All are spin-forbidden, and &epsilon; is below 1.</p>
+        <p class="body-text"><b>The Laporte rule.</b> All five d orbitals are symmetric through the centre of the complex (g), and light can only drive a jump between g and u orbitals. In an octahedron, which has a centre of symmetry, d-to-d jumps are therefore forbidden too. If the rule were strict, octahedral complexes would be colourless. They are not, because vibrations keep moving the metal briefly off the centre, and a little absorption becomes possible: &epsilon; of about 1 to 100.</p>
+        <p class="body-text">A tetrahedron has no centre of symmetry, so d and p orbitals can mix and the Laporte rule no longer applies. This is why [CoCl<sub>4</sub>]<sup>2&minus;</sup> is a much deeper blue than [Co(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup> is pink, with the same metal at the same concentration. In [MnO<sub>4</sub>]<sup>&minus;</sup> the manganese is d<sup>0</sup>, with no d electrons at all. Its colour comes from an electron moving from oxygen onto manganese, a charge-transfer transition that both rules allow.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a ?? 1})`;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const num = v => Math.round(v).toLocaleString("en-GB").replace(/,/g, " ");
+  // Chemistry axes have z vertical; the viewer has y up and z towards us.
+  const V = c => [c[0], c[2], -c[1]];
+  const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+
+  // =====================================================================
+  // ORBITALS
+  // Angular parts of the real d orbitals, scaled so each has a maximum of 1.
+  // =====================================================================
+  const ORB = {
+    xz:   { lab: "d<sub>xz</sub>", s: "xz", f: u => 2 * u[0] * u[2] },
+    yz:   { lab: "d<sub>yz</sub>", s: "yz", f: u => 2 * u[1] * u[2] },
+    xy:   { lab: "d<sub>xy</sub>", s: "xy", f: u => 2 * u[0] * u[1] },
+    z2:   { lab: "d<sub>z&sup2;</sub>", s: "z²", f: u => (3 * u[2] * u[2] - 1) / 2 },
+    x2y2: { lab: "d<sub>x&sup2;&#8722;y&sup2;</sub>", s: "x²−y²", f: u => u[0] * u[0] - u[1] * u[1] }
+  };
+  const ORB_ORDER = ["xy", "xz", "yz", "z2", "x2y2"];
+  const svgD = k => `d<tspan dy="3" font-size="8">${ORB[k].s}</tspan>`;
+
+  // An isosurface of a 3d wavefunction: psi = angular part x r^2 e^(-r/RHO),
+  // the hydrogen-like radial form, scaled so the lobes reach just short of
+  // the ligands. The surface encloses the region where |psi| exceeds ISO of
+  // its maximum, which shows the shape without the infinite tail.
+  const RHO = .4, ISO = .32, PSI_MAX = Math.pow(2 * RHO, 2) * Math.exp(-2);
+  const meshCache = {};
+  function orbMesh(key){
+    if (meshCache[key]) return meshCache[key];
+    const f = ORB[key].f;
+    // viewer coordinates back to chemistry ones: V(c) = [c0, c2, -c1]
+    const psi = p => {
+      const c = [p[0], -p[2], p[1]], r = Math.hypot(c[0], c[1], c[2]);
+      if (r < 1e-9) return 0;
+      return f(c.map(x => x / r)) * r * r * Math.exp(-r / RHO);
+    };
+    const m = BallStick.isosurface(psi, 2.3, 34, ISO * PSI_MAX);
+    m.cols = ["--ph-pos", "--ph-neg"];
+    return (meshCache[key] = m);
+  }
+
+  // =====================================================================
+  // 3D VIEWER: the shared ball-and-stick renderer, in the VSEPR simulation's
+  // style, with the orbital drawn as an isosurface and the axes shown.
+  // =====================================================================
+  const AXES = [["x", [1, 0, 0]], ["y", [0, 1, 0]], ["z", [0, 0, 1]]].map(([label, d]) => ({ label, d: V(d), len: 3.5 }));
+  class Viewer {
+    constructor(wrap, canvas){ this.v = BallStick.create(canvas); }
+    set(scene){ this.v.set(scene); }
+    draw(){ this.v.draw(); }
+    step(dt){ return this.v.step(dt); }
+  }
+  // Ligands at the given chemistry-axis positions, bonded to a central metal.
+  function complexScene(ligPos, mesh){
+    const atoms = [{ p: [0, 0, 0], col: "--E-M", r: .5, label: "M" }], bonds = [];
+    for (const lp of ligPos){ atoms.push({ p: V(lp), col: "--E-L", r: .62, label: "L" }); bonds.push({ a: 0, b: atoms.length - 1 }); }
+    const reach = Math.max(...ligPos.map(p => Math.hypot(...p))) + .75;
+    return { atoms, bonds, mesh: mesh || null, axes: AXES, fit: Math.max(3.6, reach), bondW: .22 };
+  }
+
+  // shared: spin-up and spin-down arrows on an orbital line
+  function arrows(bx, y, e){
+    let r = "";
+    if (e >= 1) r += `<path class="el" d="M${bx + 7} ${y - 3} v-17 M${bx + 3.5} ${y - 15} l3.5 -5 l3.5 5"/>`;
+    if (e >= 2) r += `<path class="el" d="M${bx + 15} ${y - 20} v17 M${bx + 11.5} ${y - 8} l3.5 5 l3.5 -5"/>`;
+    return r;
+  }
+  const deltaArrow = (x, top, bot, lab) => `<path class="lv-delta" d="M${x} ${top} V${bot} M${x - 3} ${top + 5} l3 -5 l3 5 M${x - 3} ${bot - 5} l3 5 l3 -5"/><text class="lv-dtext" x="${x - 6}" y="${(top + bot) / 2 + 4}" text-anchor="end">${lab}</text>`;
+  const svgDo = `&#916;<tspan dy="3" font-size="8">o</tspan><tspan dy="-3"></tspan>`;
+
+  // =====================================================================
+  // TAB 1: SPLITTING
+  // Energies in units of delta-o for the same metal and ligands.
+  // Square planar values are the usual crystal field ones.
+  // =====================================================================
+  const R = 2.7;
+  const LIGS = {
+    oct: [[R, 0, 0], [-R, 0, 0], [0, R, 0], [0, -R, 0], [0, 0, R], [0, 0, -R]],
+    tet: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(v => norm(v).map(x => x * R)),
+    sq:  [[R, 0, 0], [-R, 0, 0], [0, R, 0], [0, -R, 0]]
+  };
+  const SPLIT = {
+    oct: { E: { xz: -.4, yz: -.4, xy: -.4, z2: .6, x2y2: .6 },
+           groups: [{ o: ["xz", "yz", "xy"], lab: "t<tspan dy='3' font-size='8'>2g</tspan>", val: "&#8722;0.4" }, { o: ["z2", "x2y2"], lab: "e<tspan dy='3' font-size='8'>g</tspan>", val: "+0.6" }] },
+    tet: { E: { z2: -.267, x2y2: -.267, xz: .178, yz: .178, xy: .178 },
+           groups: [{ o: ["z2", "x2y2"], lab: "e", val: "&#8722;0.27" }, { o: ["xz", "yz", "xy"], lab: "t<tspan dy='3' font-size='8'>2</tspan>", val: "+0.18" }] },
+    sq:  { E: { xz: -.514, yz: -.514, z2: -.428, xy: .228, x2y2: 1.228 },
+           // d(z2) and d(xz, yz) are only 0.09 apart, so d(z2) gets its own column
+           groups: [{ o: ["xz", "yz"], lab: "", val: "&#8722;0.51", col: 0, dy: 5 }, { o: ["z2"], lab: "", val: "&#8722;0.43", col: 2, dy: -4 }, { o: ["xy"], lab: "", val: "+0.23" }, { o: ["x2y2"], lab: "", val: "+1.23" }] }
+  };
+  const ORB_TEXT = {
+    oct: {
+      x2y2: "The four lobes of d<sub>x&sup2;&#8722;y&sup2;</sub> point straight at the four ligands in the xy plane. An electron here is as close as it can be to the ligands' electrons, so it is repelled most and the orbital is raised.",
+      z2: "d<sub>z&sup2;</sub> looks quite different from d<sub>x&sup2;&#8722;y&sup2;</sub>, with two large lobes along z and a ring in the xy plane, so we might expect it to have a different energy. It does not. Its lobes point at the two ligands on z and its ring at the four in the plane, and the total repulsion comes out exactly the same. The two orbitals form the e<sub>g</sub> set.",
+      t2g: "The lobes of d<sub>{o}</sub> point between the axes, at 45&deg; to the nearest ligands, so an electron here is repelled less and the orbital is lowered. d<sub>xy</sub>, d<sub>xz</sub> and d<sub>yz</sub> are the same shape turned into different planes, so all three have the same energy: the t<sub>2g</sub> set."
+    },
+    tet: {
+      x2y2: "In a tetrahedron the four ligands sit on alternate corners of a cube, and none lies on an axis. The lobes of d<sub>x&sup2;&#8722;y&sup2;</sub> point at the centres of the cube's faces, 54.7&deg; from the nearest ligands, as far away as any d orbital can get. This orbital is now among the lowest.",
+      z2: "As in the octahedron, d<sub>z&sup2;</sub> has the same energy as d<sub>x&sup2;&#8722;y&sup2;</sub>. Its lobes point along z, at the centres of two cube faces, well away from the ligands. Together they form the lower e set.",
+      t2g: "The lobes of d<sub>{o}</sub> point at the middles of the cube's edges, only 35.3&deg; from the nearest ligands. These three orbitals are repelled more than the other two, so the octahedral pattern is turned upside down."
+    },
+    sq: {
+      x2y2: "Take away the two ligands on z from an octahedron and we reach a square plane. d<sub>x&sup2;&#8722;y&sup2;</sub> still points straight at all four remaining ligands, and it lies far above every other orbital.",
+      xy: "d<sub>xy</sub> lies in the plane of the ligands, but its lobes point between them. It is raised more than the orbitals that leave the plane, but far less than d<sub>x&sup2;&#8722;y&sup2;</sub>.",
+      z2: "With the ligands on z gone, d<sub>z&sup2;</sub> loses most of its repulsion. Only its small ring lies in the ligand plane, so it falls to near the bottom.",
+      xz: "Half of each lobe lies above the plane and half below, away from every ligand, so d<sub>xz</sub> and d<sub>yz</sub> are lowest.",
+      yz: "Half of each lobe lies above the plane and half below, away from every ligand, so d<sub>xz</sub> and d<sub>yz</sub> are lowest."
+    }
+  };
+  const GEOM_TEXT = {
+    oct: "The average energy does not change: two orbitals rise by 0.6&Delta;<sub>o</sub> and three fall by 0.4&Delta;<sub>o</sub>, and 2 &times; 0.6 = 3 &times; 0.4. The dashed line marks this average, the energy the orbitals would have if the ligands' charge were spread evenly over a sphere.",
+    tet: "With the same metal and ligands, &Delta;<sub>t</sub> is only about 4/9 of &Delta;<sub>o</sub>. There are four ligands rather than six, and none points straight at any orbital. The labels lose their g because a tetrahedron has no centre of symmetry, a point we return to on the Intensity tab.",
+    sq: "With eight d electrons every orbital except d<sub>x&sup2;&#8722;y&sup2;</sub> can be filled, leaving the highest one empty. This is why square planar complexes are common for d<sup>8</sup> ions with ligands that give a large splitting, such as [Ni(CN)<sub>4</sub>]<sup>2&minus;</sup> and [PtCl<sub>4</sub>]<sup>2&minus;</sup>. The order of the lower four orbitals varies between complexes; the diagram shows the crystal field values. The Jahn-Teller tab shows how this pattern grows out of the octahedron."
+  };
+  const SP = { geom: "oct", orb: "x2y2" };
+  const splitViewer = new Viewer($("splitWrap"), $("splitCv"));
+
+  $("orbChips").innerHTML = ORB_ORDER.map(k => `<button class="chip-toggle" data-o="${k}">${ORB[k].lab}</button>`).join("");
+  $("orbChips").addEventListener("click", ev => { const b = ev.target.closest("[data-o]"); if (b){ SP.orb = b.dataset.o; renderSplitTab(); } });
+  $("geomChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-g]"); if (!b) return;
+    SP.geom = b.dataset.g;
+    document.querySelectorAll("#geomChips .chip-toggle").forEach(x => x.classList.toggle("active", x === b));
+    renderSplitTab();
+  });
+  $("splitSvg").addEventListener("click", ev => { const g = ev.target.closest("[data-o]"); if (g){ SP.orb = g.dataset.o; renderSplitTab(); } });
+
+  function renderSplitDiagram(){
+    const G = SPLIT[SP.geom], y0 = 160, sc = 116, bw = 24, gp = 8, x0 = 118;
+    let s = `<line class="lv-link" x1="6" x2="334" y1="${y0}" y2="${y0}"/><text class="lv-small" x="8" y="${y0 + 14}">average</text>`;
+    for (let i = 0; i < 5; i++) s += `<line class="lv-free" x1="${10 + i * 15}" x2="${21 + i * 15}" y1="${y0}" y2="${y0}"/>`;
+    s += `<text class="lv-label" x="46" y="${y0 - 10}" text-anchor="middle">free ion</text>`;
+    const ys = [];
+    G.groups.forEach(gr => {
+      const y = y0 - G.E[gr.o[0]] * sc; ys.push(y);
+      const width = gr.o.length * (bw + gp) - gp, gx = gr.col !== undefined ? x0 + gr.col * (bw + gp) : x0 + (3 * (bw + gp) - gp - width) / 2;
+      s += `<path class="lv-link" d="M84 ${y0} L${gx - 6} ${y}"/>`;
+      gr.o.forEach((k, i) => {
+        const bx = gx + i * (bw + gp), sel = k === SP.orb ? " sel" : "";
+        s += `<g class="orb" data-o="${k}"><rect x="${bx - 3}" y="${y - 12}" width="${bw + 6}" height="28" fill="transparent"/>
+          <line class="lv${sel}" x1="${bx}" x2="${bx + bw}" y1="${y}" y2="${y}"/>
+          <text class="lv-label${sel}" x="${bx + bw / 2}" y="${y + 13}" text-anchor="middle" font-size="10">${svgD(k)}</text></g>`;
+      });
+      s += `<text class="lv-label" x="${x0 + 3 * (bw + gp) + 2}" y="${y + 4 + (gr.dy || 0)}">${gr.lab ? gr.lab + "<tspan dy='-3'>&#160;&#160;</tspan>" : ""}${gr.val}${svgDo}</text>`;
+    });
+    if (SP.geom === "oct") s += deltaArrow(322, ys[1] + 2, ys[0] - 2, svgDo);
+    if (SP.geom === "tet") s += deltaArrow(322, ys[1] + 2, ys[0] - 2, `&#916;<tspan dy="3" font-size="8">t</tspan>`);
+    $("splitSvg").innerHTML = s;
+  }
+  function renderSplitTab(){
+    document.querySelectorAll("#orbChips .chip-toggle").forEach(x => x.classList.toggle("active", x.dataset.o === SP.orb));
+    $("orbName").innerHTML = ORB[SP.orb].lab + ` &middot; ${SPLIT[SP.geom].E[SP.orb] > 0 ? "+" : "&#8722;"}${Math.abs(SPLIT[SP.geom].E[SP.orb]).toFixed(2)}&Delta;<sub>o</sub>`;
+    splitViewer.set(complexScene(LIGS[SP.geom], orbMesh(SP.orb)));
+    renderSplitDiagram();
+    const T = ORB_TEXT[SP.geom];
+    $("orbText").innerHTML = (T[SP.orb] || T.t2g).replace("{o}", ORB[SP.orb].s.replace("²", "&sup2;"));
+    $("geomText").innerHTML = GEOM_TEXT[SP.geom];
+  }
+
+  // measured splittings, cm-1 (Shriver and Atkins; Huheey)
+  const DO = [
+    { g: "Changing the ligand: chromium(III)", items: [["[CrCl<sub>6</sub>]<sup>3&minus;</sup>", 13600], ["[CrF<sub>6</sub>]<sup>3&minus;</sup>", 15000], ["[Cr(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>", 17400], ["[Cr(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>", 21600], ["[Cr(en)<sub>3</sub>]<sup>3+</sup>", 21900], ["[Cr(CN)<sub>6</sub>]<sup>3&minus;</sup>", 26600]] },
+    { g: "Changing the oxidation state: cobalt with ammonia", items: [["[Co(NH<sub>3</sub>)<sub>6</sub>]<sup>2+</sup>", 10200], ["[Co(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>", 22900]] },
+    { g: "Going down group 9: M(III) with ammonia", items: [["[Co(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>", 22900], ["[Rh(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>", 34100], ["[Ir(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>", 41000]] }
+  ];
+  $("bars").innerHTML = DO.map(gr => `<div class="bar-group"><h4>${gr.g}</h4>${gr.items.map(([f, v]) =>
+    `<div class="bar-row"><span class="f">${f}</span><span class="bar-track"><span class="bar-fill" style="display:block;width:${(v / 42000 * 100).toFixed(1)}%"></span></span><span class="v">${num(v)} cm<sup>&minus;1</sup> (${Math.round(v * .011963)} kJ mol<sup>&minus;1</sup>)</span></div>`).join("")}</div>`).join("");
+
+  // =====================================================================
+  // TAB 2: HIGH AND LOW SPIN
+  // Delta-o and free-ion pairing energies in cm-1 (Huheey).
+  // =====================================================================
+  const PRE = [
+    { id: "MnH2O",  f: "[Mn(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", d: 5, D: 7800,  P: 25500, meas: "5.9" },
+    { id: "FeH2O3", f: "[Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>", d: 5, D: 14000, P: 30000, meas: "5.9" },
+    { id: "FeCN3",  f: "[Fe(CN)<sub>6</sub>]<sup>3&minus;</sup>",       d: 5, D: 35000, P: 30000, meas: "about 2.3", measNote: "The measured moment is higher than the spin-only value: the unpaired electron in the t<sub>2g</sub> set also contributes some orbital motion, which the spin-only formula ignores." },
+    { id: "FeH2O",  f: "[Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", d: 6, D: 10400, P: 17600 },
+    { id: "FeCN",   f: "[Fe(CN)<sub>6</sub>]<sup>4&minus;</sup>",       d: 6, D: 33000, P: 17600, meas: "0 (diamagnetic)" },
+    { id: "CoF6",   f: "[CoF<sub>6</sub>]<sup>3&minus;</sup>",          d: 6, D: 13000, P: 21000 },
+    { id: "CoNH3",  f: "[Co(NH<sub>3</sub>)<sub>6</sub>]<sup>3+</sup>", d: 6, D: 22900, P: 21000, meas: "0 (diamagnetic)" }
+  ];
+  const SPN = { d: 6, D: 10400, P: 17600, pre: "FeH2O" };
+  $("preChips").innerHTML = PRE.map(p => `<button class="chip-toggle" data-p="${p.id}">${p.f}</button>`).join("");
+  $("dSel").innerHTML = Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">d${"¹²³⁴⁵⁶⁷⁸⁹"[i] || "¹⁰"}</option>`).join("").replace("d¹⁰", "d¹⁰");
+  $("dSel").options[9].textContent = "d¹⁰";
+  $("preChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-p]"); if (!b) return;
+    const p = PRE.find(x => x.id === b.dataset.p);
+    Object.assign(SPN, { d: p.d, D: p.D, P: p.P, pre: p.id });
+    $("dSel").value = p.d; $("dSlider").value = p.D; $("pSlider").value = p.P;
+    renderSpin();
+  });
+  $("dSel").addEventListener("change", () => { SPN.d = +$("dSel").value; SPN.pre = null; renderSpin(); });
+  $("dSlider").addEventListener("input", () => { SPN.D = +$("dSlider").value; SPN.pre = null; renderSpin(); });
+  $("pSlider").addEventListener("input", () => { SPN.P = +$("pSlider").value; SPN.pre = null; renderSpin(); });
+
+  const hund = (o, n) => { for (const pass of [1, 2]) for (let i = 0; i < o.length && n; i++) if (o[i] < pass){ o[i]++; n--; } return n; };
+  // Octahedral filling. High spin: one electron in every orbital before any
+  // pair. Low spin: fill t2g completely before e_g.
+  function occOct(d, low){
+    const t = [0, 0, 0], e = [0, 0];
+    if (!low){ let left = d; for (const pass of [1, 2]) for (const o of [t, e]) for (let i = 0; i < o.length && left; i++) if (o[i] < pass){ o[i]++; left--; } }
+    else { const nt = Math.min(d, 6); hund(t, nt); hund(e, d - nt); }
+    const all = [...t, ...e], nt = t.reduce((a, b) => a + b, 0), ne = e.reduce((a, b) => a + b, 0);
+    const pairs = all.filter(v => v === 2).length;
+    return { t, e, cf: -.4 * nt + .6 * ne, unp: all.filter(v => v === 1).length, extra: pairs - Math.max(0, d - 5) };
+  }
+  const coef = v => { const r = Math.round(v * 10) / 10; return r === 0 ? "0" : (r < 0 ? "&#8722;" : "+") + Math.abs(r).toFixed(1).replace(/\.0$/, "") + "&Delta;<sub>o</sub>"; };
+  const coefSvg = v => { const r = Math.round(v * 10) / 10; return r === 0 ? "0" : (r < 0 ? "&#8722;" : "") + Math.abs(r).toFixed(1).replace(/\.0$/, "") + svgDo; };
+
+  function renderSpin(){
+    const { d, D, P } = SPN, H = occOct(d, false), L = occOct(d, true);
+    const same = H.unp === L.unp;
+    const EH = H.cf * D + H.extra * P, EL = L.cf * D + L.extra * P;
+    const lowWins = !same && EL < EH, win = lowWins ? L : H;
+    document.querySelectorAll("#preChips .chip-toggle").forEach(x => x.classList.toggle("active", x.dataset.p === SPN.pre));
+    $("dVal").textContent = `${num(D)} cm⁻¹`; $("pVal").textContent = `${num(P)} cm⁻¹`;
+    // diagrams
+    const gapPx = 24 + 110 * Math.min(1, D / 45000), yt = 200, ye = yt - gapPx, bw = 24, gp = 7;
+    let s = "";
+    [[H, "High spin", 14, EH], [L, "Low spin", 182, EL]].forEach(([O, title, x, E], k) => {
+      const isWin = same ? k === 0 : (k === 1) === lowWins;
+      if (!same && isWin) s += `<rect class="box-win" x="${x - 8}" y="4" width="160" height="230" rx="6"/>`;
+      if (same && k === 1){ s += `<text class="lv-label" x="${x + 72}" y="${yt - gapPx / 2}" text-anchor="middle">same as high spin</text>`; return; }
+      s += `<text class="lv-label" x="${x + 72}" y="20" text-anchor="middle" style="fill:var(--text);font-weight:600">${same ? "Only arrangement" : title}</text>`;
+      s += `<text class="lv-small" x="${x + 72}" y="36" text-anchor="middle">${coefSvg(O.cf)}${O.extra ? ` + ${O.extra === 1 ? "" : O.extra}P` : ""} = ${E < 0 ? "&#8722;" : ""}${num(Math.abs(E))} cm&#8315;&#185;</text>`;
+      O.t.forEach((v, i) => { const bx = x + 18 + i * (bw + gp); s += `<line class="lv" x1="${bx}" x2="${bx + bw}" y1="${yt}" y2="${yt}"/>` + arrows(bx, yt, v); });
+      O.e.forEach((v, i) => { const bx = x + 34 + i * (bw + gp); s += `<line class="lv" x1="${bx}" x2="${bx + bw}" y1="${ye}" y2="${ye}"/>` + arrows(bx, ye, v); });
+      s += `<text class="lv-small" x="${x + 18 + 3 * (bw + gp) - 2}" y="${yt + 4}">t<tspan dy="3" font-size="7">2g</tspan></text><text class="lv-small" x="${x + 34 + 2 * (bw + gp) - 2}" y="${ye + 4}">e<tspan dy="3" font-size="7">g</tspan></text>`;
+      if (k === 0) s += deltaArrow(x + 6, ye + 2, yt - 2, "");
+    });
+    $("spinSvg").innerHTML = s;
+    $("spinWin").innerHTML = same ? "no choice" : lowWins ? "low spin is lower in energy" : "high spin is lower in energy";
+    const mu = Math.sqrt(win.unp * (win.unp + 2));
+    const pre = PRE.find(p => p.id === SPN.pre);
+    $("spinFacts").innerHTML = `<dt>Unpaired electrons</dt><dd>${win.unp}</dd>
+      <dt>Spin-only moment</dt><dd>&radic;(n(n+2)) = ${mu.toFixed(2)} &mu;<sub>B</sub></dd>` +
+      (pre && pre.meas ? `<dt>Measured moment</dt><dd>${pre.meas.replace(" (", " &mu;<sub>B</sub> (")}${pre.meas.includes("(") ? "" : " &mu;<sub>B</sub>"}</dd>` : "") +
+      `<dt>Stabilisation</dt><dd>${coef(win.cf)}${win.extra ? ` + ${win.extra === 1 ? "" : win.extra}P` : ""}</dd>`;
+    let t;
+    if (same) t = `With d<sup>${d}</sup> there is only one way to fill the orbitals, whatever the size of &Delta;<sub>o</sub>.`;
+    else t = `&Delta;<sub>o</sub> is ${D > P ? "larger" : "smaller"} than P by ${num(Math.abs(D - P))} cm<sup>&minus;1</sup>, so ${lowWins ? "pairing the electrons in t<sub>2g</sub> costs less than promoting them: low spin" : "promoting electrons into e<sub>g</sub> costs less than pairing them: high spin"}.`;
+    if (pre && pre.measNote) t += " " + pre.measNote;
+    $("spinText").innerHTML = t;
+    renderSpinChart(H, L, same);
+  }
+  function renderSpinChart(H, L, same){
+    const { D, P } = SPN, X0 = 46, X1 = 330, Y0 = 12, Y1 = 186, DMAX = 45000;
+    const eH = x => H.cf * x + H.extra * P, eL = x => L.cf * x + L.extra * P;
+    const vals = [0, eH(DMAX), eL(0), eL(DMAX)], lo = Math.min(...vals), hi = Math.max(...vals, 1000);
+    const px = x => X0 + (X1 - X0) * x / DMAX, py = e => Y0 + (Y1 - Y0) * (hi - e) / (hi - lo);
+    let s = `<line class="ax" x1="${X0}" x2="${X1}" y1="${py(0)}" y2="${py(0)}"/><line class="ax" x1="${X0}" x2="${X0}" y1="${Y0}" y2="${Y1}"/>`;
+    s += `<text class="ax-text" x="${X0 - 4}" y="${py(0) + 4}" text-anchor="end">0</text>`;
+    for (const x of [0, 10000, 20000, 30000, 40000]) s += `<text class="ax-text" x="${px(x)}" y="${Y1 + 14}" text-anchor="middle">${x / 1000}k</text>`;
+    s += `<text class="ax-text" x="${(X0 + X1) / 2}" y="${Y1 + 28}" text-anchor="middle">&#916;o / cm&#8315;&#185;</text>`;
+    s += `<text class="ax-text" x="12" y="${(Y0 + Y1) / 2}" text-anchor="middle" transform="rotate(-90 12 ${(Y0 + Y1) / 2})">energy</text>`;
+    if (!same){
+      s += `<line class="lv-link" x1="${px(P)}" x2="${px(P)}" y1="${Y0}" y2="${Y1}"/><text class="lv-dtext" x="${px(P) + 4}" y="${Y0 + 10}">&#916;o = P</text>`;
+      s += `<path class="curve" style="stroke:var(--gold)" d="M${px(0)} ${py(eL(0))} L${px(DMAX)} ${py(eL(DMAX))}"/>`;
+      s += `<text class="lv-label" style="fill:var(--gold)" x="${X1 - 2}" y="${py(eL(DMAX)) - 6}" text-anchor="end">low spin</text>`;
+    }
+    s += `<path class="curve" style="stroke:var(--accent)" d="M${px(0)} ${py(eH(0))} L${px(DMAX)} ${py(eH(DMAX))}"/>`;
+    s += `<text class="lv-label" style="fill:var(--accent)" x="${X1 - 2}" y="${py(eH(DMAX)) + (same ? -6 : 14)}" text-anchor="end">${same ? "both arrangements" : "high spin"}</text>`;
+    s += `<line class="lv-link" style="stroke:var(--text)" x1="${px(D)}" x2="${px(D)}" y1="${Y0}" y2="${Y1}"/>`;
+    s += `<circle cx="${px(D)}" cy="${py(eH(D))}" r="4" fill="var(--accent)"/>`;
+    if (!same) s += `<circle cx="${px(D)}" cy="${py(eL(D))}" r="4" fill="var(--gold)"/>`;
+    $("spinChart").innerHTML = s;
+  }
+
+  // =====================================================================
+  // TAB 3: JAHN-TELLER
+  // q > 0 stretches the bonds on z, q < 0 squashes them. In units of
+  // delta-o, the e_g pair splits by q and the t2g set by 0.4q, keeping the
+  // average energy of each set. Bond strain costs K q^2.
+  // =====================================================================
+  const JTC = [
+    { id: "cu", lab: "Cu<sup>2+</sup>, d<sup>9</sup>", d: 9, low: false },
+    { id: "cr", lab: "Cr<sup>2+</sup>, d<sup>4</sup> high spin", d: 4, low: false },
+    { id: "ni", lab: "Ni<sup>2+</sup>, d<sup>8</sup>", d: 8, low: false },
+    { id: "co", lab: "Co<sup>3+</sup>, d<sup>6</sup> low spin", d: 6, low: true },
+    { id: "ti", lab: "Ti<sup>3+</sup>, d<sup>1</sup>", d: 1, low: false }
+  ];
+  const JT_TEXT = {
+    cu: "d<sup>9</sup>: the e<sub>g</sub> pair holds three electrons. Whichever way the octahedron distorts, the orbital with two electrons falls and the one with one electron rises by the same amount, so the electrons gain energy overall.",
+    cr: "High-spin d<sup>4</sup>: one electron in e<sub>g</sub>. It sits in whichever e<sub>g</sub> orbital the distortion lowers. The three t<sub>2g</sub> electrons, one in each orbital, gain nothing, because one orbital rises as much as the other two fall.",
+    ni: "d<sup>8</sup>: one electron in each e<sub>g</sub> orbital. One rises as much as the other falls, so the electrons gain nothing and any distortion only costs energy. The regular octahedron is the most stable shape.",
+    co: "Low-spin d<sup>6</sup>: t<sub>2g</sub> is full and e<sub>g</sub> is empty. A full set gains nothing from splitting, so the complex stays regular.",
+    ti: "d<sup>1</sup>: the single electron is in t<sub>2g</sub>. These orbitals point between the ligands and split much less, so the gain is small and the dip in the curve is shallow. This model even prefers compression. In real d<sup>1</sup> complexes such distortions are weak and often hidden by other effects, so we expect a clear Jahn-Teller distortion only when the e<sub>g</sub> pair is unevenly filled: high-spin d<sup>4</sup>, low-spin d<sup>7</sup> and d<sup>9</sup>."
+  };
+  const K = .833, JT = { c: "cu", q: 0, target: null };
+  const jtViewer = new Viewer($("jtWrap"), $("jtCv"));
+  $("jtChips").innerHTML = JTC.map(c => `<button class="chip-toggle" data-c="${c.id}">${c.lab}</button>`).join("");
+  $("jtChips").addEventListener("click", ev => { const b = ev.target.closest("[data-c]"); if (!b) return; JT.c = b.dataset.c; JT.target = null; renderJT(); });
+  $("qSlider").addEventListener("input", () => { JT.q = +$("qSlider").value / 100; JT.target = null; renderJT(); });
+  $("relaxBtn").addEventListener("click", () => {
+    const side = JT.q < 0 ? [-.6, 0] : [0, .6];
+    let best = 0, bE = Infinity;
+    for (let q = side[0]; q <= side[1] + 1e-9; q += .005){ const e = jtTotal(q); if (e < bE - 1e-9){ bE = e; best = q; } }
+    JT.target = Math.round(best * 100) / 100;
+    if (reduced){ JT.q = JT.target; JT.target = null; renderJT(); }
+  });
+  function jtE(q){ const d1 = q, d2 = .4 * q; return { xz: -.4 - d2 / 3, yz: -.4 - d2 / 3, xy: -.4 + 2 * d2 / 3, z2: .6 - d1 / 2, x2y2: .6 + d1 / 2 }; }
+  function jtFill(q){
+    const C = JTC.find(c => c.id === JT.c), E = jtE(q), keys = ["xz", "yz", "xy", "z2", "x2y2"].sort((a, b) => E[a] - E[b]);
+    const occ = { xz: 0, yz: 0, xy: 0, z2: 0, x2y2: 0 }; let left = C.d;
+    if (C.low){ for (const k of keys){ const n = Math.min(2, left); occ[k] = n; left -= n; } }
+    else for (const pass of [1, 2]) for (const k of keys) if (left && occ[k] < pass){ occ[k]++; left--; }
+    return { occ, E };
+  }
+  const jtTotal = q => { const { occ, E } = jtFill(q); return Object.keys(occ).reduce((s, k) => s + occ[k] * E[k], 0) + K * q * q; };
+
+  function renderJT(){
+    const q = JT.q;
+    $("qSlider").value = Math.round(q * 100);
+    document.querySelectorAll("#jtChips .chip-toggle").forEach(x => x.classList.toggle("active", x.dataset.c === JT.c));
+    const pct = Math.round(80 * q);
+    $("qVal").textContent = q === 0 ? "regular" : `${q > 0 ? "elongated" : "compressed"}`;
+    $("jtShape").textContent = q === 0 ? "regular octahedron" : q > 0 ? "elongated octahedron" : "compressed octahedron";
+    $("jtBonds").innerHTML = q === 0 ? "All six bonds the same length." : `The two bonds on z are ${Math.abs(pct)}% ${q > 0 ? "longer" : "shorter"} than the four in the xy plane.`;
+    const Rz = 2.7 * (1 + .8 * q), Rx = 2.7;
+    jtViewer.set(complexScene([[Rx, 0, 0], [-Rx, 0, 0], [0, Rx, 0], [0, -Rx, 0], [0, 0, Rz], [0, 0, -Rz]], null));
+    // level diagram
+    const { occ, E } = jtFill(q), y0 = 145, sc = 122, bw = 24;
+    const X = { xz: 132, yz: 164, xy: 196, z2: 148, x2y2: 180 };
+    let s = `<line class="lv-link" x1="6" x2="334" y1="${y0}" y2="${y0}"/>`;
+    s += `<text class="lv-small" x="40" y="246" text-anchor="middle">regular</text><text class="lv-small" x="${X.yz + 12}" y="246" text-anchor="middle">${q === 0 ? "regular" : q > 0 ? "elongated" : "compressed"}</text>`;
+    for (const [n, e, x] of [[3, -.4, 12], [2, .6, 20]]) for (let i = 0; i < n; i++) s += `<line class="lv-free" x1="${x + i * 19}" x2="${x + i * 19 + 15}" y1="${y0 - e * sc}" y2="${y0 - e * sc}"/>`;
+    s += `<text class="lv-small" x="76" y="${y0 + .4 * sc + 4}">t<tspan dy="3" font-size="7">2g</tspan></text><text class="lv-small" x="76" y="${y0 - .6 * sc + 4}">e<tspan dy="3" font-size="7">g</tspan></text>`;
+    for (const k of Object.keys(X)){
+      const y = y0 - E[k] * sc, x = X[k];
+      s += `<line class="lv" x1="${x}" x2="${x + bw}" y1="${y}" y2="${y}"/>` + arrows(x, y, occ[k]);
+      s += `<text class="lv-label" x="${x + bw / 2}" y="${y + 13}" text-anchor="middle" font-size="9.5">${svgD(k)}</text>`;
+    }
+    if (Math.abs(q) > .06){
+      const a = y0 - E.z2 * sc, b = y0 - E.x2y2 * sc;
+      s += deltaArrow(226, Math.min(a, b) + 2, Math.max(a, b) - 2, "").replace("lv-delta", "lv-delta");
+      s += `<text class="lv-dtext" x="232" y="${(a + b) / 2 + 4}">e<tspan dy="3" font-size="8">g</tspan><tspan dy="-3"> pair split</tspan></text>`;
+    }
+    $("jtSvg").innerHTML = s;
+    // energy curve
+    const X0 = 30, X1 = 330, Y0 = 10, Y1 = 132, lo = -.1, hi = .32;
+    const px = v => X0 + (X1 - X0) * (v + .6) / 1.2, py = e => Y0 + (Y1 - Y0) * (hi - e) / (hi - lo);
+    const e0 = jtTotal(0);
+    let path = "";
+    for (let v = -.6; v <= .6001; v += .01) path += `${path ? "L" : "M"}${px(v).toFixed(1)} ${py(jtTotal(v) - e0).toFixed(1)}`;
+    let c = `<line class="ax" x1="${X0}" x2="${X1}" y1="${py(0)}" y2="${py(0)}"/><line class="ax" x1="${px(0)}" x2="${px(0)}" y1="${Y0}" y2="${Y1}"/>`;
+    c += `<path class="curve" style="stroke:var(--accent)" d="${path}"/>`;
+    c += `<circle cx="${px(q)}" cy="${py(jtTotal(q) - e0)}" r="5" fill="var(--gold)"/>`;
+    c += `<text class="ax-text" x="${X0}" y="${Y1 + 16}">compressed</text><text class="ax-text" x="${px(0)}" y="${Y1 + 16}" text-anchor="middle">regular</text><text class="ax-text" x="${X1}" y="${Y1 + 16}" text-anchor="end">elongated</text>`;
+    c += `<text class="ax-text" x="${X0 - 4}" y="${py(0) + 4}" text-anchor="end">0</text>`;
+    c += `<text class="ax-text" x="12" y="${(Y0 + Y1) / 2}" text-anchor="middle" transform="rotate(-90 12 ${(Y0 + Y1) / 2})">energy</text>`;
+    $("jtChart").innerHTML = c;
+    $("jtText").innerHTML = JT_TEXT[JT.c];
+  }
+
+  // =====================================================================
+  // TAB 4: INTENSITY
+  // Approximate peak molar absorption coefficients of the visible band.
+  // =====================================================================
+  const INT = [
+    { f: "[Mn(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", eps: .03, col: [236, 170, 196], why: "spin-forbidden" },
+    { f: "[Co(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", eps: 5, col: [226, 104, 146], why: "octahedral d-d" },
+    { f: "[Cu(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>", eps: 12, col: [60, 140, 230], why: "octahedral d-d" },
+    { f: "[CoCl<sub>4</sub>]<sup>2&minus;</sup>", eps: 600, col: [36, 72, 206], why: "tetrahedral d-d" },
+    { f: "[MnO<sub>4</sub>]<sup>&minus;</sup>", eps: 2400, col: [150, 40, 150], why: "charge transfer" }
+  ];
+  $("cSlider").addEventListener("input", renderInt);
+  function fmtC(c){ return c >= .1 ? c.toFixed(2) : c >= .01 ? c.toFixed(3) : c.toFixed(4); }
+  function renderInt(){
+    const c = Math.pow(10, +$("cSlider").value / 100);
+    $("cVal").textContent = `${fmtC(c)} mol dm⁻³`;
+    $("tubes").innerHTML = INT.map(x => {
+      const A = x.eps * c, a = 1 - Math.pow(10, -A);
+      const dark = clamp((Math.log10(Math.max(A, 1e-9)) - .3) / 2, 0, 1) * .7;
+      const col = x.col.map(v => v * (1 - dark));
+      return `<div class="tube"><svg width="46" height="130" viewBox="0 0 46 130" aria-hidden="true">
+        <path d="M5 6 v98 a18 18 0 0 0 36 0 v-98" fill="rgba(160,190,220,.08)"/>
+        <path d="M6 30 v74 a17 17 0 0 0 34 0 v-74 z" fill="${rgba(col, Math.max(.04, a * .92))}"/>
+        <path d="M5 6 v98 a18 18 0 0 0 36 0 v-98" fill="none" stroke="var(--glass-edge)" stroke-width="1.5"/></svg>
+        <span class="f">${x.f}</span><span class="v">&epsilon; &asymp; ${x.eps < 1 ? x.eps : num(x.eps)}<br>A = ${A < .01 ? A.toFixed(4) : A < 10 ? A.toFixed(2) : Math.round(A)}<br>${x.why}</span></div>`;
+    }).join("");
+  }
+  (function renderEps(){
+    // one row per complex on a log scale, over shaded bands for each kind of transition
+    const X0 = 98, X1 = 332, lo = -2, hi = 5, px = l => X0 + (X1 - X0) * (l - lo) / (hi - lo);
+    const T0 = 22, rowH = 24, T1 = T0 + INT.length * rowH;
+    const bands = [[-2, 0, "spin-forbidden"], [0, 2, "octahedral"], [2, 3, "tetrahedral"], [3, 5, "charge transfer"]];
+    let s = "";
+    bands.forEach(([a, b, lab], i) => {
+      s += `<rect x="${px(a)}" y="${T0}" width="${px(b) - px(a)}" height="${T1 - T0}" fill="${i % 2 ? "var(--raised)" : "transparent"}" stroke="var(--border-soft)"/>`;
+      s += `<text class="lv-small" x="${(px(a) + px(b)) / 2}" y="${i % 2 ? T1 + 26 : 13}" text-anchor="middle" font-size="9">${lab}</text>`;
+    });
+    for (const l of [-2, 0, 2, 4]) s += `<text class="ax-text" x="${px(l)}" y="${T1 + 12}" text-anchor="middle" font-size="9">${l < 0 ? "0.01" : num(Math.pow(10, l))}</text>`;
+    const svgF = f => f.replace(/<sub>(.*?)<\/sub>/g, "<tspan dy='2' font-size='7'>$1</tspan><tspan dy='-2'></tspan>").replace(/<sup>(.*?)<\/sup>/g, "<tspan dy='-4' font-size='7'>$1</tspan><tspan dy='4'></tspan>");
+    INT.forEach((x, i) => {
+      const X = px(Math.log10(x.eps)), Y = T0 + rowH * (i + .5);
+      s += `<text class="lv-label" x="4" y="${Y + 4}" font-size="10">${svgF(x.f)}</text>`;
+      s += `<line x1="${X0}" x2="${X}" y1="${Y}" y2="${Y}" stroke="${rgba(x.col, .7)}" stroke-width="3"/>`;
+      s += `<circle cx="${X}" cy="${Y}" r="5" fill="${rgba(x.col)}" stroke="var(--text)" stroke-width="1"/>`;
+    });
+    $("epsSvg").innerHTML = s;
+  })();
+
+  // =====================================================================
+  // TABS, LOOP, BOOT
+  // =====================================================================
+  $("tabs").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-tab]"); if (!b) return;
+    document.querySelectorAll("#tabs .tab").forEach(x => { const on = x === b; x.classList.toggle("active", on); x.setAttribute("aria-selected", on); });
+    document.querySelectorAll(".panel").forEach(p => p.hidden = p.id !== "panel-" + b.dataset.tab);
+    splitViewer.draw(); jtViewer.draw();
+  });
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!$("panel-split").hidden && splitViewer.step(dt)) splitViewer.draw();
+    if (!$("panel-jt").hidden){
+      if (jtViewer.step(dt)) jtViewer.draw();
+      if (JT.target !== null){
+        const d = JT.target - JT.q;
+        if (Math.abs(d) < .004){ JT.q = JT.target; JT.target = null; } else JT.q += d * Math.min(1, dt * 5);
+        renderJT();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener("resize", () => { splitViewer.draw(); jtViewer.draw(); });
+
+  function reportHeight(){
+    window.parent.postMessage({ type:'simHeight', height: document.body.scrollHeight }, '*');
+  }
+  let rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(reportHeight, 120); });
+  new ResizeObserver(reportHeight).observe(document.body);
+  setInterval(reportHeight, 800);
+
+  renderSplitTab();
+  $("preChips").querySelector('[data-p="FeH2O"]').click();
+  renderJT(); renderInt();
+  requestAnimationFrame(frame);
+  requestAnimationFrame(() => requestAnimationFrame(reportHeight));
+})();
+</script>
+</body>
+</html>
