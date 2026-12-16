@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ionic Dot-and-Cross Diagrams Quiz</title>
+<link rel="canonical" href="https://chemistr.io/quizzes/ionic-dot-and-cross/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/css/theme.css">
+<link rel="stylesheet" href="../../assets/css/sim.css">
+<link rel="stylesheet" href="../../assets/css/quiz.css">
+<script src="../../assets/js/theme.js"></script>
+<style>
+  /* Element colours. Non-metals that also appear in the covalent
+     bonding simulation keep its colours. */
+  :root{
+    --Li:#d39cff; --Na:#b48cff; --K:#9d86ff; --Mg:#ff9f5a; --Ca:#f08fb5; --Al:#cfd6e0;
+    --F:#9be7ff; --Cl:#5ed17a; --Br:#d08458; --O:#ff5d5d; --S:#e8e05a; --N:#7fa7ff;
+    --edge:rgba(0,0,0,.35);
+  }
+  :root[data-theme="light"]{
+    --Li:#9a5fd0; --Na:#7c5ad6; --K:#5e52d0; --Mg:#d9702a; --Ca:#c9507f; --Al:#7d8794;
+    --F:#2f9fc4; --Cl:#2e9e4f; --Br:#a85a30; --O:#d64545; --S:#a99c12; --N:#3b6fd6;
+    --edge:rgba(0,0,0,.25);
+  }
+
+  .mol-group{margin-bottom:12px;}
+  .mol-group:last-child{margin-bottom:0;}
+  .mol-group .sub-label{display:flex;align-items:baseline;gap:12px;font-size:11px;font-weight:600;color:var(--muted-dim);margin-bottom:6px;}
+  .chip-toggle .nm{margin-left:5px;font-weight:500;}
+  .level-actions{display:flex;gap:14px;}
+
+  .q-prompt{margin:0;color:var(--muted);font-size:13px;}
+  .q-name{margin:4px 0 4px;font-size:1.6rem;font-weight:600;letter-spacing:-.01em;line-height:1.25;}
+  .q-formula{margin:0 0 12px;min-height:1.4em;font-size:13px;color:var(--gold);}
+
+  #cv{touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+  .legend{display:flex;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--muted);flex-wrap:wrap;min-height:18px;}
+  .legend .mk{font-size:13px;margin-right:4px;vertical-align:-1px;}
+
+  /* The electron to add, chosen before clicking an ion. */
+  .tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0 0;}
+  .tools .ctl-label{margin-right:2px;}
+  .tool{font-family:var(--font);font-size:12.5px;padding:7px 12px;cursor:pointer;color:var(--muted);
+    background:var(--surface);border:1px solid var(--border);border-radius:4px;}
+  .tool:hover:not(:disabled){color:var(--text);border-color:var(--muted-dim);}
+  .tool.active{color:var(--text);background:var(--raised);border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;}
+  .tool:disabled{opacity:.45;cursor:default;}
+  .tool .mk{font-size:14px;margin-right:6px;}
+  .tool-tip{font-size:12px;color:var(--muted-dim);transition:color .2s;}
+  .tool-tip.nudge{color:var(--gold);}
+
+  /* One panel of settings for each kind of ion. */
+  .ion-panels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;}
+  @media(max-width:560px){ .ion-panels{grid-template-columns:1fr;} }
+  .ion-panel{background:var(--raised);border:1px solid var(--border-soft);border-radius:6px;padding:8px 12px;}
+  .ion-panel.right{border-color:var(--right);}
+  .ion-panel.wrong{border-color:var(--wrong);}
+  .ip-head{display:flex;align-items:baseline;gap:6px;font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;}
+  .ip-row{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:12.5px;color:var(--muted);}
+  .ip-row .lbl{flex:1;}
+  .ip-row button{width:30px;height:28px;font-family:var(--mono);font-size:16px;line-height:1;color:var(--gold);cursor:pointer;
+    background:var(--surface);border:1px solid var(--border);border-radius:4px;}
+  .ip-row button:hover:not(:disabled){border-color:var(--gold-dim);}
+  .ip-row button:disabled{opacity:.35;cursor:default;}
+  .ip-row .val{min-width:2.4em;text-align:center;font-family:var(--mono);font-size:14px;color:var(--text);}
+
+  .q-actions{flex-wrap:wrap;align-items:center;}
+  .feedback{margin-top:4px;}
+  .feedback ul{margin:6px 0 8px;padding-left:20px;}
+  .feedback li{margin-bottom:4px;}
+  .card > .how{margin-top:12px;}
+
+  .review .tag{margin-left:6px;font-size:10.5px;color:var(--muted-dim);white-space:nowrap;}
+  .review td.why{color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+
+  <div class="card setup" id="setup">
+    <div class="setup-bar">
+      <div class="chips" id="presetChips" role="group" aria-label="Compounds"></div>
+      <span class="setup-summary" id="setupSummary"></span>
+      <div class="setup-actions">
+        <button type="button" class="btn btn-ghost btn-step" id="newRoundBtn">New round</button>
+        <button type="button" class="btn btn-ghost btn-step setup-toggle" id="setupToggle" aria-expanded="false" aria-controls="setupBody">Settings</button>
+      </div>
+    </div>
+    <p class="setup-note" id="setupNote" hidden>Changes apply from the next round. Press New round to start one now.</p>
+    <div class="setup-body" id="setupBody" hidden>
+      <p class="how">Core pairs the metals of Groups 1 and 2 with oxygen and the halogens fluorine and chlorine. Extension adds aluminium, bromides, sulfides and nitrides. Any compound can be switched on or off below.</p>
+      <div id="cmpChips"></div>
+    </div>
+  </div>
+
+  <div class="card" id="questionCard">
+    <div class="card-label"><span id="qNum">Question 1</span><span class="right" id="qScore">0 correct</span></div>
+    <div class="progress" id="progress"></div>
+    <p class="q-prompt">Draw the dot-and-cross diagram of</p>
+    <p class="q-name" id="qName"></p>
+    <p class="q-formula"><button type="button" class="text-btn" id="hintBtn">Show the formula</button><span id="qFormula" hidden></span></p>
+    <canvas id="cv" aria-label="The dot-and-cross diagram. Choose an electron, then click an ion to add it."></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="tools" id="tools"></div>
+    <div class="ion-panels" id="panels"></div>
+    <div class="q-actions">
+      <button type="button" class="btn btn-run" id="submitBtn">Check</button>
+      <button type="button" class="btn btn-ghost" id="resetBtn">Clear</button>
+      <button type="button" class="btn btn-ghost" id="answerBtn" hidden>Show the answer</button>
+    </div>
+    <div class="feedback" id="feedback" hidden aria-live="polite"></div>
+    <p class="how">Choose a dot or a cross, then click an ion to add that electron to its outer shell. Remove takes one away: click the electron itself, or anywhere on the ion to remove the last one added. The panels set each ion's charge and how many of it there are in the formula, which is written as a large number in front of the ion. Each element's electrons keep its own symbol, so an electron that has moved from the metal to the non-metal is still drawn as the metal's. A metal ion can be drawn either with its emptied outer shell, shown as a dashed ring, or with the full shell underneath.</p>
+  </div>
+
+  <div class="card results" id="results" hidden>
+    <h2 id="resultScore"></h2>
+    <p class="sub" id="resultSub"></p>
+    <table class="review">
+      <thead><tr><th></th><th>Compound</th><th>Your diagram</th></tr></thead>
+      <tbody id="reviewBody"></tbody>
+    </table>
+    <div class="step-buttons">
+      <button type="button" class="btn btn-run" id="againBtn">New round</button>
+      <button type="button" class="btn btn-ghost" id="retryBtn">Retry the ones I got wrong</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="../../assets/js/quiz.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Elements ----------
+     v is the number of outer electrons. A metal loses all of them, and
+     its ion is drawn either with that shell empty or with the full shell
+     beneath it, which holds `under` electrons. A non-metal gains 8 - v
+     to fill its outer shell. */
+  const METALS = {
+    Li:{ name:"lithium",   v:1, under:2 }, Na:{ name:"sodium",    v:1, under:8 }, K:{ name:"potassium", v:1, under:8 },
+    Mg:{ name:"magnesium", v:2, under:8 }, Ca:{ name:"calcium",   v:2, under:8 }, Al:{ name:"aluminium", v:3, under:8 },
+  };
+  const NONMETALS = {
+    F:{ name:"fluorine", ion:"fluoride", v:7 }, Cl:{ name:"chlorine", ion:"chloride", v:7 }, Br:{ name:"bromine", ion:"bromide", v:7 },
+    O:{ name:"oxygen",   ion:"oxide",    v:6 }, S:{ name:"sulfur",    ion:"sulfide",  v:6 },
+    N:{ name:"nitrogen", ion:"nitride",  v:5 },
+  };
+
+  // Aluminium chloride is left out: it is covalent, not ionic.
+  const COMPOUNDS = [
+    ...[["Na","Cl"],["Na","F"],["K","Cl"],["Li","F"],["Li","Cl"],["Mg","O"],["Ca","O"],["Mg","Cl"],["Ca","Cl"],
+        ["Mg","F"],["Ca","F"],["Na","O"],["Li","O"],["K","O"]].map(p=>p.concat("core")),
+    ...[["K","Br"],["Na","Br"],["Na","S"],["K","S"],["Mg","S"],["Ca","S"],["Al","F"],["Al","O"],
+        ["Li","N"],["Mg","N"]].map(p=>p.concat("ext")),
+  ].map(([m,x,set])=>makeCompound(m,x,set));
+
+  function gcd(a,b){ return b ? gcd(b,a%b) : a; }
+  function makeCompound(m, x, set){
+    const M=METALS[m], X=NONMETALS[x], qm=M.v, qx=8-X.v, l=qm*qx/gcd(qm,qx);
+    return { id:m+x, set, m, x, M, X, qm, qx, nm:l/qm, nx:l/qx, L:l,
+             name:M.name+" "+X.ion, formula:m+sub(l/qm)+x+sub(l/qx) };
+  }
+  const SETS=[{ id:"core", label:"Core" }, { id:"ext", label:"Extension" }];
+  const PRESETS=[{ label:"Core", sets:["core"] }, { label:"Everything", sets:["core","ext"] }];
+  const ROUND_LENGTH=6;
+  const MAX_IONS=4, MAX_E=10;
+
+  function sub(n){ return n===1 ? "" : String(n).replace(/\d/g, d=>"₀₁₂₃₄₅₆₇₈₉"[d]); }
+  function sup(n){ return String(n).replace(/\d/g, d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]); }
+  // 2 as "2+", -1 as "−", 0 as "0", as written on an ion
+  function chargeText(q){ return q===0 ? "0" : (Math.abs(q)>1 ? Math.abs(q) : "")+(q>0?"+":"−"); }
+  // In sentences a charge reads better as a signed number: +2, −1.
+  function signed(q){ return (q>0?"+":q<0?"−":"")+Math.abs(q); }
+  const an=w=>(/^[aeiou]/.test(w)?"an ":"a ")+w;
+  // what a metal atom loses: "its 1 outer electron", "both...", "all 3..."
+  const allOf=v=>v===1?"its 1 outer electron":v===2?"both of its outer electrons":"all "+v+" of its outer electrons";
+  function ionText(sym,q){ return sym+(Math.abs(q)>1 ? sup(Math.abs(q)) : "")+(q>0?"⁺":"⁻"); }
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const WORDS=["no","one","two","three","four","five","six"];
+  const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+  const esc=Quiz.esc;
+
+  // Why the diagram is what it is, from the numbers alone.
+  function why(c){
+    const {M,X,m,x,qm,qx,nm,nx,L}=c;
+    let s=`${cap(M.name)} has ${plural(M.v,"outer electron")} and ${X.name} has ${X.v}. `+
+      `${cap(an(M.name))} atom loses ${allOf(M.v)}, which leaves ${ionText(m,qm)} with that shell empty; the full shell underneath, with ${M.under} electrons, is now its outer shell. `+
+      `${cap(an(X.name))} atom gains ${qx} to fill its outer shell with 8, ${X.v} of its own and ${qx} from ${M.name}, which makes ${ionText(x,-qx)}. `;
+    if(nm===1 && nx===1) s+=`The charges are equal and opposite, so one of each gives ${c.formula}.`;
+    else s+=`${cap(WORDS[nm])} ${M.name} atom${nm>1?"s":""} lose${nm>1?"":"s"} ${L} electrons${nm>1?" altogether":""}, exactly the ${L} that ${WORDS[nx]} ${X.name} atom${nx>1?"s":""} need${nx>1?"":"s"}, so the formula is ${c.formula}.`;
+    return s;
+  }
+
+  /* ---------- State ----------
+     For each kind of ion, `m` (metal) and `x` (non-metal): how many
+     there are in the formula, the charge, and the electrons in the
+     outer shell, in the order they were added. A cross is the metal's
+     electron and a dot the non-metal's, wherever it ends up. Each kind
+     is drawn once, with the number in front of it. */
+  const blank=()=>({ n:1, q:0, ion:[] });
+  let cmp=null, mine=null, answer=null, shown=null, locked=false, tool=null;
+
+  const count=(ion,mk)=>ion.filter(e=>e===mk).length;
+
+  // The answer draws the metal ion the way the student did: with the
+  // full shell underneath if theirs has crosses, empty if not.
+  function answerOf(c, d){
+    const full = d && count(d.m.ion,'cross')>0;
+    return {
+      m:{ n:c.nm, q:c.qm, ion: full ? Array(c.M.under).fill('cross') : [] },
+      x:{ n:c.nx, q:-c.qx, ion: Array(c.X.v).fill('dot').concat(Array(c.qx).fill('cross')) },
+    };
+  }
+
+  /* ---------- Marking ---------- */
+  // What is wrong with one ion's electrons, as sentences missing their
+  // subject.
+  function ionIssues(c, k, ion){
+    const dots=count(ion,'dot'), crosses=count(ion,'cross'), out=[];
+    const {M,X}=c;
+    if(k==='m'){
+      if(dots) out.push(`has gained ${plural(dots,"electron")} from ${X.name}, but a metal atom loses electrons when it forms an ion; it doesn't gain any`);
+      if(crosses && crosses!==M.under) out.push(`shows ${crosses} of ${M.name}'s own electrons. ${cap(an(M.name))} atom loses ${allOf(M.v)}, so its ion is drawn either with that shell empty or with the full shell underneath, which holds ${M.under}`);
+    } else {
+      if(dots!==X.v) out.push(`${dots ? "shows "+dots+" of "+X.name+"'s own electrons" : "shows none of "+X.name+"'s own electrons"}, but ${an(X.name)} atom has ${X.v} outer electrons and keeps all of them in its ion`);
+      if(crosses!==c.qx) out.push(`${crosses ? "has gained "+plural(crosses,"electron")+" from "+M.name : "hasn't gained any electrons from "+M.name}, but ${an(X.name)} atom has to gain ${c.qx} to fill its shell with 8`);
+    }
+    return out;
+  }
+  function assess(c, d){
+    const points=[], bad={ m:false, x:false };
+    for(const k of ['m','x']){
+      const issues=ionIssues(c,k,d[k].ion);
+      if(!issues.length) continue;
+      bad[k]=true;
+      const name = k==='m' ? c.M.name : c.X.ion;
+      points.push(issues.map((t,j)=>(j ? "It " : "The "+name+" ion ")+t).join(". ")+".");
+    }
+    const elec=bad.m||bad.x;
+    const chg={ m:d.m.q!==c.qm, x:d.x.q!==-c.qx };
+    if(chg.m) points.push(`${cap(an(c.M.name))} ion has lost ${plural(c.M.v,"electron")}, each with a charge of −1, so its charge is ${signed(c.qm)}, not ${signed(d.m.q)}.`);
+    if(chg.x) points.push(`Gaining ${plural(c.qx,"electron")} gives the ${c.X.ion} ion a charge of ${signed(-c.qx)}, not ${signed(d.x.q)}.`);
+    const nm=d.m.n, nx=d.x.n;
+    let ratio=false;
+    if(nm!==c.nm || nx!==c.nx){
+      ratio=true;
+      const pos=nm*c.qm, neg=nx*c.qx;
+      const these=`${plural(nm, c.M.name+" ion")} and ${plural(nx, c.X.ion+" ion")}`;
+      points.push(pos===neg
+        ? `With ${these} the charges do cancel, but the diagram shows the simplest ratio of ions, which is ${c.nm} to ${c.nx}.`
+        : `With ${these} the charges don't cancel: ${nm} × (${signed(c.qm)}) is ${signed(pos)}, but ${nx} × (${signed(-c.qx)}) is ${signed(-neg)}.`);
+    }
+    const parts=[]; if(elec) parts.push("electrons"); if(chg.m||chg.x) parts.push("charges"); if(ratio) parts.push("ratio");
+    return { right:!points.length, points, bad, chg, short: points.length ? parts.join(", ") : "" };
+  }
+
+  /* ---------- Drawing ---------- */
+  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  let dpr=Math.min(window.devicePixelRatio||1, window.__simDprCap||2), W=0, H=0;
+  const SHELL=44, CORE=19, BOX=64, GAP=24, PAIR_GAP=5.4, E_R=4.4;
+
+  function cssVar(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function textOn(hex){
+    const n=parseInt(hex.slice(1),16);
+    const lum=(0.2126*((n>>16)&255)+0.7152*((n>>8)&255)+0.0722*(n&255))/255;
+    return lum>0.55 ? '#0d1117' : '#ffffff';
+  }
+  function size(){
+    W=Math.max(280, cv.parentElement.clientWidth-24);
+    H=Math.round(Math.min(260, Math.max(190, W*0.34)));
+    cv.style.height=H+'px';
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  }
+
+  // Where each ion goes, in model coordinates: the metal ion on the
+  // left, the non-metal ion on the right, each with room in front for
+  // its number.
+  const COEF=40;
+  function placements(){
+    const step=2*BOX+GAP+COEF;
+    return [{ k:'m', x:-step/2, y:0 }, { k:'x', x:step/2, y:0 }];
+  }
+  function view(P){
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+    for(const p of P){ x0=Math.min(x0,p.x-BOX-COEF); x1=Math.max(x1,p.x+BOX+22); y0=Math.min(y0,p.y-BOX-8); y1=Math.max(y1,p.y+BOX); }
+    const s=Math.min(1,(W-16)/(x1-x0),(H-16)/(y1-y0));
+    return { s, ox:W/2-(x0+x1)/2*s, oy:H/2-(y0+y1)/2*s };
+  }
+
+  // Up to 8 electrons go in four pairs at the compass points, the
+  // first four singly and then pairing up, as a dot-and-cross diagram
+  // is usually drawn; more than 8 are spread evenly round the shell.
+  // The 2 electrons of lithium's first shell make one pair.
+  function electronSpots(n, firstShell){
+    const out=[];
+    if(firstShell && n<=2){
+      for(let i=0;i<n;i++) out.push({ x:n===2 ? (i ? PAIR_GAP : -PAIR_GAP) : 0, y:-SHELL });
+    } else if(n<=8){
+      for(let i=0;i<n;i++){
+        const th=-Math.PI/2+(i%4)*Math.PI/2, tx=-Math.sin(th), ty=Math.cos(th);
+        const off = (i%4)+4<n ? (i>=4 ? -PAIR_GAP : PAIR_GAP) : 0;
+        out.push({ x:Math.cos(th)*SHELL+tx*off, y:Math.sin(th)*SHELL+ty*off });
+      }
+    } else for(let i=0;i<n;i++){ const th=-Math.PI/2+i*2*Math.PI/n; out.push({ x:Math.cos(th)*SHELL, y:Math.sin(th)*SHELL }); }
+    return out;
+  }
+  const spotsFor=(c,k,ion)=>electronSpots(ion.length, k==='m' && c.M.under===2);
+
+  function drawMark(x,y,mark,c,edge){
+    if(mark==='dot'){
+      ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,E_R,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=edge; ctx.lineWidth=1; ctx.stroke();
+    } else {
+      ctx.lineCap='round';
+      ctx.strokeStyle=edge; ctx.lineWidth=4.6;
+      ctx.beginPath(); ctx.moveTo(x-4,y-4); ctx.lineTo(x+4,y+4); ctx.moveTo(x+4,y-4); ctx.lineTo(x-4,y+4); ctx.stroke();
+      ctx.strokeStyle=c; ctx.lineWidth=2.6;
+      ctx.beginPath(); ctx.moveTo(x-3.8,y-3.8); ctx.lineTo(x+3.8,y+3.8); ctx.moveTo(x+3.8,y-3.8); ctx.lineTo(x-3.8,y+3.8); ctx.stroke();
+      ctx.lineCap='butt';
+    }
+  }
+
+  function render(){
+    if(!cmp) return;
+    const d=shown, c=cmp, P=placements(), v=view(P);
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+    ctx.setTransform(dpr*v.s,0,0,dpr*v.s,dpr*v.ox,dpr*v.oy);
+    const font=getComputedStyle(document.body).fontFamily;
+    const C={ text:cssVar('--text'), muted:cssVar('--muted'), edge:cssVar('--edge'), right:cssVar('--right'), wrong:cssVar('--wrong') };
+    const markCol={ cross:cssVar('--'+c.m), dot:cssVar('--'+c.x) };
+    // Right and wrong are shown on the student's own diagram only.
+    const res = locked && shown===mine ? assess(c, mine) : null;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(const p of P){
+      const sym=p.k==='m'?c.m:c.x, col=cssVar('--'+sym), ion=d[p.k].ion, q=d[p.k].q, n=d[p.k].n;
+      ctx.lineWidth=2; ctx.strokeStyle=col;
+      if(!ion.length) ctx.setLineDash([4,4]);
+      ctx.globalAlpha = ion.length ? .8 : .55;
+      ctx.beginPath(); ctx.arc(p.x,p.y,SHELL,0,Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha=1;
+      ctx.fillStyle=col; ctx.beginPath(); ctx.arc(p.x,p.y,CORE,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=C.edge; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillStyle=textOn(col); ctx.font=`600 15px ${font}`; ctx.fillText(sym,p.x,p.y+0.5);
+      spotsFor(c,p.k,ion).forEach((e,j)=>drawMark(p.x+e.x,p.y+e.y,ion[j],markCol[ion[j]],C.edge));
+      const bc = res ? (res.bad[p.k] || res.chg[p.k] ? C.wrong : C.right) : C.muted;
+      ctx.strokeStyle=bc; ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(p.x-BOX+10,p.y-BOX); ctx.lineTo(p.x-BOX,p.y-BOX); ctx.lineTo(p.x-BOX,p.y+BOX); ctx.lineTo(p.x-BOX+10,p.y+BOX);
+      ctx.moveTo(p.x+BOX-10,p.y-BOX); ctx.lineTo(p.x+BOX,p.y-BOX); ctx.lineTo(p.x+BOX,p.y+BOX); ctx.lineTo(p.x+BOX-10,p.y+BOX);
+      ctx.stroke();
+      if(q!==0){
+        ctx.fillStyle = res ? bc : C.text; ctx.font=`600 15px ${font}`; ctx.textAlign='left';
+        ctx.fillText(chargeText(q), p.x+BOX+4, p.y-BOX+2);
+        ctx.textAlign='center';
+      }
+      // how many of this ion, in front of it; 1 is left unwritten
+      if(n>1){
+        ctx.fillStyle = res ? (d[p.k].n===(p.k==='m'?c.nm:c.nx) ? C.right : C.wrong) : C.text;
+        ctx.font=`600 36px ${font}`; ctx.textAlign='right';
+        ctx.fillText(String(n), p.x-BOX-8, p.y+2);
+        ctx.textAlign='center';
+      }
+    }
+  }
+
+  /* ---------- Clicking ions ----------
+     With a dot or cross chosen, a click inside an ion's brackets adds
+     that electron. With Remove chosen, it takes away the electron
+     clicked on, or failing that the last one added to that ion. */
+  function canvasPoint(e){
+    const r=cv.getBoundingClientRect();
+    return { x:(e.clientX-r.left)*(W/r.width), y:(e.clientY-r.top)*(H/r.height) };
+  }
+  function ionAt(px,py){
+    const P=placements(), v=view(P), x=(px-v.ox)/v.s, y=(py-v.oy)/v.s;
+    const p=P.find(p=>Math.abs(x-p.x)<=BOX && Math.abs(y-p.y)<=BOX);
+    return p ? { p, x:x-p.x, y:y-p.y, s:v.s } : null;
+  }
+  cv.addEventListener('pointerdown', e=>{
+    if(locked || (e.button!==undefined && e.button!==0)) return;
+    const pt=canvasPoint(e), h=ionAt(pt.x,pt.y);
+    if(!h) return;
+    if(!tool){ nudgeTip(); return; }
+    const ion=mine[h.p.k].ion;
+    if(tool==='erase'){
+      if(!ion.length) return;
+      const spots=spotsFor(cmp,h.p.k,ion);
+      let j=-1, bd=10/h.s;
+      spots.forEach((s,k)=>{ const dd=Math.hypot(s.x-h.x,s.y-h.y); if(dd<bd){ bd=dd; j=k; } });
+      ion.splice(j<0 ? ion.length-1 : j, 1);
+    } else {
+      if(ion.length>=MAX_E) return;
+      ion.push(tool);
+    }
+    render();
+  });
+  cv.addEventListener('pointermove', e=>{
+    const pt=canvasPoint(e);
+    cv.style.cursor = !locked && ionAt(pt.x,pt.y) ? 'pointer' : 'default';
+  });
+
+  /* ---------- Controls ---------- */
+  const $=id=>document.getElementById(id);
+  const el={
+    presetChips:$("presetChips"), cmpChips:$("cmpChips"),
+    questionCard:$("questionCard"), qNum:$("qNum"), qScore:$("qScore"), qName:$("qName"),
+    qFormula:$("qFormula"), hintBtn:$("hintBtn"),
+    legend:$("legend"), tools:$("tools"), panels:$("panels"),
+    submitBtn:$("submitBtn"), resetBtn:$("resetBtn"), answerBtn:$("answerBtn"),
+    feedback:$("feedback"),
+    results:$("results"), resultScore:$("resultScore"), resultSub:$("resultSub"),
+    reviewBody:$("reviewBody"), againBtn:$("againBtn"), retryBtn:$("retryBtn"),
+  };
+  let syncPanels=()=>{}, syncTools=()=>{}, tipEl=null;
+
+  function nudgeTip(){
+    if(!tipEl) return;
+    tipEl.classList.add("nudge");
+    setTimeout(()=>tipEl.classList.remove("nudge"), 900);
+  }
+
+  // Rebuilt for each question, since the labels name its elements.
+  function buildControls(){
+    const c=cmp;
+    el.legend.innerHTML=
+      `<span><span class="mk" style="color:var(--${c.m})">✕</span>${c.M.name} electrons</span>`+
+      `<span><span class="mk" style="color:var(--${c.x})">●</span>${c.X.name} electrons</span>`;
+
+    el.tools.innerHTML='<span class="ctl-label">Electron</span>';
+    const tools=[
+      ['dot',  `<span class="mk" style="color:var(--${c.x})">●</span>${esc(c.X.name)}`],
+      ['cross',`<span class="mk" style="color:var(--${c.m})">✕</span>${esc(c.M.name)}`],
+      ['erase','Remove'],
+    ].map(([k,html])=>{
+      const b=document.createElement("button");
+      b.type="button"; b.className="tool"; b.innerHTML=html;
+      b.addEventListener("click", ()=>{ tool = tool===k ? null : k; syncTools(); });
+      el.tools.appendChild(b);
+      return [k,b];
+    });
+    tipEl=document.createElement("span");
+    tipEl.className="tool-tip";
+    el.tools.appendChild(tipEl);
+    syncTools=()=>{
+      tools.forEach(([k,b])=>{ b.classList.toggle("active", tool===k); b.setAttribute("aria-pressed", String(tool===k)); b.disabled=locked; });
+      tipEl.textContent = locked ? "" : tool==='erase' ? "Click an electron to remove it." : tool ? "Click an ion to add this electron." : "Choose one, then click an ion.";
+    };
+
+    const rows=[];
+    el.panels.innerHTML="";
+    for(const s of [{ k:'m', title:cap(c.M.name)+" ions" }, { k:'x', title:cap(c.X.ion)+" ions" }]){
+      const box=document.createElement("div");
+      box.className="ion-panel"; box.dataset.k=s.k;
+      box.innerHTML=`<div class="ip-head">${esc(s.title)}</div>`;
+      const fields=[
+        { label:"Number in the formula", get:()=>shown[s.k].n, min:1, max:MAX_IONS, text:String,
+          set:dv=>{ mine[s.k].n+=dv; } },
+        { label:"Charge on each ion", get:()=>shown[s.k].q, min:-4, max:4, text:chargeText,
+          set:dv=>{ mine[s.k].q+=dv; } },
+      ];
+      for(const f of fields){
+        const r=document.createElement("div");
+        r.className="ip-row";
+        r.innerHTML=`<span class="lbl">${esc(f.label)}</span><button type="button" aria-label="Less">&minus;</button><span class="val"></span><button type="button" aria-label="More">+</button>`;
+        const [minus,plus]=r.querySelectorAll("button"), val=r.querySelector(".val");
+        const step=dv=>{ if(locked) return; const v=f.get(); if(v+dv<f.min || v+dv>f.max) return; f.set(dv); sync(); render(); };
+        minus.addEventListener("click", ()=>step(-1));
+        plus.addEventListener("click", ()=>step(1));
+        rows.push(()=>{ const v=f.get(); val.textContent=f.text(v); minus.disabled=locked||v<=f.min; plus.disabled=locked||v>=f.max; });
+        box.appendChild(r);
+      }
+      el.panels.appendChild(box);
+    }
+    function sync(){
+      rows.forEach(f=>f());
+      const res = locked && shown===mine ? assess(cmp, mine) : null;
+      el.panels.querySelectorAll(".ion-panel").forEach(b=>{
+        const k=b.dataset.k, wrong = !!res && (res.bad[k] || res.chg[k] || mine[k].n!==(k==='m' ? cmp.nm : cmp.nx));
+        b.classList.toggle("right", !!res && !wrong);
+        b.classList.toggle("wrong", wrong);
+      });
+    }
+    syncPanels=sync;
+  }
+
+  /* ---------- Settings ---------- */
+  const selected=new Set(COMPOUNDS.filter(c=>c.set==='core'));
+  const pool=()=>COMPOUNDS.filter(c=>selected.has(c));
+  const presetCmps=p=>COMPOUNDS.filter(c=>p.sets.includes(c.set));
+  function isPreset(p){ const cs=presetCmps(p); return cs.length===selected.size && cs.every(c=>selected.has(c)); }
+
+  let round=[], index=0, answers=[], checked=false, hintUsed=false;
+
+  function summary(){
+    const p=PRESETS.find(isPreset);
+    const head = p ? "" : "<b>Your own choice of compounds</b> &middot; ";
+    const n=selected.size;
+    return head + (n ? n+(n===1?" compound":" compounds") : '<span class="warn">Choose at least one compound.</span>');
+  }
+  const setup=Quiz.setup({
+    summary,
+    inProgress: () => el.results.hidden && !el.questionCard.hidden && answers.length>0,
+    newRound: () => newRound()
+  });
+  const progress=Quiz.progress($("progress"));
+
+  const syncers=[];
+  function syncChips(){ syncers.forEach(f=>f()); }
+  function changed(){ syncChips(); setup.changed(); }
+  function chip(html, isOn, toggle){
+    const b=document.createElement("button");
+    b.type="button"; b.className="chip-toggle"; b.innerHTML=html;
+    b.addEventListener("click", ()=>{ toggle(); changed(); });
+    syncers.push(()=>{ b.classList.toggle("active", isOn()); b.setAttribute("aria-pressed", String(isOn())); });
+    return b;
+  }
+  PRESETS.forEach(p=>el.presetChips.appendChild(chip(esc(p.label), ()=>isPreset(p), ()=>{
+    selected.clear(); presetCmps(p).forEach(c=>selected.add(c));
+  })));
+  SETS.forEach(s=>{
+    const cs=COMPOUNDS.filter(c=>c.set===s.id);
+    const g=document.createElement("div");
+    g.className="mol-group";
+    g.innerHTML='<div class="sub-label"><span>'+esc(s.label)+'</span><span class="level-actions"></span></div><div class="chips"></div>';
+    [["Select all",true],["Clear",false]].forEach(([label,v])=>{
+      const b=document.createElement("button");
+      b.type="button"; b.className="text-btn"; b.textContent=label;
+      b.addEventListener("click", ()=>{ cs.forEach(c=>v ? selected.add(c) : selected.delete(c)); changed(); });
+      g.querySelector(".level-actions").appendChild(b);
+    });
+    cs.forEach(c=>g.lastChild.appendChild(chip(esc(c.formula)+'<span class="nm">'+esc(c.name)+'</span>',
+      ()=>selected.has(c), ()=>selected.has(c) ? selected.delete(c) : selected.add(c))));
+    el.cmpChips.appendChild(g);
+  });
+  syncChips();
+
+  /* ---------- Rounds ---------- */
+  function newRound(items){
+    round = items ? Quiz.shuffle(items.slice()) : Quiz.shuffle(pool()).slice(0, ROUND_LENGTH);
+    index=0; answers=[];
+    setup.reset();
+    el.results.hidden=true;
+    el.questionCard.hidden=!round.length;
+    if(!round.length){ setup.open(true); return; }
+    progress.reset(round.length);
+    showQuestion();
+  }
+  const score=()=>answers.filter(x=>x.right).length;
+
+  function showQuestion(){
+    cmp=round[index];
+    checked=false; locked=false; hintUsed=false;
+    mine={ m:blank(), x:blank() }; answer=null; shown=mine;
+    el.qNum.textContent="Question "+(index+1)+" of "+round.length;
+    el.qScore.textContent=score()+" correct";
+    progress.current(index);
+    el.qName.textContent=cap(cmp.name);
+    el.qFormula.textContent=cmp.formula; el.qFormula.hidden=true; el.hintBtn.hidden=false;
+    el.feedback.hidden=true;
+    el.answerBtn.hidden=true;
+    el.resetBtn.hidden=false;
+    el.submitBtn.textContent="Check";
+    buildControls(); syncPanels(); syncTools();
+    size(); render();
+  }
+
+  function check(){
+    const res=assess(cmp, mine);
+    answers.push({ cmp, right:res.right, short:res.short, hint:hintUsed });
+    checked=true; locked=true;
+    answer=answerOf(cmp, mine);
+    el.resetBtn.hidden=true;
+    el.hintBtn.hidden=true; el.qFormula.hidden=false;
+    el.answerBtn.hidden=res.right;
+    el.answerBtn.textContent="Show the answer";
+    el.feedback.className="feedback "+(res.right?"right":"wrong");
+    el.feedback.innerHTML=
+      '<p><span class="verdict">'+(res.right?"Correct.":"Not quite.")+'</span></p>'+
+      (res.points.length ? "<ul>"+res.points.map(p=>"<li>"+esc(p)+"</li>").join("")+"</ul>" : "")+
+      "<p>"+esc(why(cmp))+"</p>";
+    el.feedback.hidden=false;
+    el.qScore.textContent=score()+" correct";
+    progress.set(index, res.right ? "right" : "wrong");
+    el.submitBtn.textContent = index+1<round.length ? "Next" : "See results";
+    syncPanels(); syncTools(); render();
+    el.submitBtn.focus({ preventScroll:true });
+  }
+
+  function next(){ index++; if(index<round.length) showQuestion(); else showResults(); }
+
+  function showResults(){
+    const s=score(), n=round.length, wrong=n-s;
+    el.questionCard.hidden=true;
+    el.results.hidden=false;
+    el.resultScore.textContent=s+" out of "+n;
+    el.resultSub.textContent = wrong
+      ? "Each diagram is listed below. Retrying the ones you got wrong gives you those "+(wrong===1?"one":wrong)+" again, in a new order."
+      : "Every diagram was right. A new round draws "+WORDS[ROUND_LENGTH]+" more at random.";
+    el.reviewBody.innerHTML=answers.map(x=>
+      "<tr>"+
+        '<td class="mark '+(x.right?"right":"wrong")+'">'+(x.right?"&#10003;":"&#10007;")+"</td>"+
+        "<td>"+esc(cap(x.cmp.name))+", "+esc(x.cmp.formula)+(x.hint?' <span class="tag">formula shown</span>':"")+"</td>"+
+        '<td class="why">'+esc(x.right ? "Correct" : "Wrong: "+x.short)+"</td>"+
+      "</tr>").join("");
+    el.retryBtn.hidden=!wrong;
+    el.againBtn.focus({ preventScroll:true });
+  }
+
+  /* ---------- Wiring ---------- */
+  el.submitBtn.addEventListener("click", ()=>{ if(checked) next(); else check(); });
+  el.resetBtn.addEventListener("click", ()=>{ mine.m=blank(); mine.x=blank(); shown=mine; syncPanels(); render(); });
+  el.hintBtn.addEventListener("click", ()=>{ hintUsed=true; el.hintBtn.hidden=true; el.qFormula.hidden=false; });
+  el.answerBtn.addEventListener("click", ()=>{
+    shown = shown===mine ? answer : mine;
+    el.answerBtn.textContent = shown===answer ? "Show my diagram" : "Show the answer";
+    syncPanels(); render();
+  });
+  el.againBtn.addEventListener("click", ()=>newRound());
+  el.retryBtn.addEventListener("click", ()=>newRound(answers.filter(x=>!x.right).map(x=>x.cmp)));
+
+  new MutationObserver(render).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+  let rt;
+  window.addEventListener('resize', ()=>{
+    clearTimeout(rt);
+    rt=setTimeout(()=>{ dpr=Math.min(window.devicePixelRatio||1, window.__simDprCap||2); size(); render(); }, 120);
+  });
+
+  size();
+  newRound();
+})();
+</script>
+</body>
+</html>

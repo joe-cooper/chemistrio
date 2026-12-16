@@ -161,6 +161,12 @@ const quizzes = [
   { id:"empirical-formulae", title:"Empirical Formulae", topic:"Amount of Substance", level:"GCSE / A-Level",
     desc:"Work out the empirical formula of a compound from the percentage by mass of each element. Answer step by step or give the formula only.",
     file:"/simulations/quizzes/empirical-formulae.html", added:"2026-10-29" },
+  { id:"covalent-dot-and-cross", title:"Covalent Dot-and-Cross Diagrams", topic:"Bonding & Structure", level:"GCSE",
+    desc:"Complete the dot-and-cross diagram of a named molecule. The atoms are in place; add the shared pairs to each bond and the lone pairs to each atom. Each answer is checked atom by atom for a full outer shell and the right number of its own electrons, with the correct diagram to compare.",
+    file:"/simulations/quizzes/covalent-dot-and-cross.html", added:"2026-12-16" },
+  { id:"ionic-dot-and-cross", title:"Ionic Dot-and-Cross Diagrams", topic:"Bonding & Structure", level:"GCSE",
+    desc:"Draw the dot-and-cross diagram of an ionic compound from its name: how many of each ion, the electrons in each ion's outer shell, and each ion's charge. Each part is marked, with the correct diagram to compare.",
+    file:"/simulations/quizzes/ionic-dot-and-cross.html", added:"2026-12-16" },
 ];
 
 const resources = [

@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Covalent Dot-and-Cross Diagrams Quiz</title>
+<link rel="canonical" href="https://chemistr.io/quizzes/covalent-dot-and-cross/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/css/theme.css">
+<link rel="stylesheet" href="../../assets/css/sim.css">
+<link rel="stylesheet" href="../../assets/css/quiz.css">
+<script src="../../assets/js/theme.js"></script>
+<style>
+  /* Element colours, as in the covalent bonding simulation. */
+  :root{
+    --H:#e8ecf2; --C:#9aa7b8; --N:#7fa7ff; --O:#ff5d5d; --Cl:#5ed17a;
+    --edge:rgba(0,0,0,.35);
+  }
+  :root[data-theme="light"]{
+    --H:#8d99a8; --C:#6b7887; --N:#3b6fd6; --O:#d64545; --Cl:#2e9e4f;
+    --edge:rgba(0,0,0,.25);
+  }
+
+  .mol-group{margin-bottom:12px;}
+  .mol-group:last-child{margin-bottom:0;}
+  .mol-group .sub-label{display:flex;align-items:baseline;gap:12px;font-size:11px;font-weight:600;color:var(--muted-dim);margin-bottom:6px;}
+  .chip-toggle .nm{margin-left:5px;font-weight:500;}
+  .level-actions{display:flex;gap:14px;}
+
+  .q-prompt{margin:0;color:var(--muted);font-size:13px;}
+  .q-name{margin:4px 0 12px;font-size:1.6rem;font-weight:600;letter-spacing:-.01em;line-height:1.25;}
+
+  .board canvas{cursor:default;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+  .legend{display:flex;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--muted);flex-wrap:wrap;min-height:18px;}
+  .legend .mk{font-size:13px;margin-right:4px;vertical-align:-1px;}
+  .legend .ring{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px;border:2px solid;box-sizing:border-box;}
+
+  /* The controls for whatever is selected on the canvas. */
+  .picker{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;min-height:44px;margin:10px 0 12px;
+    padding:6px 12px;background:var(--raised);border:1px solid var(--border-soft);border-radius:6px;font-size:13px;color:var(--muted);}
+  .picker.active{color:var(--text);border-color:var(--gold-dim);}
+  .picker .pk-label{flex:1 1 200px;}
+  .picker .pk-ctl{display:flex;align-items:center;gap:10px;}
+  .picker .pk-ctl button{width:34px;height:30px;font-family:var(--mono);font-size:17px;line-height:1;color:var(--gold);cursor:pointer;
+    background:var(--surface);border:1px solid var(--border);border-radius:4px;}
+  .picker .pk-ctl button:hover:not(:disabled){border-color:var(--gold-dim);}
+  .picker .pk-ctl button:disabled{opacity:.35;cursor:default;}
+  .picker .pk-val{min-width:5.5em;text-align:center;font-family:var(--mono);font-size:13px;color:var(--text);}
+
+  .q-actions{flex-wrap:wrap;align-items:center;}
+  .q-actions .text-btn{margin-left:4px;}
+  .feedback{margin-top:4px;}
+  .feedback ul{margin:6px 0 8px;padding-left:20px;}
+  .feedback li{margin-bottom:4px;}
+  .card > .how{margin-top:12px;}
+
+  .review .tag{margin-left:6px;font-size:10.5px;color:var(--muted-dim);white-space:nowrap;}
+  .review td.why{color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+
+  <div class="card setup" id="setup">
+    <div class="setup-bar">
+      <div class="chips" id="presetChips" role="group" aria-label="Molecules"></div>
+      <span class="setup-summary" id="setupSummary"></span>
+      <div class="setup-actions">
+        <button type="button" class="btn btn-ghost btn-step" id="newRoundBtn">New round</button>
+        <button type="button" class="btn btn-ghost btn-step setup-toggle" id="setupToggle" aria-expanded="false" aria-controls="setupBody">Settings</button>
+      </div>
+    </div>
+    <p class="setup-note" id="setupNote" hidden>Changes apply from the next round. Press New round to start one now.</p>
+    <div class="setup-body" id="setupBody" hidden>
+      <p class="how">Core is the set of molecules the GCSE specifications name. Extension adds more molecules made from the same five elements. Any molecule can be switched on or off below.</p>
+      <div id="molChips"></div>
+    </div>
+  </div>
+
+  <div class="card" id="questionCard">
+    <div class="card-label"><span id="qNum">Question 1</span><span class="right" id="qScore">0 correct</span></div>
+    <div class="progress" id="progress"></div>
+    <p class="q-prompt">Add the outer electrons to the dot-and-cross diagram of</p>
+    <p class="q-name" id="qName"></p>
+    <div class="board"><canvas id="cv" aria-label="The atoms of the molecule, to which pairs of electrons can be added"></canvas></div>
+    <div class="legend" id="legend"></div>
+    <div class="picker" id="picker" aria-live="polite">
+      <span class="pk-label" id="pkLabel"></span>
+      <span class="pk-ctl" id="pkCtl" hidden>
+        <button type="button" id="pkMinus" aria-label="Remove a pair">&minus;</button>
+        <span class="pk-val" id="pkVal"></span>
+        <button type="button" id="pkPlus" aria-label="Add a pair">+</button>
+      </span>
+    </div>
+    <div class="q-actions">
+      <button type="button" class="btn btn-run" id="submitBtn">Check</button>
+      <button type="button" class="btn btn-ghost" id="resetBtn">Clear</button>
+      <button type="button" class="btn btn-ghost" id="answerBtn" hidden>Show the answer</button>
+      <button type="button" class="text-btn" id="hintBtn">Show electron counts</button>
+    </div>
+    <div class="feedback" id="feedback" hidden aria-live="polite"></div>
+    <p class="how">Click an atom to give it lone pairs, or click where two shells overlap to give that bond shared pairs, then use + and &minus; (or the + and &minus; keys). A shared pair has one electron from each of the two atoms; a lone pair belongs to one atom.</p>
+  </div>
+
+  <div class="card results" id="results" hidden>
+    <h2 id="resultScore"></h2>
+    <p class="sub" id="resultSub"></p>
+    <table class="review">
+      <thead><tr><th></th><th>Molecule</th><th>Your diagram</th></tr></thead>
+      <tbody id="reviewBody"></tbody>
+    </table>
+    <div class="step-buttons">
+      <button type="button" class="btn btn-run" id="againBtn">New round</button>
+      <button type="button" class="btn btn-ghost" id="retryBtn">Retry the ones I got wrong</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="../../assets/js/quiz.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Elements ----------
+     As in the covalent bonding simulation. R is the outer-shell radius
+     on screen and core the disc standing in for the nucleus and inner
+     shells. */
+  const ELEMENTS = {
+    H:  { name:"hydrogen", valence:1, cap:2, R:34, core:15 },
+    C:  { name:"carbon",   valence:4, cap:8, R:58, core:19 },
+    N:  { name:"nitrogen", valence:5, cap:8, R:58, core:19 },
+    O:  { name:"oxygen",   valence:6, cap:8, R:58, core:19 },
+    Cl: { name:"chlorine", valence:7, cap:8, R:64, core:21 },
+  };
+  const LENS = 28, E_R = 4.4, PAIR_GAP = 5.4, STACK = 24;
+  const MAX_SHARED = 3;
+  const maxLone = a => a.E.cap/2;
+
+  /* ---------- Molecules ----------
+     `atoms` lists the elements; `bonds` is [i, j, number of shared
+     pairs] between atoms i and j. Every one is a tree (no rings), which
+     the layout relies on. `why` is the explanation shown after the
+     answer is checked. */
+  const MOLECULES = [
+    // Core: the molecules the GCSE specifications name
+    { id:"h2", name:"hydrogen", formula:"H₂", set:"core", atoms:["H","H"], bonds:[[0,1,1]],
+      why:"Each hydrogen atom has 1 electron and needs 2 to fill its shell. Sharing one pair gives each atom 2: a single bond." },
+    { id:"cl2", name:"chlorine", formula:"Cl₂", set:"core", atoms:["Cl","Cl"], bonds:[[0,1,1]],
+      why:"Each chlorine atom has 7 outer electrons and needs only one more, so one shared pair is enough for both. The other six electrons on each atom stay as three lone pairs." },
+    { id:"o2", name:"oxygen", formula:"O₂", set:"core", atoms:["O","O"], bonds:[[0,1,2]],
+      why:"Each oxygen atom has 6 outer electrons and needs 2 more. A single bond with three lone pairs on each atom would fill both shells, but each oxygen would then have put in 7 electrons of its own, one more than it has. With 6 each, the atoms have to share two pairs: a double bond, with two lone pairs on each oxygen." },
+    { id:"n2", name:"nitrogen", formula:"N₂", set:"core", atoms:["N","N"], bonds:[[0,1,3]],
+      why:"Each nitrogen atom has 5 outer electrons and needs 3 more, so the atoms share three pairs: a triple bond. That uses 3 of each atom's 5 electrons, and the other 2 stay as one lone pair." },
+    { id:"hcl", name:"hydrogen chloride", formula:"HCl", set:"core", atoms:["Cl","H"], bonds:[[0,1,1]],
+      why:"Hydrogen needs 1 more electron and so does chlorine, so one shared pair fills both shells. Chlorine's other 6 outer electrons stay as three lone pairs." },
+    { id:"h2o", name:"water", formula:"H₂O", set:"core", atoms:["O","H","H"], bonds:[[0,1,1],[0,2,1]],
+      why:"Oxygen has 6 outer electrons and needs 2 more, one from each hydrogen. Two single bonds use 2 of oxygen's electrons, and the other 4 stay as two lone pairs." },
+    { id:"nh3", name:"ammonia", formula:"NH₃", set:"core", atoms:["N","H","H","H"], bonds:[[0,1,1],[0,2,1],[0,3,1]],
+      why:"Nitrogen has 5 outer electrons and needs 3 more, so it forms a single bond with each of three hydrogen atoms. That uses 3 of its electrons, and the other 2 are a lone pair." },
+    { id:"ch4", name:"methane", formula:"CH₄", set:"core", atoms:["C","H","H","H","H"], bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]],
+      why:"Carbon has 4 outer electrons and needs 4 more, so it shares a pair with each of four hydrogen atoms. Every one of carbon's electrons is in a bond, so carbon has no lone pairs." },
+    { id:"co2", name:"carbon dioxide", formula:"CO₂", set:"core", atoms:["C","O","O"], bonds:[[0,1,2],[0,2,2]],
+      why:"Carbon needs 4 more electrons and each oxygen needs 2. Single bonds would leave carbon with 6 and each oxygen with 7, so both bonds have to be double bonds. Each oxygen uses 2 of its 6 electrons in the bond and keeps two lone pairs." },
+    { id:"c2h6", name:"ethane", formula:"C₂H₆", set:"core", atoms:["C","C","H","H","H","H","H","H"],
+      bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1],[1,5,1],[1,6,1],[1,7,1]],
+      why:"Each carbon needs 4 more electrons. The two carbon atoms share one pair with each other, and each carbon shares a pair with three hydrogen atoms to make up the rest. Neither carbon has a lone pair." },
+    { id:"c2h4", name:"ethene", formula:"C₂H₄", set:"core", atoms:["C","C","H","H","H","H"],
+      bonds:[[0,1,2],[0,2,1],[0,3,1],[1,4,1],[1,5,1]],
+      why:"With only two hydrogen atoms on each carbon, a single carbon–carbon bond would leave each carbon with 7. Sharing a second pair between the carbons fills both shells: a C=C double bond." },
+
+    // Extension: other molecules of the same five elements
+    { id:"c2h2", name:"ethyne", formula:"C₂H₂", set:"ext", atoms:["C","C","H","H"], bonds:[[0,1,3],[0,2,1],[1,3,1]],
+      why:"Each carbon has only one hydrogen, so after its C–H bond it still needs 3 more electrons. The two carbons share three pairs: a triple bond." },
+    { id:"hcn", name:"hydrogen cyanide", formula:"HCN", set:"ext", atoms:["C","H","N"], bonds:[[0,1,1],[0,2,3]],
+      why:"Carbon has 4 outer electrons and needs 4 more. It shares one pair with hydrogen and three with nitrogen, which also gives nitrogen the 3 it needs. Nitrogen keeps one lone pair; carbon has none." },
+    { id:"h2o2", name:"hydrogen peroxide", formula:"H₂O₂", set:"ext", atoms:["O","O","H","H"], bonds:[[0,1,1],[0,2,1],[1,3,1]],
+      why:"Each oxygen needs 2 more electrons. It gets one from a hydrogen and one from the other oxygen, so every bond is single, and each oxygen keeps two lone pairs." },
+    { id:"ch3oh", name:"methanol", formula:"CH₃OH", set:"ext", atoms:["C","O","H","H","H","H"],
+      bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1],[1,5,1]],
+      why:"Carbon forms four single bonds: three to hydrogen and one to oxygen. Oxygen forms two, to carbon and to the last hydrogen, and its other 4 electrons stay as two lone pairs." },
+    { id:"hcho", name:"methanal", formula:"HCHO", set:"ext", atoms:["C","O","H","H"], bonds:[[0,1,2],[0,2,1],[0,3,1]],
+      why:"Carbon needs 4 more electrons but has only two hydrogens. A double bond to oxygen supplies the other two, and also gives oxygen the 2 it needs. Oxygen keeps two lone pairs." },
+    { id:"ch3cl", name:"chloromethane", formula:"CH₃Cl", set:"ext", atoms:["C","Cl","H","H","H"],
+      bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]],
+      why:"Chlorine needs just one more electron, as hydrogen does, so it takes the place of one of methane's hydrogens. Chlorine keeps three lone pairs." },
+    { id:"ccl4", name:"tetrachloromethane", formula:"CCl₄", set:"ext", atoms:["C","Cl","Cl","Cl","Cl"],
+      bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]],
+      why:"Carbon needs 4 more electrons and each chlorine needs 1, so carbon forms a single bond to each of four chlorines. Each chlorine keeps three lone pairs, so the diagram has twelve lone pairs in all." },
+    { id:"ncl3", name:"nitrogen trichloride", formula:"NCl₃", set:"ext", atoms:["N","Cl","Cl","Cl"], bonds:[[0,1,1],[0,2,1],[0,3,1]],
+      why:"As in ammonia, nitrogen needs 3 more electrons and gets one from each of three atoms, here chlorine. Nitrogen keeps one lone pair and each chlorine keeps three." },
+    { id:"cl2o", name:"dichlorine monoxide", formula:"Cl₂O", set:"ext", atoms:["O","Cl","Cl"], bonds:[[0,1,1],[0,2,1]],
+      why:"Oxygen needs 2 more electrons and each chlorine needs 1, so oxygen forms a single bond to each chlorine, as in water. Oxygen keeps two lone pairs and each chlorine three." },
+    { id:"hocl", name:"chloric(I) acid", formula:"HOCl", set:"ext", atoms:["O","H","Cl"], bonds:[[0,1,1],[0,2,1]],
+      why:"Oxygen needs 2 more electrons, one from hydrogen and one from chlorine, which each need just one. Both bonds are single; oxygen keeps two lone pairs and chlorine three." },
+    { id:"n2h4", name:"hydrazine", formula:"N₂H₄", set:"ext", atoms:["N","N","H","H","H","H"],
+      bonds:[[0,1,1],[0,2,1],[0,3,1],[1,4,1],[1,5,1]],
+      why:"Each nitrogen needs 3 more electrons: one from the other nitrogen and two from hydrogen atoms. Every bond is single, and each nitrogen keeps a lone pair." },
+    { id:"ch3nh2", name:"methylamine", formula:"CH₃NH₂", set:"ext", atoms:["C","N","H","H","H","H","H"],
+      bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1],[1,5,1],[1,6,1]],
+      why:"Carbon forms four single bonds, three to hydrogen and one to nitrogen. Nitrogen forms three, one to carbon and two to hydrogen, and keeps one lone pair, as in ammonia." },
+    { id:"c3h6", name:"propene", formula:"C₃H₆", set:"ext", atoms:["C","C","C","H","H","H","H","H","H"],
+      bonds:[[0,1,2],[1,2,1],[0,3,1],[0,4,1],[1,5,1],[2,6,1],[2,7,1],[2,8,1]],
+      why:"The carbon with three hydrogens fills its shell with single bonds. The other two carbons have only two and one hydrogens, so each would be one electron short with single bonds alone; they share a second pair between them: CH₂=CH–CH₃." },
+    { id:"c2h5oh", name:"ethanol", formula:"C₂H₅OH", set:"ext", atoms:["C","C","O","H","H","H","H","H","H"],
+      bonds:[[0,1,1],[1,2,1],[2,3,1],[0,4,1],[0,5,1],[0,6,1],[1,7,1],[1,8,1]],
+      why:"Each carbon has 4 outer electrons and forms four single bonds, so neither carbon has a lone pair. Oxygen has 6, forms two single bonds, and keeps the other 4 as two lone pairs." },
+  ];
+  const SETS = [{ id:"core", label:"Core" }, { id:"ext", label:"Extension" }];
+  const PRESETS = [
+    { label:"Core", sets:["core"] },
+    { label:"Everything", sets:["core", "ext"] },
+  ];
+  const ROUND_LENGTH = 6;
+
+  const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+  const WORDS = ["no","one","two","three","four","five","six","seven","eight","nine"];
+  const esc = Quiz.esc;
+
+  function cssVar(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function rgba(hex,a){
+    const n=parseInt(hex.slice(1),16);
+    return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+  }
+  function textOn(hex){
+    const n=parseInt(hex.slice(1),16);
+    const lum=(0.2126*((n>>16)&255)+0.7152*((n>>8)&255)+0.0722*(n&255))/255;
+    return lum>0.55 ? '#0d1117' : '#ffffff';
+  }
+
+  /* ---------- Electron bookkeeping ----------
+     Each shared pair has one electron from each atom, so an atom's own
+     electrons are two per lone pair plus one per shared pair, while its
+     outer shell counts both electrons of every shared pair. A right
+     answer has every shell full and every atom using exactly its own
+     outer electrons, and on a tree there is only one way to do both. */
+  const shared = a => a.bonds.reduce((s,b)=>s+b.order, 0);
+  const shell  = a => 2*a.lone + 2*shared(a);
+  const own    = a => 2*a.lone + shared(a);
+  const partner = (b,a) => b.a===a ? b.b : b.a;
+
+  /* ---------- Layout ----------
+     Positions are worked out once per molecule, in model coordinates
+     centred on the origin, and both the student's diagram and the
+     answer use them. The tree starts from its most central atom: the
+     root's neighbours spread evenly round it, and every other atom's
+     neighbours spread round the side facing away from where it was
+     reached from. A short spring-and-repulsion relaxation then evens
+     out the gaps. Dots and crosses alternate along each bond, which a
+     tree always allows. */
+  function layout(mol){
+    const n=mol.atoms.length, adj=Array.from({length:n},()=>[]);
+    for(const [i,j] of mol.bonds){ adj[i].push(j); adj[j].push(i); }
+    const bfs=s=>{ const d=new Array(n).fill(-1), q=[s]; d[s]=0; for(let k=0;k<q.length;k++) for(const v of adj[q[k]]) if(d[v]<0){ d[v]=d[q[k]]+1; q.push(v); } return d; };
+    let root=0, bestEcc=Infinity;
+    for(let s=0;s<n;s++){
+      const ecc=Math.max(...bfs(s));
+      if(ecc<bestEcc || (ecc===bestEcc && adj[s].length>adj[root].length)){ bestEcc=ecc; root=s; }
+    }
+    const R=i=>ELEMENTS[mol.atoms[i]].R;
+    const size=(u,p)=>1+adj[u].filter(v=>v!==p).reduce((s,v)=>s+size(v,u),0);
+    const P=new Array(n), depth=new Array(n);
+    P[root]={x:0,y:0}; depth[root]=0;
+    (function place(u,p,inDir){
+      const kids=adj[u].filter(v=>v!==p).sort((x,y)=>size(y,u)-size(x,u));
+      const k=kids.length;
+      kids.forEach((v,i)=>{
+        const th = p<0 ? i*2*Math.PI/k : inDir+(i-(k-1)/2)*2*Math.PI/(k+1);
+        const L=R(u)+R(v)-LENS;
+        P[v]={ x:P[u].x+Math.cos(th)*L, y:P[u].y+Math.sin(th)*L };
+        depth[v]=depth[u]+1;
+        place(v,u,th);
+      });
+    })(root,-1,0);
+
+    const bonded=new Set(mol.bonds.map(([i,j])=>i+':'+j+','+j+':'+i).join(',').split(','));
+    const V=P.map(()=>({x:0,y:0})), dt=1/60, damp=Math.exp(-13*dt);
+    for(let it=0;it<500;it++){
+      for(const [i,j] of mol.bonds){
+        const dx=P[j].x-P[i].x, dy=P[j].y-P[i].y, d=Math.hypot(dx,dy)||1, f=200*(d-(R(i)+R(j)-LENS));
+        V[i].x+=f*dx/d*dt; V[i].y+=f*dy/d*dt; V[j].x-=f*dx/d*dt; V[j].y-=f*dy/d*dt;
+      }
+      for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+        if(bonded.has(i+':'+j)) continue;
+        const range=R(i)+R(j)+120, dx=P[j].x-P[i].x, dy=P[j].y-P[i].y, d=Math.hypot(dx,dy)||1;
+        if(d>=range) continue;
+        const f=650*(1-d/range);
+        V[i].x-=f*dx/d*dt; V[i].y-=f*dy/d*dt; V[j].x+=f*dx/d*dt; V[j].y+=f*dy/d*dt;
+      }
+      for(let i=0;i<n;i++){ V[i].x*=damp; V[i].y*=damp; P[i].x+=V[i].x*dt; P[i].y+=V[i].y*dt; }
+    }
+    const xs=P.map((p,i)=>[p.x-R(i),p.x+R(i)]).flat(), ys=P.map((p,i)=>[p.y-R(i),p.y+R(i)]).flat();
+    const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
+    return P.map((p,i)=>({ x:p.x-cx, y:p.y-cy, mark: depth[i]%2 ? 'cross' : 'dot' }));
+  }
+
+  // A board is the molecule's atoms and bonds with some number of pairs
+  // on each: none for the student to start from, or the answer.
+  function makeBoard(mol, pos, filled){
+    const atoms=mol.atoms.map((e,i)=>({ el:e, E:ELEMENTS[e], x:pos[i].x, y:pos[i].y, mark:pos[i].mark, lone:0, bonds:[] }));
+    const bonds=mol.bonds.map(([i,j,o])=>{
+      const b={ a:atoms[i], b:atoms[j], order: filled ? o : 0 };
+      atoms[i].bonds.push(b); atoms[j].bonds.push(b);
+      return b;
+    });
+    if(filled) for(const a of atoms) a.lone=(a.E.valence-shared(a))/2;
+    return { atoms, bonds };
+  }
+
+  /* ---------- State ---------- */
+  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  let dpr=Math.min(window.devicePixelRatio||1, window.__simDprCap||2);
+  let W=0, H=0;
+  let mine=null, answer=null, board=null;
+  let sel=null;          // {kind:'atom', a} or {kind:'bond', b}
+  let locked=false, showCounts=false;
+
+  /* ---------- Geometry ---------- */
+  const unit=b=>{ const dx=b.b.x-b.a.x, dy=b.b.y-b.a.y, d=Math.hypot(dx,dy)||1; return {ux:dx/d, uy:dy/d}; };
+  function lensCentre(b){ const {ux,uy}=unit(b); return { x:b.a.x+ux*(b.a.E.R-LENS/2), y:b.a.y+uy*(b.a.E.R-LENS/2) }; }
+  const bondAngles = a => a.bonds.map(b=>{ const o=partner(b,a); return Math.atan2(o.y-a.y,o.x-a.x); }).sort((p,q)=>p-q);
+
+  // Lone pairs go in the gaps between bonds, shared out in proportion
+  // to how wide each gap is.
+  function loneAngles(a){
+    const n=a.lone, dirs=bondAngles(a), out=[];
+    if(!n) return out;
+    if(!dirs.length){ for(let i=0;i<n;i++) out.push(-Math.PI/2+i*2*Math.PI/n); return out; }
+    const gaps=dirs.map((d,i)=>[d, (i+1<dirs.length ? dirs[i+1] : dirs[0]+2*Math.PI)-d]);
+    const raw=gaps.map(g=>n*g[1]/(2*Math.PI)), cnt=raw.map(Math.floor);
+    let rem=n-cnt.reduce((s,c)=>s+c,0);
+    for(const [,i] of raw.map((r,i)=>[r-cnt[i],i]).sort((p,q)=>q[0]-p[0])){ if(rem<=0) break; cnt[i]++; rem--; }
+    gaps.forEach(([d,g],i)=>{ for(let k=0;k<cnt[i];k++) out.push(d+g*(k+1)/(cnt[i]+1)); });
+    return out;
+  }
+
+  // The direction with the most room round an atom, for its count.
+  function freeDir(a){
+    const th=bondAngles(a);
+    if(!th.length) return Math.PI/2;
+    let best=-1, mid=0;
+    th.forEach((t,i)=>{ const nx=i+1<th.length ? th[i+1] : th[0]+2*Math.PI; if(nx-t>best){ best=nx-t; mid=t+(nx-t)/2; } });
+    return mid;
+  }
+
+  // The whole molecule is scaled down, never up, to fit the canvas,
+  // leaving room round the edge for the electron counts.
+  function view(){
+    let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
+    for(const a of board.atoms){ x0=Math.min(x0,a.x-a.E.R); x1=Math.max(x1,a.x+a.E.R); y0=Math.min(y0,a.y-a.E.R); y1=Math.max(y1,a.y+a.E.R); }
+    const m=34, s=Math.min(1, (W-2*m)/(x1-x0), (H-2*m)/(y1-y0));
+    return { s, ox:W/2-(x0+x1)/2*s, oy:H/2-(y0+y1)/2*s };
+  }
+
+  // Inside two shells is their bond; inside one is that atom.
+  function hit(px,py){
+    const v=view(), x=(px-v.ox)/v.s, y=(py-v.oy)/v.s;
+    const inside=board.atoms.filter(a=>Math.hypot(a.x-x,a.y-y)<a.E.R+3);
+    if(inside.length>=2){
+      let best=null, bd=Infinity;
+      for(const b of board.bonds){
+        if(!inside.includes(b.a) || !inside.includes(b.b)) continue;
+        const c=lensCentre(b), d=Math.hypot(c.x-x,c.y-y);
+        if(d<bd){ bd=d; best=b; }
+      }
+      if(best) return {kind:'bond', b:best};
+    }
+    if(inside.length){
+      const a=inside.reduce((p,q)=>Math.hypot(p.x-x,p.y-y)/p.E.R < Math.hypot(q.x-x,q.y-y)/q.E.R ? p : q);
+      return {kind:'atom', a};
+    }
+    return null;
+  }
+
+  /* ---------- Rendering ---------- */
+  function size(){
+    const w=cv.parentElement.clientWidth;
+    W=Math.max(280,w); H=Math.round(Math.min(480, Math.max(300, W*0.55)));
+    cv.style.height=H+'px';
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  }
+
+  function drawMark(x,y,mark,c,edge){
+    if(mark==='dot'){
+      ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,E_R,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=edge; ctx.lineWidth=1; ctx.stroke();
+    } else {
+      ctx.lineCap='round';
+      ctx.strokeStyle=edge; ctx.lineWidth=4.6;
+      ctx.beginPath(); ctx.moveTo(x-4,y-4); ctx.lineTo(x+4,y+4); ctx.moveTo(x+4,y-4); ctx.lineTo(x-4,y+4); ctx.stroke();
+      ctx.strokeStyle=c; ctx.lineWidth=2.6;
+      ctx.beginPath(); ctx.moveTo(x-3.8,y-3.8); ctx.lineTo(x+3.8,y+3.8); ctx.moveTo(x+3.8,y-3.8); ctx.lineTo(x-3.8,y+3.8); ctx.stroke();
+      ctx.lineCap='butt';
+    }
+  }
+
+  const atomOk = a => shell(a)===a.E.cap && own(a)===a.E.valence;
+
+  function render(){
+    if(!board) return;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    const v=view();
+    ctx.setTransform(dpr*v.s,0,0,dpr*v.s,dpr*v.ox,dpr*v.oy);
+    const col={}; for(const e in ELEMENTS) col[e]=cssVar('--'+e);
+    const C={ right:cssVar('--right'), wrong:cssVar('--wrong'), gold:cssVar('--gold'),
+              muted:cssVar('--muted'), edge:cssVar('--edge') };
+    const font=getComputedStyle(document.body).fontFamily;
+    const {atoms, bonds}=board;
+
+    for(const a of atoms){
+      ctx.fillStyle=rgba(col[a.el],.12);
+      ctx.beginPath(); ctx.arc(a.x,a.y,a.E.R,0,Math.PI*2); ctx.fill();
+    }
+    // Shells. Only once the diagram is checked do they say whether each
+    // atom is right.
+    for(const a of atoms){
+      let stroke=rgba(col[a.el],.8), lw=2;
+      if(locked){
+        const c=atomOk(a) ? C.right : C.wrong;
+        ctx.strokeStyle=rgba(c,.25); ctx.lineWidth=8; ctx.beginPath(); ctx.arc(a.x,a.y,a.E.R,0,Math.PI*2); ctx.stroke();
+        stroke=c; lw=2.4;
+      }
+      ctx.strokeStyle=stroke; ctx.lineWidth=lw;
+      ctx.beginPath(); ctx.arc(a.x,a.y,a.E.R,0,Math.PI*2); ctx.stroke();
+    }
+    // selection
+    if(sel && !locked){
+      ctx.setLineDash([5,4]); ctx.lineWidth=1.6; ctx.strokeStyle=C.gold;
+      ctx.beginPath();
+      if(sel.kind==='atom') ctx.arc(sel.a.x,sel.a.y,sel.a.E.R+6,0,Math.PI*2);
+      else { const c=lensCentre(sel.b); ctx.arc(c.x,c.y,Math.max(17,(sel.b.order-1)/2*STACK+PAIR_GAP+E_R+7),0,Math.PI*2); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(const a of atoms){
+      ctx.fillStyle=col[a.el];
+      ctx.beginPath(); ctx.arc(a.x,a.y,a.E.core,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=C.edge; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillStyle=textOn(col[a.el]); ctx.font=`600 ${a.E.core>14?15:13}px ${font}`;
+      ctx.fillText(a.el, a.x, a.y+0.5);
+    }
+    // shared pairs: in each, this atom's electron on one side and its
+    // partner's on the other
+    for(const b of bonds){
+      const {ux,uy}=unit(b), px=-uy, py=ux, m=lensCentre(b);
+      for(let k=0;k<b.order;k++){
+        const t=(k-(b.order-1)/2)*STACK, cx=m.x+px*t, cy=m.y+py*t;
+        drawMark(cx+px*PAIR_GAP, cy+py*PAIR_GAP, b.a.mark, col[b.a.el], C.edge);
+        drawMark(cx-px*PAIR_GAP, cy-py*PAIR_GAP, b.b.mark, col[b.b.el], C.edge);
+      }
+    }
+    // lone pairs, on the shell
+    for(const a of atoms){
+      for(const th of loneAngles(a)){
+        const cx=a.x+Math.cos(th)*a.E.R, cy=a.y+Math.sin(th)*a.E.R, tx=-Math.sin(th), ty=Math.cos(th);
+        drawMark(cx+tx*PAIR_GAP, cy+ty*PAIR_GAP, a.mark, col[a.el], C.edge);
+        drawMark(cx-tx*PAIR_GAP, cy-ty*PAIR_GAP, a.mark, col[a.el], C.edge);
+      }
+    }
+    // counts: the shell while working (as a hint), and once checked,
+    // the atom's own electrons too wherever those are wrong
+    if(showCounts || locked){
+      ctx.font=`500 11px ${font}`;
+      for(const a of atoms){
+        const th=freeDir(a), ax=Math.cos(th), ay=Math.sin(th);
+        const x=a.x+ax*(a.E.R+13), y=a.y+ay*(a.E.R+13);
+        ctx.textAlign = ax<-0.3 ? 'right' : ax>0.3 ? 'left' : 'center';
+        const lines=[`${shell(a)} of ${a.E.cap}`];
+        if(locked && own(a)!==a.E.valence) lines.push(`uses ${own(a)}, has ${a.E.valence}`);
+        ctx.fillStyle = locked ? (atomOk(a) ? C.right : C.wrong) : C.muted;
+        // a second line grows away from the atom
+        const extra=(lines.length-1)*14, y0 = ay>0.3 ? y : ay<-0.3 ? y-extra : y-extra/2;
+        lines.forEach((s,i)=>ctx.fillText(s, x, y0+i*14));
+      }
+      ctx.textAlign='center';
+    }
+  }
+
+  /* ---------- Picker ---------- */
+  const $=id=>document.getElementById(id);
+  const el={
+    presetChips:$("presetChips"), molChips:$("molChips"),
+    questionCard:$("questionCard"), qNum:$("qNum"), qScore:$("qScore"), qName:$("qName"),
+    legend:$("legend"), picker:$("picker"), pkLabel:$("pkLabel"), pkCtl:$("pkCtl"),
+    pkMinus:$("pkMinus"), pkPlus:$("pkPlus"), pkVal:$("pkVal"),
+    submitBtn:$("submitBtn"), resetBtn:$("resetBtn"), answerBtn:$("answerBtn"), hintBtn:$("hintBtn"),
+    feedback:$("feedback"),
+    results:$("results"), resultScore:$("resultScore"), resultSub:$("resultSub"),
+    reviewBody:$("reviewBody"), againBtn:$("againBtn"), retryBtn:$("retryBtn"),
+  };
+  let pickerNote="";
+
+  function selValue(){ return sel.kind==='atom' ? sel.a.lone : sel.b.order; }
+  function selMax(){ return sel.kind==='atom' ? maxLone(sel.a) : MAX_SHARED; }
+  function bondName(b){ return b.a.el===b.b.el ? `the two ${b.a.E.name} atoms` : `${b.a.E.name} and ${b.b.E.name}`; }
+
+  function updatePicker(){
+    const active=!!sel && !locked;
+    el.picker.classList.toggle('active', active);
+    el.pkCtl.hidden=!active;
+    if(locked){ el.picker.hidden=true; return; }
+    el.picker.hidden=false;
+    if(!active){ el.pkLabel.textContent = pickerNote || "Click an atom or a bond."; return; }
+    const n=selValue();
+    if(sel.kind==='atom'){
+      el.pkLabel.textContent=`Lone pairs on this ${sel.a.E.name} atom`;
+      el.pkVal.textContent=`${n} pair${n===1?'':'s'}`;
+    } else {
+      el.pkLabel.textContent=`Shared pairs between ${bondName(sel.b)}`;
+      el.pkVal.textContent=`${n} pair${n===1?'':'s'}`;
+    }
+    el.pkMinus.disabled = n<=0;
+    el.pkPlus.disabled = n>=selMax();
+  }
+  function select(s){ sel=s; pickerNote=""; updatePicker(); render(); }
+  function adjust(d){
+    if(!sel || locked) return;
+    const n=Math.max(0, Math.min(selMax(), selValue()+d));
+    if(sel.kind==='atom') sel.a.lone=n; else sel.b.order=n;
+    updatePicker(); render();
+  }
+
+  function legend(){
+    const seen=new Map();
+    for(const a of board.atoms){ if(!seen.has(a.el)) seen.set(a.el,new Set()); seen.get(a.el).add(a.mark); }
+    el.legend.innerHTML=[...seen].map(([e,m])=>
+      `<span><span class="mk" style="color:var(--${e})">${[...m].sort().map(k=>k==='dot'?'●':'✕').join(' ')}</span>${ELEMENTS[e].name} electrons</span>`).join('')
+      + (locked ? '<span><span class="ring" style="border-color:var(--right)"></span>right</span>'
+                + '<span><span class="ring" style="border-color:var(--wrong)"></span>not right</span>' : '');
+  }
+
+  /* ---------- Marking ---------- */
+  // Atoms of the same element with the same mistake share a sentence,
+  // so three bare hydrogens make one line rather than three.
+  function subject(mol, a, n){
+    const total=mol.atoms.filter(e=>e===a.el).length, name=a.E.name;
+    if(total===1) return `The ${name} atom`;
+    if(n===total) return total===2 ? `Both ${name} atoms` : `All ${WORDS[total]} ${name} atoms`;
+    return n===1 ? `One of the ${name} atoms` : `${cap(WORDS[n])} of the ${name} atoms`;
+  }
+  function grouped(list, key){
+    const g=new Map();
+    for(const a of list){ const k=key(a); if(!g.has(k)) g.set(k,{a,n:0}); g.get(k).n++; }
+    return [...g.values()];
+  }
+  function breakdown(a){
+    const parts=[];
+    if(a.lone) parts.push(`${2*a.lone} in lone pairs`);
+    const s=shared(a);
+    if(s) parts.push(s===1 ? "1 in a shared pair" : `${s} in shared pairs`);
+    return parts.length ? parts.join(" and ") : "none at all";
+  }
+
+  function assess(mol){
+    const {atoms, bonds}=board;
+    const points=[];
+    const have=atoms.reduce((s,a)=>s+a.E.valence,0);
+    const drawn=atoms.reduce((s,a)=>s+2*a.lone,0)+bonds.reduce((s,b)=>s+2*b.order,0);
+    if(drawn!==have) points.push(`Altogether the diagram has ${drawn} outer electrons, but between them the atoms have ${have}.`);
+
+    // One sentence per group of identical atoms, covering whichever of
+    // the shell and the atom's own electrons is wrong.
+    const ownWrong=atoms.filter(a=>own(a)!==a.E.valence);
+    const shellWrong=atoms.filter(a=>shell(a)!==a.E.cap);
+    for(const {a,n} of grouped(atoms.filter(a=>!atomOk(a)), a=>a.el+':'+a.lone+':'+shared(a))){
+      const one=n===1, has=one?'has':'have', its=one?'its':'their', shells=one?'shell':'shells';
+      const s=shell(a), o=own(a), cap=a.E.cap, v=a.E.valence;
+      const art=/^[aeiou]/.test(a.E.name) ? 'an' : 'a';
+      const ownTxt=`put in ${o ? o+' of '+its+' own electron'+(o===1?'':'s')+' ('+breakdown(a)+')' : 'none of '+its+' own electrons'}, when ${art} ${a.E.name} atom has ${v}`;
+      let txt;
+      if(s===cap) txt=`${subject(mol,a,n)} ${has} full outer ${shells}, but ${has} ${ownTxt}`;
+      else {
+        txt=`${subject(mol,a,n)} ${has} ${s ? s+' electron'+(s===1?'':'s') : 'no electrons'} in ${its} outer ${shells}, `+
+          (s<cap ? `short of the ${cap} that fill${one?'s it':' each one'}` : `more than the ${cap} a full shell holds`);
+        if(o!==v) txt+=`, and ${has} ${ownTxt}`;
+      }
+      points.push(txt+'.');
+    }
+    if(!points.length) return { right:true, lead:"Correct.", points, short:"Correct" };
+    const lead = !shellWrong.length ? "Every outer shell is full, but not every atom has put in the right number of its own electrons."
+      : !ownWrong.length ? "Not every atom has a full outer shell."
+      : "Some outer shells aren't full, and some atoms have put in the wrong number of their own electrons.";
+    const short = !shellWrong.length ? "Wrong electron count" : !ownWrong.length ? "Shells not full" : "Shells and electron count";
+    return { right:false, lead, points, short };
+  }
+
+  /* ---------- Settings ---------- */
+  const selected=new Set(MOLECULES.filter(m=>m.set==='core'));
+  const pool=()=>MOLECULES.filter(m=>selected.has(m));
+  const presetMols=p=>MOLECULES.filter(m=>p.sets.includes(m.set));
+  function isPreset(p){ const ms=presetMols(p); return ms.length===selected.size && ms.every(m=>selected.has(m)); }
+
+  let round=[], index=0, answers=[], checked=false, hintUsed=false;
+
+  function summary(){
+    const p=PRESETS.find(isPreset);
+    const head = p ? "" : "<b>Your own choice of molecules</b> &middot; ";
+    const n=selected.size;
+    return head + (n ? n+(n===1?" molecule":" molecules") : '<span class="warn">Choose at least one molecule.</span>');
+  }
+  const setup=Quiz.setup({
+    summary,
+    inProgress: () => el.results.hidden && !el.questionCard.hidden && answers.length>0,
+    newRound: () => newRound()
+  });
+  const progress=Quiz.progress($("progress"));
+
+  const syncers=[];
+  function syncChips(){ syncers.forEach(f=>f()); }
+  function changed(){ syncChips(); setup.changed(); }
+  function chip(html, isOn, toggle){
+    const b=document.createElement("button");
+    b.type="button"; b.className="chip-toggle"; b.innerHTML=html;
+    b.addEventListener("click", ()=>{ toggle(); changed(); });
+    syncers.push(()=>{ b.classList.toggle("active", isOn()); b.setAttribute("aria-pressed", String(isOn())); });
+    return b;
+  }
+  PRESETS.forEach(p=>el.presetChips.appendChild(chip(esc(p.label), ()=>isPreset(p), ()=>{
+    selected.clear(); presetMols(p).forEach(m=>selected.add(m));
+  })));
+  SETS.forEach(s=>{
+    const ms=MOLECULES.filter(m=>m.set===s.id);
+    const g=document.createElement("div");
+    g.className="mol-group";
+    g.innerHTML='<div class="sub-label"><span>'+esc(s.label)+'</span><span class="level-actions"></span></div><div class="chips"></div>';
+    [["Select all",true],["Clear",false]].forEach(([label,v])=>{
+      const b=document.createElement("button");
+      b.type="button"; b.className="text-btn"; b.textContent=label;
+      b.addEventListener("click", ()=>{ ms.forEach(m=>v ? selected.add(m) : selected.delete(m)); changed(); });
+      g.querySelector(".level-actions").appendChild(b);
+    });
+    ms.forEach(m=>g.lastChild.appendChild(chip(esc(m.formula)+'<span class="nm">'+esc(m.name)+'</span>',
+      ()=>selected.has(m), ()=>selected.has(m) ? selected.delete(m) : selected.add(m))));
+    el.molChips.appendChild(g);
+  });
+  syncChips();
+
+  /* ---------- Rounds ---------- */
+  function newRound(items){
+    round = items ? Quiz.shuffle(items.slice()) : Quiz.shuffle(pool()).slice(0, ROUND_LENGTH);
+    index=0; answers=[];
+    setup.reset();
+    el.results.hidden=true;
+    el.questionCard.hidden=!round.length;
+    if(!round.length){ setup.open(true); return; }
+    progress.reset(round.length);
+    showQuestion();
+  }
+  const score=()=>answers.filter(x=>x.right).length;
+
+  function showQuestion(){
+    const mol=round[index];
+    checked=false; locked=false; hintUsed=false; showCounts=false;
+    el.qNum.textContent="Question "+(index+1)+" of "+round.length;
+    el.qScore.textContent=score()+" correct";
+    progress.current(index);
+    el.qName.textContent=cap(mol.name)+", "+mol.formula;
+    el.feedback.hidden=true;
+    el.answerBtn.hidden=true;
+    el.resetBtn.hidden=false;
+    el.hintBtn.hidden=false;
+    el.submitBtn.textContent="Check";
+    size();   // the card may have been hidden through a resize
+    const pos=layout(mol);
+    mine=makeBoard(mol,pos,false);
+    answer=makeBoard(mol,pos,true);
+    board=mine;
+    legend();
+    select(null);
+  }
+
+  function check(){
+    const mol=round[index];
+    if(board.atoms.every(a=>!a.lone) && board.bonds.every(b=>!b.order)){
+      pickerNote="Add some pairs of electrons first."; select(null); return;
+    }
+    const res=assess(mol);
+    answers.push({ mol, right:res.right, short:res.short, hint:hintUsed });
+    checked=true; locked=true; sel=null;
+    el.resetBtn.hidden=true;
+    el.hintBtn.hidden=true;
+    el.answerBtn.hidden=res.right;
+    el.answerBtn.textContent="Show the answer";
+    el.feedback.className="feedback "+(res.right?"right":"wrong");
+    el.feedback.innerHTML=
+      '<p><span class="verdict">'+esc(res.lead)+'</span></p>'+
+      (res.points.length ? "<ul>"+res.points.map(p=>"<li>"+esc(p)+"</li>").join("")+"</ul>" : "")+
+      "<p>"+esc(mol.why)+"</p>";
+    el.feedback.hidden=false;
+    el.qScore.textContent=score()+" correct";
+    progress.set(index, res.right ? "right" : "wrong");
+    el.submitBtn.textContent = index+1<round.length ? "Next" : "See results";
+    updatePicker(); legend(); render();
+    el.submitBtn.focus({ preventScroll:true });
+  }
+
+  function next(){ index++; if(index<round.length) showQuestion(); else showResults(); }
+
+  function showResults(){
+    const s=score(), n=round.length, wrong=n-s;
+    el.questionCard.hidden=true;
+    el.results.hidden=false;
+    el.resultScore.textContent=s+" out of "+n;
+    el.resultSub.textContent = wrong
+      ? "Each diagram is listed below. Retrying the ones you got wrong gives you those "+(wrong===1?"one":wrong)+" again, in a new order."
+      : "Every diagram was right. A new round draws "+WORDS[ROUND_LENGTH]+" more at random.";
+    el.reviewBody.innerHTML=answers.map(x=>
+      "<tr>"+
+        '<td class="mark '+(x.right?"right":"wrong")+'">'+(x.right?"&#10003;":"&#10007;")+"</td>"+
+        "<td>"+esc(cap(x.mol.name))+", "+esc(x.mol.formula)+(x.hint?' <span class="tag">counts shown</span>':"")+"</td>"+
+        '<td class="why">'+esc(x.short)+"</td>"+
+      "</tr>").join("");
+    el.retryBtn.hidden=!wrong;
+    el.againBtn.focus({ preventScroll:true });
+  }
+
+  /* ---------- Wiring ---------- */
+  cv.addEventListener('pointerdown', e=>{
+    if(locked || (e.button!==undefined && e.button!==0)) return;
+    const r=cv.getBoundingClientRect();
+    const h=hit((e.clientX-r.left)*(W/r.width), (e.clientY-r.top)*(H/r.height));
+    const same = h && sel && h.kind===sel.kind && (h.a||h.b)===(sel.a||sel.b);
+    if(!same) select(h);
+  });
+  cv.addEventListener('pointermove', e=>{
+    if(locked){ cv.style.cursor='default'; return; }
+    const r=cv.getBoundingClientRect();
+    cv.style.cursor = hit((e.clientX-r.left)*(W/r.width), (e.clientY-r.top)*(H/r.height)) ? 'pointer' : 'default';
+  });
+  el.pkPlus.addEventListener('click', ()=>adjust(1));
+  el.pkMinus.addEventListener('click', ()=>adjust(-1));
+  window.addEventListener('keydown', e=>{
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.key==='+' || e.key==='='){ if(sel){ e.preventDefault(); adjust(1); } }
+    else if(e.key==='-' || e.key==='_'){ if(sel){ e.preventDefault(); adjust(-1); } }
+    else if(e.key==='Escape') select(null);
+  });
+
+  el.submitBtn.addEventListener("click", ()=>{ if(checked) next(); else check(); });
+  el.resetBtn.addEventListener("click", ()=>{
+    for(const a of mine.atoms) a.lone=0;
+    for(const b of mine.bonds) b.order=0;
+    select(null);
+  });
+  el.hintBtn.addEventListener("click", ()=>{
+    hintUsed=true; showCounts=true;
+    el.hintBtn.hidden=true;
+    render();
+  });
+  el.answerBtn.addEventListener("click", ()=>{
+    board = board===mine ? answer : mine;
+    el.answerBtn.textContent = board===answer ? "Show my diagram" : "Show the answer";
+    legend(); render();
+  });
+  el.againBtn.addEventListener("click", ()=>newRound());
+  el.retryBtn.addEventListener("click", ()=>newRound(answers.filter(x=>!x.right).map(x=>x.mol)));
+
+  new MutationObserver(render).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+  let rt;
+  window.addEventListener('resize', ()=>{
+    clearTimeout(rt);
+    rt=setTimeout(()=>{ dpr=Math.min(window.devicePixelRatio||1, window.__simDprCap||2); size(); render(); }, 120);
+  });
+
+  size();
+  newRound();
+})();
+</script>
+</body>
+</html>
